@@ -1,0 +1,25 @@
+[package]
+name = "tinyg2p"
+version = "0.1.0"
+license = "MIT"
+description = "Fast, small and accurate multilingual grapheme-to-phoneme conversion (text to IPA)"
+edition = "2024"
+publish = false
+rust-version = "1.88"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.30.1", features = ["abi3-py310", "abi3t-py315"] }
+rayon = "1.12.0"
+rustc-hash = "2.1.3"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+unicode-normalization = "0.1.26"
+unicode-script = "0.5.9"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,411 @@
+//! Orthographic syllables and the feature keys of the CRF (terms in crf.rs). The key functions emit each key through
+//! a Sink as (Head, parts), and crf.rs looks up its code (key_code).
+
+use rustc_hash::{FxHashMap, FxHashSet};
+use unicode_normalization::UnicodeNormalization;
+
+/// The widest context in letters on one side of a position, and the width of the # padding.
+const WINDOW: usize = 4;
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+/// The spelling facts of a language, the spelling section of the model file.
+pub struct Spelling {
+    pub vowel_letters: FxHashSet<char>,
+    /// Pairs of vowel letters that start a new syllable, so a vowel group is cut between them.
+    pub hiatus: FxHashSet<(char, char)>,
+    /// The onsets: the letter strings that may start a syllable, "" included.
+    pub onset_letters: FxHashSet<String>,
+    /// Letters that close the syllable of the vowel group they follow (x).
+    pub closing_letters: Vec<String>,
+    /// Letters that make the syllable of the vowel group they follow long (German h, ß).
+    pub lengthening_letters: Vec<String>,
+    /// In the last syllable, a single final consonant letter leaves it open (letter keys).
+    pub final_consonant_open: bool,
+    /// The same for the CLOSED stress key.
+    pub stress_final_consonant_open: bool,
+    /// Letter to class symbol, the upper-case first letter of the class name (front F, back B, nasal N). It
+    /// differs from V, C and the other class symbols.
+    pub classes: FxHashMap<char, char>,
+    /// Whether readings carry ˈ. Without it the DISTANCE keys say only before, in or after the stressed syllable.
+    pub lexical_stress: bool,
+}
+
+/// The orthographic syllables of a word: each vowel group is one. A silent letter still makes a group (English and
+/// French final e).
+pub struct Syllables {
+    /// The vowel groups as letter ranges start..end. A vowel group is a run of vowel letters, cut between two
+    /// letters listed as hiatus.
+    pub groups: Vec<(usize, usize)>,
+    /// The syllable number of each letter. Consonants before the first group belong to syllable 0.
+    syllable_of: Vec<usize>,
+    /// The type of each syllable: O open, C closed, L long.
+    syllable_type: Vec<char>,
+    /// The word with WINDOW # (the word edge) on each side.
+    padded: Vec<char>,
+    /// padded as kinds: V vowel letter, C other letter, # edge.
+    kinds: Vec<char>,
+    /// kinds with the class symbol in place of V or C for a letter that has a class.
+    classes: Vec<char>,
+}
+
+/// One part of a key after its head.
+#[derive(Clone, Copy)]
+pub enum Part<'a> {
+    /// Letters or symbols, written as they are.
+    Chars(&'a [char]),
+    /// l_r: the letters or symbols left and right of a position. Either side may be empty.
+    Around(&'a [char], &'a [char]),
+    /// A small integer. key_code accepts only -9 to 9.
+    Int(i64),
+}
+
+use Part::{Around, Chars, Int};
+
+/// The key heads, grouped below by kind. Head as usize indexes HEADS, so both list the heads in the same order. The
+/// key code of a head is its position + 1.
+///
+/// Letter keys of position i (letter_keys, # is the word edge):
+/// - BIAS: always on.
+/// - WINDOW l_r: the letters around i, 1 to 4 in all (WINDOW _s# is s and the word end to the right).
+/// - KIND l_r: the kinds around i (V vowel, C consonant), (left, right) widths (1, 0), (0, 1), (1, 1), (2, 0), (0, 2).
+/// - CLASS l_r: KIND with the class symbols in place of V and C.
+/// - LETTER_KIND l_r: the letter to the left and the kind to the right. KIND_LETTER l_r: the reverse.
+/// - SYLLABLE_TYPE t last: the type (O, C, L) of a vowel letter's syllable, and 1 if it is the last.
+///
+/// Q keys of position i, which also read q (q_keys, none if the word has no vowel letter):
+/// - DISTANCE p: syllables from the letter to the stressed one, -3 to 3, Q on the stressed letter. Without lexical
+///   stress p is B before, 0 in and A after the stressed syllable.
+/// - DISTANCE_CONTEXT x_ p, _x p, x_y p: DISTANCE with the letter to the left, to the right or both.
+/// - STRESSED_SYLLABLE_TYPE t last stressed (vowel letters only): SYLLABLE_TYPE plus 1 if the syllable is stressed.
+/// - STRESSED_VOWEL v n: a vowel letter v of the stressed syllable and the syllables after it, up to 3.
+///
+/// Stress keys of candidate q, read from the vowel group gi of q (stress_keys):
+/// - FINAL, ANTEPENULT, PREANTEPENULT: the place of the group from the end, PREANTEPENULT the fourth or earlier.
+///   The penult has none.
+/// - INITIAL: the first group.
+/// - DIACRITIC: q has a diacritic (its NFD has more than one character). The only stress key that depends on which
+///   letter of the group is q.
+/// - CLOSED: the syllable type of the group is C, with stress_final_consonant_open.
+/// - SUFFIX n end: the word ends in end, 1 to 6 letters, and the group is n from the end, capped at 5.
+/// - PREFIX n start: the word starts with start, 1 to 4 letters, never the whole word, the group n from the start,
+///   capped at 5.
+/// - GROUP l_r group: the group letters with 0 to 4 padded letters on each side, at least one in all.
+#[derive(Clone, Copy)]
+pub enum Head {
+    Diacritic,
+    Antepenult,
+    SyllableType,
+    Closed,
+    StressedSyllableType,
+    Final,
+    Distance,
+    DistanceContext,
+    Initial,
+    Kind,
+    Class,
+    LetterKind,
+    Prefix,
+    Preantepenult,
+    Suffix,
+    Group,
+    StressedVowel,
+    Window,
+    KindLetter,
+    Bias,
+}
+
+/// The callback the key functions emit each key through.
+pub type Sink<'s> = dyn FnMut(Head, &[Part]) + 's;
+
+/// The head names, in the order of Head.
+pub const HEADS: [&str; 20] = [
+    "DIACRITIC",
+    "ANTEPENULT",
+    "SYLLABLE_TYPE",
+    "CLOSED",
+    "STRESSED_SYLLABLE_TYPE",
+    "FINAL",
+    "DISTANCE",
+    "DISTANCE_CONTEXT",
+    "INITIAL",
+    "KIND",
+    "CLASS",
+    "LETTER_KIND",
+    "PREFIX",
+    "PREANTEPENULT",
+    "SUFFIX",
+    "GROUP",
+    "STRESSED_VOWEL",
+    "WINDOW",
+    "KIND_LETTER",
+    "BIAS",
+];
+/// Bits per symbol of a key code. Codes 1 to 20 are the heads, 21 to 127 the symbols, 0 is no symbol.
+const CODE_BITS: u32 = 7;
+/// The most symbols of a key code, the head included: 18 * 7 = 126 bits fit in a u128. So a key has at most 17
+/// symbols after its head, the spaces between parts included. A longer key never fires, and a model containing
+/// one is refused at load.
+const CODE_LEN: u32 = 18;
+
+/// The symbol table of the key codes: character to its 7-bit code (0 if none), and the number of symbols so far.
+/// load.rs fills it from every character after the head of the model's key names. A character it lacks makes
+/// key_code fail.
+#[derive(Default)]
+pub struct Symbols(Vec<u8>, u8);
+
+impl Symbols {
+    pub fn add(&mut self, name: &str) {
+        for c in name.chars().skip_while(|&c| c != ' ') {
+            let i = c as usize;
+            // At most 107 symbols (codes 21 to 127), below U+10000. A model key with a character beyond that fails
+            // name_code and the model is refused.
+            if i < 1 << 16 && (self.1 as usize) < (1 << CODE_BITS) - 1 - HEADS.len() {
+                if self.0.len() <= i {
+                    self.0.resize(i + 1, 0);
+                }
+                if self.0[i] == 0 {
+                    self.1 += 1;
+                    self.0[i] = HEADS.len() as u8 + self.1;
+                }
+            }
+        }
+    }
+}
+
+/// A key code being built: the code so far, its length in symbols and the symbol table. Each symbol shifts the
+/// code left by 7 bits. Codes are never 0 in any digit, so different keys give different codes.
+struct Code<'a>(u128, u32, &'a [u8]);
+
+impl<'a> Code<'a> {
+    fn put(&mut self, c: char) -> Option<()> {
+        self.all(&[c])
+    }
+
+    fn all(&mut self, x: &[char]) -> Option<()> {
+        self.1 += x.len() as u32;
+        if self.1 > CODE_LEN {
+            return None;
+        }
+        for &c in x {
+            self.0 = self.0 << CODE_BITS | *self.2.get(c as usize).filter(|&&x| x > 0)? as u128;
+        }
+        Some(())
+    }
+}
+
+/// The code of a key name from the model file. None for an unknown head, an unknown character or a key too long.
+pub fn name_code(sym: &Symbols, name: &str) -> Option<u128> {
+    let cut = name.find(' ').unwrap_or(name.len());
+    let mut c = Code(HEADS.iter().position(|h| *h == &name[..cut])? as u128 + 1, 1, &sym.0);
+    name[cut..].chars().try_for_each(|x| c.put(x))?;
+    Some(c.0)
+}
+
+/// The code of an emitted key.
+pub fn key_code(sym: &Symbols, head: Head, p: &[Part]) -> Option<u128> {
+    let mut c = Code(head as u128 + 1, 1, &sym.0);
+    for x in p {
+        c.put(' ')?;
+        match x {
+            Chars(x) => c.all(x)?,
+            Around(l, r) => {
+                c.all(l)?;
+                c.put('_')?;
+                c.all(r)?;
+            }
+            Int(x) => {
+                if *x < 0 {
+                    c.put('-')?;
+                }
+                c.put(char::from_digit(u32::try_from(x.abs()).ok()?, 10)?)?;
+            }
+        }
+    }
+    Some(c.0)
+}
+
+fn text(w: &[char]) -> String {
+    w.iter().collect()
+}
+
+/// The vowel groups of w.
+fn groups(w: &[char], spelling: &Spelling) -> Vec<(usize, usize)> {
+    let (mut g, mut k) = (vec![], 0);
+    while k < w.len() {
+        if spelling.vowel_letters.contains(&w[k]) {
+            let mut e = k + 1;
+            while e < w.len() && spelling.vowel_letters.contains(&w[e]) && !spelling.hiatus.contains(&(w[e - 1], w[e]))
+            {
+                e += 1;
+            }
+            g.push((k, e));
+            k = e;
+        } else {
+            k += 1;
+        }
+    }
+    g
+}
+
+/// The stress candidates with their group: every letter of every vowel group. A word without a vowel letter has
+/// the one candidate (None, 0), no stress.
+pub fn candidates(groups: &[(usize, usize)]) -> Vec<(Option<usize>, usize)> {
+    let cs: Vec<(Option<usize>, usize)> =
+        groups.iter().enumerate().flat_map(|(gi, &(a, e))| (a..e).map(move |q| (Some(q), gi))).collect();
+    if cs.is_empty() { vec![(None, 0)] } else { cs }
+}
+
+/// The type of the syllable of group gi, from the consonant letters between it and the next group: L (long), C
+/// (closed) or O (open).
+fn syllable_type(w: &[char], gs: &[(usize, usize)], gi: usize, spelling: &Spelling, extra: bool) -> char {
+    let nxt = if gi + 1 < gs.len() { gs[gi + 1].0 } else { w.len() };
+    let cons = text(&w[gs[gi].1..nxt]);
+    if spelling.lengthening_letters.iter().any(|x| cons.starts_with(x.as_str())) {
+        return 'L';
+    }
+    if spelling.closing_letters.iter().any(|x| cons.starts_with(x.as_str())) {
+        return 'C';
+    }
+    // Before another group the syllable is open if all the letters are an onset, so all go to the next syllable.
+    if gi + 1 < gs.len() {
+        return if spelling.onset_letters.contains(&cons) { 'O' } else { 'C' };
+    }
+    // The last syllable is open without a consonant letter, or with one when extra is set.
+    if cons.chars().count() > usize::from(extra) { 'C' } else { 'O' }
+}
+
+/// Split w into orthographic syllables.
+///
+/// The consonant letters between two groups go to the next syllable as its longest onset, the rest stay with the
+/// syllable before (a letter-level maximal onset).
+pub fn syllables(w: &[char], spelling: &Spelling) -> Syllables {
+    let gs = groups(w, spelling);
+    let mut syllable_of = vec![0; w.len()];
+    for (gi, &(a, e)) in gs.iter().enumerate() {
+        let nxt = if gi + 1 < gs.len() { gs[gi + 1].0 } else { w.len() };
+        let o = if gi + 1 < gs.len() {
+            (0..=nxt - e).find(|&n| spelling.onset_letters.contains(&text(&w[e + n..nxt]))).unwrap_or(nxt - e)
+        } else {
+            nxt - e
+        };
+        syllable_of[a..e + o].fill(gi);
+        syllable_of[e + o..nxt].fill(gi + 1);
+    }
+    let syllable_type =
+        (0..gs.len()).map(|gi| syllable_type(w, &gs, gi, spelling, spelling.final_consonant_open)).collect();
+    let mut padded = vec!['#'; WINDOW];
+    padded.extend_from_slice(w);
+    padded.extend(std::iter::repeat_n('#', WINDOW));
+    let kinds: Vec<char> = padded
+        .iter()
+        .map(|&c| {
+            if c == '#' {
+                '#'
+            } else if spelling.vowel_letters.contains(&c) {
+                'V'
+            } else {
+                'C'
+            }
+        })
+        .collect();
+    let classes = padded.iter().zip(&kinds).map(|(c, &x)| *spelling.classes.get(c).unwrap_or(&x)).collect();
+    Syllables { groups: gs, syllable_of, syllable_type, padded, kinds, classes }
+}
+
+/// Emit the stress keys of candidate q in group gi (see Head). None emits nothing.
+pub fn stress_keys(w: &[char], syl: &Syllables, q: Option<usize>, gi: usize, spelling: &Spelling, f: &mut Sink) {
+    let Some(q) = q else { return };
+    let gs = &syl.groups;
+    let (a, e) = gs[gi];
+    let (from_end, from_start) = (gs.len() - gi, gi + 1);
+    match from_end {
+        1 => f(Head::Final, &[]),
+        2 => {}
+        3 => f(Head::Antepenult, &[]),
+        _ => f(Head::Preantepenult, &[]),
+    }
+    if from_start == 1 {
+        f(Head::Initial, &[]);
+    }
+    if std::iter::once(w[q]).nfd().nth(1).is_some() {
+        f(Head::Diacritic, &[]);
+    }
+    if syllable_type(w, gs, gi, spelling, spelling.stress_final_consonant_open) == 'C' {
+        f(Head::Closed, &[]);
+    }
+    let n = w.len();
+    for k in 1..=n.min(6) {
+        f(Head::Suffix, &[Int(from_end.min(5) as i64), Chars(&w[n - k..])]);
+    }
+    for k in 1..=n.saturating_sub(1).min(4) {
+        f(Head::Prefix, &[Int(from_start.min(5) as i64), Chars(&w[..k])]);
+    }
+    let (a2, b2) = (a + WINDOW, e + WINDOW);
+    let s = &syl.padded;
+    for i in 0..=WINDOW {
+        for j in 0..=WINDOW {
+            if i + j > 0 {
+                f(Head::Group, &[Around(&s[a2 - i..a2], &s[b2..b2 + j]), Chars(&w[a..e])]);
+            }
+        }
+    }
+}
+
+/// Emit the letter keys of position i, those that do not read q (see Head).
+pub fn letter_keys(w: &[char], i: usize, spelling: &Spelling, syl: &Syllables, f: &mut Sink) {
+    let (s, k, kn) = (&syl.padded, &syl.kinds, &syl.classes);
+    let j = i + WINDOW;
+    f(Head::Bias, &[]);
+    for a in 0..=WINDOW {
+        for b in 0..=WINDOW - a {
+            if a + b > 0 {
+                f(Head::Window, &[Around(&s[j - a..j], &s[j + 1..j + 1 + b])]);
+            }
+        }
+    }
+    for (h, x) in [(Head::Kind, k), (Head::Class, kn)] {
+        for (a, b) in [(1, 0), (0, 1), (1, 1), (2, 0), (0, 2)] {
+            f(h, &[Around(&x[j - a..j], &x[j + 1..j + 1 + b])]);
+        }
+    }
+    f(Head::LetterKind, &[Around(&s[j - 1..j], &k[j + 1..j + 2])]);
+    f(Head::KindLetter, &[Around(&k[j - 1..j], &s[j + 1..j + 2])]);
+    if spelling.vowel_letters.contains(&w[i]) {
+        let n = syl.syllable_of[i];
+        f(Head::SyllableType, &[Chars(&syl.syllable_type[n..=n]), Int((n == syl.groups.len() - 1) as i64)]);
+    }
+}
+
+/// Emit the keys of position i that read q (see Head). None emits nothing.
+pub fn q_keys(w: &[char], i: usize, q: Option<usize>, spelling: &Spelling, syl: &Syllables, f: &mut Sink) {
+    let Some(q) = q else { return };
+    let j = i + WINDOW;
+    let (n, last) = (syl.syllable_of[i], syl.groups.len() - 1);
+    let d = n as i64 - syl.syllable_of[q] as i64;
+    let pos = if i == q {
+        Chars(&['Q'])
+    } else if spelling.lexical_stress {
+        Int(d.clamp(-3, 3))
+    } else if d > 0 {
+        Chars(&['A'])
+    } else if d < 0 {
+        Chars(&['B'])
+    } else {
+        Int(0)
+    };
+    let (l, r) = (&syl.padded[j - 1..j], &syl.padded[j + 1..j + 2]);
+    f(Head::Distance, &[pos]);
+    f(Head::DistanceContext, &[Around(l, &[]), pos]);
+    f(Head::DistanceContext, &[Around(&[], r), pos]);
+    f(Head::DistanceContext, &[Around(l, r), pos]);
+    if spelling.vowel_letters.contains(&w[i]) {
+        f(
+            Head::StressedSyllableType,
+            &[Chars(&syl.syllable_type[n..=n]), Int((n == last) as i64), Int((d == 0) as i64)],
+        );
+        if d == 0 {
+            f(Head::StressedVowel, &[Chars(&w[i..=i]), Int((last - n).min(3) as i64)]);
+        }
+    }
+}

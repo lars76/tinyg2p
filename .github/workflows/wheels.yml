@@ -1,0 +1,142 @@
+name: wheels
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          if [ "v$v" != "$GITHUB_REF_NAME" ]; then echo "tag $GITHUB_REF_NAME does not match version $v in Cargo.toml"; exit 1; fi
+
+  wheel:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64, test: native }
+          - { os: ubuntu-24.04-arm, target: aarch64, test: native }
+          - { os: ubuntu-latest, target: x86_64, manylinux: musllinux_1_2, test: musl }
+          - { os: ubuntu-24.04-arm, target: aarch64, manylinux: musllinux_1_2, test: musl }
+          - { os: macos-latest, target: aarch64, test: native }
+          - { os: macos-15-intel, target: x86_64, test: native }
+          - { os: windows-latest, target: x64, test: native }
+          - { os: windows-11-arm, target: aarch64, test: native, python: "3.11" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        id: py314t
+        with:
+          python-version: 3.14t
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        id: py315
+        with:
+          python-version: "3.15"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        id: py315t
+        with:
+          python-version: 3.15t
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python || '3.10' }}
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          maturin-version: v1.16.0
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux || '2014' }}
+          args: --release --locked --out dist -i python${{ matrix.python || '3.10' }} -i python3.14t
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          maturin-version: v1.16.0
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux || '2014' }}
+          args: --release --locked --out dist -i python3.15
+      - if: matrix.test == 'native'
+        shell: bash
+        env:
+          PY314T: ${{ steps.py314t.outputs.python-path }}
+          PY315: ${{ steps.py315.outputs.python-path }}
+          PY315T: ${{ steps.py315t.outputs.python-path }}
+        run: |
+          cd "$RUNNER_TEMP"
+          for py in python "$PY314T" "$PY315" "$PY315T"; do
+            if command -v cygpath > /dev/null; then py=$(cygpath -u "$py"); fi
+            "$py" -m pip install --no-index --find-links "$GITHUB_WORKSPACE/dist" tinyg2p
+            "$py" -m pip install pytest
+            "$py" -m pytest -q -p no:cacheprovider -W error::RuntimeWarning "$GITHUB_WORKSPACE/tests"
+          done
+      - if: matrix.test == 'musl'
+        run: |
+          for image in python:3.10-alpine@sha256:8ca9f9d0f4df2af674092e7e9d79ce7985e783cecfe070f8ea850801b6520bf7 python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd; do
+            docker run --rm -v "$PWD:/w" -w /tmp "$image" sh -c "pip install --no-index --find-links /w/dist tinyg2p && pip install pytest && python -m pytest -q -p no:cacheprovider -W error::RuntimeWarning /w/tests"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-wheel-${{ matrix.os }}-${{ matrix.target }}-${{ matrix.test }}
+          path: dist
+          retention-days: 7
+
+  sdist:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          maturin-version: v1.16.0
+          command: sdist
+          args: --out dist
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+      - run: |
+          python -m pip install dist/*.tar.gz pytest
+          cd "$RUNNER_TEMP"
+          python -m pytest -q -p no:cacheprovider "$GITHUB_WORKSPACE/tests"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-sdist
+          path: dist
+          retention-days: 7
+
+  publish:
+    needs: [wheel, sdist]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi
+      url: https://pypi.org/p/tinyg2p
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

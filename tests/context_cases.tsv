@@ -1,0 +1,181 @@
+# lang, phrase, expected ipa: the context cases of the build repository (build/lang/<L>.context_cases.tsv), which test the context rules.
+de-DE	Lady Di. kam	ˈlɛɪdi ˈdiː. ˈkaːm
+de-DE	Am Di. kam	am ˈdiːnstaːk. ˈkaːm
+de-DE	Lady Di.	ˈlɛɪdi ˈdiː.
+en-US	the apple	ði ˈæpəl
+en-US	the cup	ðə ˈkəp
+en-US	the hour	ði ˈaʊəɹ
+en-US	the university	ðə juːnəˈvəɹsəti
+en-US	the one	ðə ˈwən
+en-US	The end	ði ˈɛnd
+en-US	the FBI	ði ɛfbiːˈaɪ
+en-US	the (old) man	ðə (ˈoʊld) ˈmæn
+en-US	the, apple	ðə, ˈæpəl
+en-US	to eat	tuː ˈiːt
+en-US	to use	tə ˈjuːz
+en-US	THE APPLE AND THE ORANGE	ði ˈæpəl ənd ði ˈɔɹəndʒ
+en-US	the use of force	ðə ˈjuːs əv ˈfɔɹs
+en-US	the uses of the word	ðə ˈjuːsɪz əv ðə ˈwəɹd
+en-US	8 AM - 5 PM	8 eɪˈɛm - 5 piːˈɛm
+en-US	at 9 am.	ət 9 eɪˈɛm.
+en-US	I am here	aɪ əm ˈhɪɹ
+en-US	20 oz of water	20 ˈaʊnsɪz əv ˈwɔtəɹ
+en-US	a 5 yr old	ə 5 ˈjɪɹ ˈoʊld
+en-US	for 120 yds.	fəɹ 120 ˈjɑɹdz.
+en-US	the wizard of oz	ðə ˈwɪzəɹd əv ˈɑz
+en-US	Celine Dion sang	səˈliːn diˈɑn ˈsæŋ
+en-US	by Céline Dion.	baɪ seɪˈliːn diˈɑn.
+en-US	Dion DiMucci	ˈdaɪən dɪˈmuːtʃi
+en-US	Warren Buffet said	ˈwɔɹən ˈbəfət ˈsɛd
+en-US	the buffet	ðə bəˈfeɪ
+en-US	widespread use as	waɪdˈspɹɛd ˈjuːs ˈæz
+en-US	in everyday use.	ɪn ˈɛvɹideɪ ˈjuːs.
+en-US	to use it	tə ˈjuːz ɪt
+en-US	drug abuse is	ˈdɹəɡ əˈbjuːs ˈɪz
+en-US	his conduct was	hɪz ˈkɑndəkt ˈwəz
+en-US	to conduct a	tə kənˈdəkt ə
+en-US	to and from	ˈtuː ənd ˈfɹəm
+en-US	9:30 am and 5 pm	9:30 eɪˈɛm ənd 5 piːˈɛm
+en-US	I have to go	aɪ ˈhæf tə ˈɡoʊ
+en-US	she had to leave	ʃi ˈhæt tə ˈliːv
+en-US	they have a car	ðeɪ ˈhæv ə ˈkɑɹ
+en-US	we will present it	wi wəl pɹɪˈzɛnt ɪt
+en-US	from 1990 to present.	fɹəm 1990 tə ˈpɹɛzənt.
+en-US	Where are you from?	ˈwɛɹ əɹ juː ˈfɹəm?
+en-US	That year	ˈðæt ˈjɪɹ
+en-US	After that, we left.	ˈæftəɹ ˈðæt, wi ˈlɛft.
+en-US	You don't see that.	juː ˈdoʊnt ˈsiː ˈðæt.
+en-US	in the U.S. that is	ɪn ðə juːˈɛs. ðət ˈɪz
+en-US	later that year	ˈleɪtəɹ ˈðæt ˈjɪɹ
+en-US	He said that the	hi ˈsɛd ðət ðə
+en-US	From there he left	fɹəm ˈðɛɹ hi ˈlɛft
+en-US	From there, he left.	fɹəm ˈðɛɹ, hi ˈlɛft.
+en-US	There is a cat	ðəɹ ɪz ə ˈkæt
+en-US	for some time	fəɹ səm ˈtaɪm
+en-US	in May 1989	ɪn ˈmeɪ 1989
+en-US	you may go	juː meɪ ˈɡoʊ
+en-US	he used to live there	hi ˈjuːst tə ˈlɪv ˈðɛɹ
+en-US	it is used to describe	ɪt ɪz ˈjuːzd tə dɪˈskɹaɪb
+en-US	I used to live here.	aɪ ˈjuːst tə ˈlɪv ˈhɪɹ.
+en-US	He said that "we won."	hi ˈsɛd ðət "wi ˈwən."
+en-US	I know that.	aɪ ˈnoʊ ˈðæt.
+en-US	He records songs.	hi ɹɪˈkɔɹdz ˈsɔŋz.
+en-US	the records of the war	ðə ˈɹɛkəɹdz əv ðə ˈwɔɹ
+en-US	It imports oil.	ɪt ɪmˈpɔɹts ˈɔɪl.
+en-US	She protests the law.	ʃi pɹoʊˈtɛsts ðə ˈlɔ.
+fr-FR	les amis	lez ami
+fr-FR	les héros	le eʁo
+fr-FR	les haricots	le aʁiko
+fr-FR	les oiseaux	lez wazo
+fr-FR	les ions	lez jɔ̃
+fr-FR	ils ont	ilz ɔ̃
+fr-FR	nous avons	nuz avɔ̃
+fr-FR	vous en avez	vuz ɑ̃n ave
+fr-FR	chez vous en ce moment	ʃe vu ɑ̃ sə mɔmɑ̃
+fr-FR	est-il	ɛtil
+fr-FR	est-elle	ɛtɛl
+fr-FR	sont-ils	sɔ̃til
+fr-FR	dit-on	ditɔ̃
+fr-FR	a-t-il	atil
+fr-FR	vas-y	vazi
+fr-FR	prends-en	pʁɑ̃zɑ̃
+fr-FR	qu'un	kɛ̃
+fr-FR	s'en	sɑ̃
+fr-FR	l'hiver	livɛʁ
+fr-FR	six ans	siz ɑ̃
+fr-FR	dix enfants	diz ɑ̃fɑ̃
+fr-FR	neuf ans	nœv ɑ̃
+fr-FR	neuf enfants	nœf ɑ̃fɑ̃
+fr-FR	deux ans	døz ɑ̃
+fr-FR	vingt ans	vɛ̃t ɑ̃
+fr-FR	les deux ont	le dø ɔ̃
+fr-FR	un ami	ɛ̃n ami
+fr-FR	aucun ami	okɛ̃n ami
+fr-FR	c'est un ami	sɛt ɛ̃n ami
+fr-FR	quand il	kɑ̃t il
+fr-FR	tout à fait	tut a fɛ
+fr-FR	du tout	dy tu
+fr-FR	bien entendu	bjɛ̃n ɑ̃tɑ̃dy
+fr-FR	un bien immobilier	ɛ̃ bjɛ̃ imɔbilje
+fr-FR	grand homme	ɡʁɑ̃t ɔm
+fr-FR	premier étage	pʁəmjɛʁ etaʒ
+fr-FR	l'ancien ami	lɑ̃sjɛn ami
+fr-FR	d'autres amis	dotʁəz ami
+fr-FR	quelques amis	kɛlkəz ami
+fr-FR	en effet	ɑ̃n efɛ
+fr-FR	dans un	dɑ̃z ɛ̃
+fr-FR	très utile	tʁɛz ytil
+fr-FR	plus important	plyz ɛ̃pɔʁtɑ̃
+fr-FR	mon école	mɔ̃n ekɔl
+fr-FR	on a	ɔ̃n a
+fr-FR	elles aussi	ɛl osi
+fr-FR	les, amis	le, ami
+fr-FR	les 3 amis	le 3 ami
+fr-FR	Les Amis	lez ami
+fr-FR	six livres	si livʁ
+fr-FR	dix mille	di mil
+fr-FR	huit jours	ɥi ʒuʁ
+fr-FR	le son est fort	lə sɔ̃ ɛ fɔʁ
+fr-FR	ce dernier explique	sə dɛʁnje ɛksplik
+fr-FR	tout en marchant	tut ɑ̃ maʁʃɑ̃
+fr-FR	vingt-deux ans	vɛ̃tdøz ɑ̃
+fr-FR	des hiatus	dez jatys
+fr-FR	les hippies	le ipi
+fr-FR	c'est à	sɛ a
+fr-FR	c'est une idée	sɛt yn ide
+fr-FR	de plus qu'en	də ply kɑ̃
+fr-FR	ils étaient huit lorsque	ilz etɛ ɥit lɔʁsk
+fr-FR	dix pour moi	dis puʁ mwa
+fr-FR	vingt et un	vɛ̃t e ɛ̃
+fr-FR	les SMS	lez ɛsɛmɛs
+fr-FR	en RDC	ɑ̃n ɛʁdese
+fr-FR	les HLM	le aʃɛlɛm
+fr-FR	les ONG	lez oɛnʒe
+fr-FR	court instant	kuʁ ɛ̃stɑ̃
+fr-FR	fort engagement	fɔʁ ɑ̃ɡaʒmɑ̃
+fr-FR	trois entre eux	tʁwa ɑ̃tʁ ø
+fr-FR	les jeunes entre eux	le ʒœn ɑ̃tʁ ø
+fr-FR	de nombreuses études	də nɔ̃bʁøz etyd
+fr-FR	les Jeux olympiques	le ʒøz ɔlɛ̃pik
+fr-FR	les Nations unies	le nasjɔ̃z yni
+fr-FR	de plus en plus	də plyz ɑ̃ ply
+fr-FR	il n'est plus en forme	il nɛ ply ɑ̃ fɔʁm
+fr-FR	il ne sait plus où aller	il nə sɛ ply u ale
+fr-FR	les hashtags	le aʃtaɡ
+fr-FR	LES AMIS SONT LÀ	lez ami sɔ̃ la
+fr-FR	merci à tous	mɛʁsi a tus
+fr-FR	tous les jours	tu le ʒuʁ
+fr-FR	plus humain	plyz ymɛ̃
+fr-FR	tous azimuts	tuz azimyt
+fr-FR	il ne l'est pas	il nə lɛ pa
+fr-FR	comme l'est aussi	kɔm lɛ osi
+fr-FR	ça l'est.	sa lɛ.
+fr-FR	il l'est.	il lɛ.
+fr-FR	ils excellent.	ilz ɛksɛl.
+fr-FR	comme président	kɔm pʁezidɑ̃
+fr-FR	la côte est des États-Unis	la kot ɛst dez etazyni
+fr-FR	sur la côte est.	syʁ la kot ɛst.
+fr-FR	la côte est densément peuplée	la kot ɛ dɑ̃semɑ̃ pœple
+fr-FR	du moins en partie	dy mwɛ̃ ɑ̃ paʁti
+fr-FR	un moyen efficace	ɛ̃ mwajɛ̃ efikas
+fr-FR	le Moyen Orient	lə mwajɛn ɔʁjɑ̃
+es-ES	10:30 am	10:30 aˈeme
+es-ES	en contra de	en ˈkontɾa de
+es-ES	en su contra	en su ˈkontɾa
+es-ES	abrió el sobre.	aˈbɾjo el ˈsobɾe.
+es-ES	un sobre cerrado	ˈun ˈsobɾe θeˈrado
+es-ES	sobre la mesa	sobɾe la ˈmesa
+es-ES	un bajo costo	ˈun ˈbaxo ˈkosto
+es-ES	bajo la mesa	baxo la ˈmesa
+es-ES	el precio es más bajo.	el ˈpɾeθjo ˈes ˈmas ˈbaxo.
+es-ES	no para de crecer	ˈno ˈpaɾa de kɾeˈθeɾ
+es-ES	para mí	paɾa ˈmi
+es-ES	hasta que entre en vigor	asta ke ˈentɾe en biˈɡoɾ
+es-ES	entre nosotros	entɾe noˈsotɾos
+es-ES	un don para la escritura	ˈun ˈdon paɾa la eskɾiˈtuɾa
+es-ES	don Juan	don ˈxwan
+es-ES	el nuestro	el ˈnwestɾo
+es-ES	nuestro país	nwestɾo paˈis
+es-ES	Mientras, el Gobierno decide.	ˈmjentɾas, el ɡoˈbjeɾno deˈθide.
+es-ES	mientras tanto	ˈmjentɾas ˈtanto
+es-ES	mientras come	mjentɾas ˈkome

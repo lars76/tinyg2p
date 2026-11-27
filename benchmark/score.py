@@ -1,0 +1,219 @@
+"""Score the output of one system on the bench of one language.
+
+An output holds one reading per bench word, or one line per bench sentence that is aligned to the bench words by its
+phones. A word without a reading of its own, or joined to a number, takes its reading from iso, the words read alone.
+Reading and gold are both mapped into the bench notation where they differ only by convention. score returns the
+number of words and the words read wrong per 100, on phones plus stress and on phones only.
+"""
+
+import re, unicodedata
+from pathlib import Path
+
+ST = "ˈ"
+VOW = "aeiouyɑɐɒæɛəɜɪɔøœʊʏʌɤɯɨʉɵɘɞɚɝ"
+PUNCT = set(" \t.,;:!?()[]{}«»\"“”„‘’'‚-–—/…*")
+LANG = {
+    "de": [("ɑ(?!̃)", "a"), ("ɒ", "ɔ"), ("ɔø", "ɔʏ"), ("ɔy", "ɔʏ"), ("ɔɪ", "ɔʏ"), ("a[ie](?!ː)", "aɪ"), ("a[uo](?!ː)", "aʊ"),
+           ("χ", "x"), ("([^ˈˌ" + VOW + "ː])([ˈˌ]?)\\1", r"\2\1"), ("(?<=[ptkbdgfvszʃçxʒ])([nlm])$", r"ə\1"), ("[rʀɾɹɽɻɐɜ]", "ʁ"), (f"əʁ(?![ˈˌ]?[{VOW}])", "ʁ"), ("ʁʁ", "ʁ")],
+    "en": [("ɝ", "əɹ"), ("ɚ", "əɹ"), ("ɜːɹ", "əɹ"), ("ɜː", "əɹ"), ("ɜ", "ə"), ("ʌ", "ə"), ("ɐ", "ə"), ("ᵻ", "ɪ"), ("ɒ", "ɑ"),
+           ("ɾ", "T"), ("ɫ", "l"), ("[rɻɽ]", "ɹ"), ("əʊ", "oʊ"), ("ː", ""), ("ɹɹ", "ɹ"), (f"([{VOW}][ˈˌ]?)əɹ", r"\1ɹ"),
+           ("eɹ", "ɛɹ"), ("iɹ", "ɪɹ"), ("uɹ", "ʊɹ"), ("oɹ", "ɔɹ"), (f"æɹ(?=[ˈˌ]?[{VOW}])", "ɛɹ"), ("ɔ(?=[ˈˌ]?[fθsʃŋg])", "ɑ"), (f"(?<=[td])([nl])(?![ˈˌ]?[{VOW}])", r"ə\1"), (f"(?<![{VOW}])ɪ$", "i")],
+    "fr": [(f"y(?=[ˈˌ]?[{VOW}])", "ɥ"), (f"u(?=[ˈˌ]?[{VOW}])", "w"), ("[rʀɾɹɽɻχ]", "ʁ"), ("ɑ(?!̃)", "a"), ("œ̃", "ɛ̃"), ("ɐ", "a"), ("ː", ""), (ST, ""), ("ˌ", "")],
+    "es": [("β", "b"), ("ð", "d"), ("ɣ", "g"), ("ɛ", "e"), ("ɔ", "o"), ("ɟʝ", "ʝ"), ("ʎ", "ʝ"), ("[ʝɪ]", "j"), ("ʊ", "w"),
+           ("[ŋɱ]", "n"), ("z", "s"), ("χ", "x"), ("ː", ""), ("^([ˈˌ]?)ɾ", r"\1r"), ("([nls][ˈˌ]?)ɾ", r"\1r"), ("rr", "r"),
+           (f"r(?![ˈˌ]?[{VOW}jw])", "ɾ"), ("[mn](?=[ˈˌ]?[bpmf])", "n"), ("m$", "n")],
+}
+
+
+def bench(tag):
+    groups = []
+    for r in (Path(__file__).parent / f"bench_{tag}.tsv").read_text(encoding="utf-8").splitlines():
+        if r.startswith("> "):
+            groups.append((r[2:], []))
+            continue
+        w, g, _ = r.split("\t")
+        s, rows = groups[-1]
+        m = re.compile(rf"(?<!\w){re.escape(w)}(?!\w)").search(s, rows[-1][1] if rows else 0)
+        rows.append((m.start(), m.end(), w, g))
+    return groups
+
+
+def isv(c):
+    return unicodedata.normalize("NFD", c)[0] in VOW
+
+
+def light(s):
+    s = unicodedata.normalize("NFD", s).replace("ɡ", "g")
+    return "".join("R" if c in "rɾɹʁʀɐɜɚɝ" else c for c in s if unicodedata.category(c).startswith("L") and c not in "ˈˌːˑ")
+
+
+def lev(a, b):
+    if len(a) < len(b):
+        a, b = b, a
+    prev = [j * 1.0 for j in range(len(b) + 1)]
+    for i, x in enumerate(a, 1):
+        cur = [float(i)]
+        for j, y in enumerate(b, 1):
+            sub = 0 if x == y else 0.5 if x in VOW + "ᵻ" and y in VOW + "ᵻ" else 1
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + sub))
+        prev = cur
+    return prev[-1]
+
+
+def align(s, rows, toks):
+    ws, pos = [], 0
+    for k, (a, b, _, g) in enumerate(rows):
+        if set(s[pos:a]) - PUNCT:
+            ws.append((None, ""))
+        ws.append((k, light(g)))
+        pos = b
+    if set(s[pos:]) - PUNCT:
+        ws.append((None, ""))
+    T = [light(t) for t in toks]
+    n, m = len(T), len(ws)
+    INF = float("inf")
+    D = [[INF] * (m + 1) for _ in range(n + 1)]
+    B = [[(0, 0, False)] * (m + 1) for _ in range(n + 1)]
+    D[0][0] = 0
+    for i in range(n + 1):
+        for j in range(m + 1):
+            d = D[i][j]
+            if d == INF:
+                continue
+
+            def put(x, y, c, e=False):
+                if c < D[i + x][j + y]:
+                    D[i + x][j + y], B[i + x][j + y] = c, (x, y, e)
+
+            if i < n:
+                put(1, 0, d + len(T[i]))
+            if j < m and ws[j][0] is None:
+                for x in range(min(8, n - i) + 1):
+                    put(x, 1, d + 0.1 * x)
+                continue
+            if j < m:
+                put(0, 1, d + len(ws[j][1]))
+            for x in range(1, 4):
+                for y in range(1, 4):
+                    if x > 1 and y > 1 or i + x > n or j + y > m or any(w[0] is None for w in ws[j:j + y]):
+                        continue
+                    u, v = "".join(T[i:i + x]), "".join(w[1] for w in ws[j:j + y])
+                    e = lev(u, v)
+                    bad = e >= 2 and e > 0.5 * max(len(u), len(v))
+                    put(x, y, d + e + x + y - 2 + (3 if bad else 0), bad)
+    out, i, j = [""] * len(rows), n, m
+    while i or j:
+        x, y, bad = B[i][j]
+        i, j = i - x, j - y
+        k = ws[j][0] if y == 1 else None
+        if x and not bad and k is not None:
+            out[k] = " ".join(toks[i:i + x])
+    return out
+
+
+def canon(s, L):
+    s = unicodedata.normalize("NFD", s)
+    s = re.sub(r"\([a-z-]+\)", "", s)
+    s = s.replace("ɡ", "g").replace("͡", "").replace("͜", "").replace("ʧ", "tʃ").replace("ʤ", "dʒ").replace("ʦ", "ts")
+    if L == "de":
+        s = re.sub(f"(?<![{VOW}])[iɪ][̯̆]", "j", s)
+        s = re.sub("ə[iɪ]ː?", "aɪ", s)
+        s = re.sub(f"(?<![{VOW}ˈˌ])[iɪ]ː?(?=[ˈˌ]?[aeouɛɔəœøʏyʊ])", "j", s)
+    s = re.sub("(.)[̩̍]", r"ə\1", s)
+    if L == "en":
+        s = re.sub(r"(?<=\w)ʔ", "t", s)
+    s = s.replace("ʔ", "")
+    s = "".join(c for c in s if c in "ˈˌː̃" or not (unicodedata.category(c).startswith("M") or "ʰ" <= c <= "˿"))
+    s = unicodedata.normalize("NFC", "".join(c for c in s if c in "ˈˌː" or unicodedata.category(c).startswith(("L", "M"))))
+    for a, b in LANG[L]:
+        s = re.sub(a, b, s)
+    return unicodedata.normalize("NFC", s)
+
+
+def one_stress(s):
+    if ST not in s:
+        s = s.replace("ˌ", ST, 1)
+    a, m, b = s.replace("ˌ", "").partition(ST)
+    return a + m + b.replace(ST, "")
+
+
+def stress_pos(s, L):
+    a, m, b = s.partition(ST)
+    if not m:
+        return -1
+    if L == "es":
+        f = "".join("v" if isv(c) or c in "jw" else "c" for c in a)
+        n = len(re.findall("v+", f))
+        return n - 1 if f.endswith("v") and b[:1] and (isv(b[0]) or b[0] in "jw") else n
+    return sum(map(isv, a))
+
+
+def all_primary(s, L):
+    if ST not in s:
+        s = s.replace("ˌ", ST, 1)
+    s = s.replace("ˌ", "")
+    return {stress_pos(s[:i].replace(ST, "") + s[i:], L) for i, c in enumerate(s) if c == ST}
+
+
+def by_vowel(p, fn):
+    out, n = [], -1
+    for c in p:
+        n += isv(c)
+        out.append(fn(c, n, out))
+    return "".join(out)
+
+
+def loose(p, L, k):
+    if L == "de":
+        return by_vowel(p, lambda c, n, o: "" if c == "ː" and n != max(k, 0) else c)
+    if L == "en":
+        return by_vowel(p, lambda c, n, o: "ə" if c in "ɪi" and n != k and not (o and isv(o[-1])) else c)
+    if L == "fr":
+        last = sum(map(isv, p)) - 1
+        m = {"ɔ": "o", "ɛ": "e", "œ": "ø"}
+        return by_vowel(p, lambda c, n, o: m.get(c, c) if n < last and c in m else c)
+    return p.replace("j", "i").replace("w", "u")
+
+
+def skeleton(p):
+    return "".join(c for c in p if not isv(c) and c not in "ːjw̃")
+
+
+def judge(x, g, L):
+    g, x = canon(g, L), canon(x, L)
+    if L == "fr" and x != g:
+        x = re.sub("[ztnp]?ə?$", "", x)
+    xs = all_primary(x, L)
+    g = one_stress(g)
+    gk = stress_pos(g, L)
+    xk = gk if gk in xs else min(xs, default=-1)
+    gp, xp = g.replace(ST, ""), re.sub("[ˈˌ]", "", x)
+    if gk == -1 and L in ("de", "en"):
+        po = skeleton(xp) == skeleton(gp)
+    else:
+        po = re.fullmatch("".join("[td]" if c == "T" else re.escape(c) for c in loose(xp, L, gk)), loose(gp, L, gk)) is not None
+    if gk == -1:
+        so = True
+    elif xk == -1:
+        so = re.fullmatch("c*v+c*", "".join("v" if isv(c) else "c" for c in gp if c not in "ː̃")) is not None
+    else:
+        so = xk == gk
+    return po, po and so
+
+
+def score(tag, out, iso=None):
+    L, groups = tag[:2], bench(tag)
+    if len(out) == len(groups):
+        out = [x for (s, rows), line in zip(groups, out) for x in align(s, rows, line.split())]
+    words = [(s, *r) for s, rows in groups for r in rows]
+    assert len(out) == len(words) and (not iso or len(iso) == len(words))
+    wp = wps = 0
+    for n, (s, a, b, _, g) in enumerate(words):
+        x = out[n]
+        if iso and (not x or re.search(r"\d\S*$", s[:a]) or re.match(r"\S*\d", s[b:])):
+            x = iso[n]
+        po, so = judge(x, g, L) if x else (False, False)
+        wp += not po
+        wps += not so
+    return len(words), 100 * wps / len(words), 100 * wp / len(words)
+

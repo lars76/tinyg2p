@@ -1,0 +1,34 @@
+# /// script
+# requires-python = ">=3.13"
+# dependencies = []
+# ///
+"""espeak-ng through the system library libespeak-ng."""
+
+if __name__ == "__main__":
+    import pathlib, sys
+    sys.path[0] = str(pathlib.Path(__file__).parents[1])
+    import run
+    sys.exit(run.serve())
+
+import ctypes, ctypes.util
+
+NAME = "espeak-ng"
+TAGS = "de-DE", "en-US", "fr-FR", "es-ES"
+VOICES = {"de-DE": b"de", "en-US": b"en-us", "fr-FR": b"fr", "es-ES": b"es"}
+lib = ctypes.CDLL(ctypes.util.find_library("espeak-ng"))
+lib.espeak_Initialize(0x02, 0, None, 0)
+lib.espeak_TextToPhonemes.restype = ctypes.c_char_p
+lib.espeak_TextToPhonemes.argtypes = [ctypes.POINTER(ctypes.c_char_p), ctypes.c_int, ctypes.c_int]
+voice = None
+
+
+def read_sentence(text, tag):
+    global voice
+    if voice != tag:
+        assert lib.espeak_SetVoiceByName(VOICES[tag]) == 0
+        voice = tag
+    buf = ctypes.c_char_p(text.encode())
+    p, out = ctypes.pointer(buf), []
+    while buf.value and (r := lib.espeak_TextToPhonemes(p, 1, 0x02)) is not None:
+        out.append(r.decode())
+    return " ".join(out)
