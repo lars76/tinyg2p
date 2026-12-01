@@ -84,13 +84,14 @@ use Part::{Around, Chars, Int};
 /// - FINAL, ANTEPENULT, PREANTEPENULT: the place of the group from the end, PREANTEPENULT the fourth or earlier.
 ///   The penult has none.
 /// - INITIAL: the first group.
-/// - DIACRITIC: q has a diacritic (its NFD has more than one character). The only stress key that depends on which
-///   letter of the group is q.
+/// - DIACRITIC: q has a diacritic (its NFD has more than one character).
 /// - CLOSED: the syllable type of the group is C, with stress_final_consonant_open.
 /// - SUFFIX n end: the word ends in end, 1 to 6 letters, and the group is n from the end, capped at 5.
 /// - PREFIX n start: the word starts with start, 1 to 4 letters, never the whole word, the group n from the start,
 ///   capped at 5.
 /// - GROUP l_r group: the group letters with 0 to 4 padded letters on each side, at least one in all.
+/// - GROUP_LETTER l_r k group: in a group of two or more letters, q is its letter k (0 the first), with 0 to 4
+///   padded letters on each side. With DIACRITIC the only stress keys that depend on which letter of the group is q.
 #[derive(Clone, Copy)]
 pub enum Head {
     Diacritic,
@@ -113,13 +114,14 @@ pub enum Head {
     Window,
     KindLetter,
     Bias,
+    GroupLetter,
 }
 
 /// The callback the key functions emit each key through.
 pub type Sink<'s> = dyn FnMut(Head, &[Part]) + 's;
 
 /// The head names, in the order of Head.
-pub const HEADS: [&str; 20] = [
+pub const HEADS: [&str; 21] = [
     "DIACRITIC",
     "ANTEPENULT",
     "SYLLABLE_TYPE",
@@ -140,8 +142,9 @@ pub const HEADS: [&str; 20] = [
     "WINDOW",
     "KIND_LETTER",
     "BIAS",
+    "GROUP_LETTER",
 ];
-/// Bits per symbol of a key code. Codes 1 to 20 are the heads, 21 to 127 the symbols, 0 is no symbol.
+/// Bits per symbol of a key code. Codes 1 to 21 are the heads, 22 to 127 the symbols, 0 is no symbol.
 const CODE_BITS: u32 = 7;
 /// The most symbols of a key code, the head included: 18 * 7 = 126 bits fit in a u128. So a key has at most 17
 /// symbols after its head, the spaces between parts included. A longer key never fires, and a model containing
@@ -158,7 +161,7 @@ impl Symbols {
     pub fn add(&mut self, name: &str) {
         for c in name.chars().skip_while(|&c| c != ' ') {
             let i = c as usize;
-            // At most 107 symbols (codes 21 to 127), below U+10000. A model key with a character beyond that fails
+            // At most 106 symbols (codes 22 to 127), below U+10000. A model key with a character beyond that fails
             // name_code and the model is refused.
             if i < 1 << 16 && (self.1 as usize) < (1 << CODE_BITS) - 1 - HEADS.len() {
                 if self.0.len() <= i {
@@ -345,8 +348,12 @@ pub fn stress_keys(w: &[char], syl: &Syllables, q: Option<usize>, gi: usize, spe
     let s = &syl.padded;
     for i in 0..=WINDOW {
         for j in 0..=WINDOW {
+            let around = Around(&s[a2 - i..a2], &s[b2..b2 + j]);
             if i + j > 0 {
-                f(Head::Group, &[Around(&s[a2 - i..a2], &s[b2..b2 + j]), Chars(&w[a..e])]);
+                f(Head::Group, &[around, Chars(&w[a..e])]);
+            }
+            if e - a > 1 {
+                f(Head::GroupLetter, &[around, Int((q - a) as i64), Chars(&w[a..e])]);
             }
         }
     }

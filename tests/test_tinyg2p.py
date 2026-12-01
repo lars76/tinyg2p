@@ -1,6 +1,7 @@
-import functools, os, pickle, random, sys
+import functools, gzip, json, os, pickle, random, sys
 import pytest
-from tinyg2p import G2P
+from tinyg2p import G2P, Word
+from tinyg2p._core import Core
 
 LANGS = ["de-DE", "en-US", "es-ES", "fr-FR"]
 reader = functools.cache(G2P)
@@ -110,3 +111,24 @@ def test_spans(lang, text, spans):
 @pytest.mark.parametrize("lang, text, want", [r.split("\t") for r in lines("context_cases.tsv") if r and not r.startswith("#")])
 def test_context_case(lang, text, want):
     assert reader(lang).ipa(text) == want
+
+
+def es_model(*weights):
+    path = os.path.join(os.path.dirname(__file__), "..", "tinyg2p", "models", "es-ES.model.json.gz")
+    m = json.loads(gzip.open(path, "rt", encoding="utf-8").read())
+    m["stress_weights"] += [list(w) for w in weights]
+    core = Core(json.dumps(m, ensure_ascii=False).encode())
+    return lambda w: core.read(w, Word)[0].ipa
+
+
+def test_group_letter():
+    assert es_model()("cuida") == "ˈkwida"
+    assert es_model(("GROUP_LETTER _ 0 ui", 100.0))("cuida") == "ˈkuida"
+    assert es_model(("GROUP_LETTER _ 1 ui", 100.0))("cuida") == "ˈkwida"
+    assert es_model(("GROUP_LETTER r_d 0 ui", 100.0))("cuida") == "ˈkwida"
+
+
+def test_group_letter_key_length():
+    es_model(("GROUP_LETTER abcd_efgh 0 aeiu", 1.0))
+    with pytest.raises(ValueError, match="too long or unknown head"):
+        es_model(("GROUP_LETTER abcd_efgh 0 aeiou", 1.0))
