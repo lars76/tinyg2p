@@ -54,12 +54,12 @@ diphthong is a nasal vowel and a glide (`ɐ̃`, `w`), and coda r is `ʁ`, coda l
 
 | Tag | Variety | Model | Exception words | Load |
 |---|---|---|---|---|
-| `de-DE` | Standard German | 278 kB | 2,615 | 21 ms |
+| `de-DE` | Standard German | 277 kB | 2,631 | 21 ms |
 | `en-US` | General American | 291 kB | 2,330 | 21 ms |
-| `fr-FR` | Parisian standard | 66 kB | 1,541 | 5 ms |
+| `fr-FR` | Parisian standard | 65 kB | 1,542 | 5 ms |
 | `es-ES` | Castilian Spanish | 17 kB | 1,209 | 1.5 ms |
-| `it-IT` | Standard Italian (DiPI, modern) | 45 kB | 1,172 | 2.4 ms |
-| `pt-BR` | Brazilian Portuguese (São Paulo and Rio news speech) | 27 kB | 622 | 1.8 ms |
+| `it-IT` | Standard Italian (DiPI, modern) | 59 kB | 2,328 | 3.9 ms |
+| `pt-BR` | Brazilian Portuguese (São Paulo and Rio news speech) | 28 kB | 645 | 1.8 ms |
 
 Load is the time of the first `G2P(lang)` in a new process, the median of 25 runs on an AMD Ryzen 9 8945HS.
 
@@ -76,14 +76,14 @@ one notation.
 
 | | de-DE | en-US | fr-FR | es-ES | it-IT | pt-BR |
 |---|---|---|---|---|---|---|
-| tinyg2p | **2.21** | **1.35** | **1.16** | **0.97** | **2.54** | **1.76** |
+| tinyg2p | **2.24** | **1.35** | **1.16** | **0.97** | **1.84** | **1.70** |
 | DeepPhonemizer |  | 3.46 |  |  |  |  |
 | misaki |  | 3.99 |  |  |  |  |
 | g2p_en |  | 5.30 |  |  |  |  |
-| espeak-ng | 14.39 | 6.78 | 4.60 | 1.74 | 6.19 | 16.68 |
-| gruut | 25.21 | 6.12 | 4.40 | 1.90 | 26.26 | 21.97 |
-| CharsiuG2P | 33.43 | 12.79 | 7.02 | 11.00 | 8.61 | 24.06 |
-| epitran | 38.72 |  | 32.86 | 10.95 | 25.13 | 75.82 |
+| espeak-ng | 14.39 | 6.78 | 4.60 | 1.74 | 6.19 | 16.45 |
+| gruut | 25.21 | 6.12 | 4.40 | 1.90 | 26.26 | 21.80 |
+| CharsiuG2P | 33.43 | 12.79 | 7.02 | 11.00 | 8.61 | 23.89 |
+| epitran | 38.72 |  | 32.86 | 10.95 | 25.13 | 75.80 |
 
 The bench has 502 sentences per language. 250 are drawn at random from the Leipzig Corpora Collection (CC BY 4.0): news
 in German, French, Spanish, Italian and Brazilian Portuguese, Wikipedia in English. The other 252 are 21 from each of 12

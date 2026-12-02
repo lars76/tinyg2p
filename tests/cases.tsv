@@ -89,6 +89,7 @@ fr-FR	Jean P. 23 ans	ʒɑ̃ pe. 23 ɑ̃
 es-ES	Juan K. Pérez	ˈxwan ˈka. ˈpeɾeθ
 es-ES	la K. y la TB. y el IM.	la ˈka. i la teˈbe. i el iˈeme.
 # Roman numerals of I, V and X stay as written, also ranges and French ordinals.
+de-DE	Heinrich XI. traf nie Xi Jinping.	ˈhaɪnʁɪç XI. ˈtʁaːf ˈniː ˈʃiː ˈdʒɪnpɪŋ.
 en-US	Louis XIV, I-III, World War I	ˈluːəs XIV, I-III, ˈwəɹld ˈwɔɹ aɪ
 fr-FR	Louis XIV	lwi XIV
 fr-FR	XIXe siècle, Ier	XIXe sjɛkl, Ier
@@ -1001,11 +1002,12 @@ it-IT	Figlio, azione, pesce, sbaglio, casa, causa.	ˈfiʎʎo, atˈtsjone, ˈpeʃ
 it-IT	Gnocchi, zucchero, zanzara, gli gnomi.	ˈɲɔkki, ˈdzukkero, dzanˈdzara, ʎi ˈɲɔmi.
 it-IT	Riascoltare, sciare, viale, quando, guerra.	riaskolˈtare, ʃiˈare, viˈale, ˈkwando, ˈɡwɛrra.
 it-IT	perché, città, però, più, così.	perˈke, tʃitˈta, peˈrɔ, ˈpju, koˈzi.
-pt-BR	Advogado, obter, pneu, pacto, técnico.	adʒivoˈɡadu, obiˈteʁ, piˈnew, ˈpaktu, ˈtɛkniku.
+pt-BR	Advogado, obter, pneu, pacto, técnico.	adʒivoˈɡadu, obˈteʁ, piˈnew, ˈpaktu, ˈtɛkniku.
 pt-BR	Mãe, pão, bem, também, cidade, leite.	ˈmɐ̃j, ˈpɐ̃w, ˈbẽj, tɐ̃ˈbẽj, siˈdadʒi, ˈlejtʃi.
 pt-BR	Carro, rato, honra, Brasil, mal, mês.	ˈkaʁu, ˈʁatu, ˈõʁɐ, bɾaˈziw, ˈmaw, ˈmes.
 pt-BR	Ninguém sabe, porém, quantos são.	nĩˈɡẽj ˈsabi, poˈɾẽj, ˈkwɐ̃tus ˈsɐ̃w.
 it-IT	Secondo art. 3 della legge, ecc.	seˈkondo arˈtikolo. 3 della ˈleddʒe, etˈtʃɛtera.
 pt-BR	O Sr. Silva, a Sra. Souza e o Dr. Lima, pág. 3, Av. Paulista.	u sẽˈɲoʁ. ˈsiwvɐ, a sẽˈɲɔɾɐ. ˈsowzɐ i u dowˈtoʁ. ˈlĩmɐ, ˈpaʒinɐ. 3, aveˈnidɐ. pawˈlistɐ.
 it-IT	Il 2024 è stato un anno difficile, e il 3 è dispari.	il 2024 ˈɛ ˈstato un ˈanno difˈfitʃile, e il 3 ˈɛ ˈdispari.
-pt-BR	O 3 é ímpar. O pdf, o html e os DVDs.	u 3 ˈɛ ˈĩpɐʁ. u pdf, u html i us DVDs.
+it-IT	La Cgil, la Tv e il DNA dell'HPV.	la tʃiddʒiˈɛlle, la tivˈvu e il dienneˈa dellakkapivˈvu.
+pt-BR	O 3 é ímpar. O pdf, o html e os DVDs.	u 3 ˈɛ ˈĩpɐʁ. u pdf, u html i us deveˈdes.
