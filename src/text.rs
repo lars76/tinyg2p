@@ -378,6 +378,14 @@ fn scan(s: &str, lang: &Language) -> Vec<Token> {
         if char_end - char_start > LONG {
             continue;
         }
+        if char_end - char_start == 1
+            && s[start..end].chars().all(char::is_uppercase)
+            && s[end..].starts_with(
+                |c| matches!(c, '$' | '¢'..='¥' | '฿' | '₠'..='⃀' | '﹩' | '＄' | '￠' | '￡' | '￥' | '￦'),
+            )
+        {
+            continue;
+        }
         // Of a word with a numeral or a foreign letter only the hyphen parts without one are kept, each a word whose
         // key keeps the hyphen next to it (26-Jährige gives -Jährige, F-16 gives F-, β-lactam gives -lactam).
         if unread {

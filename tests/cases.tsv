@@ -25,7 +25,8 @@ en-US	Москва-city	Москва-ˈsɪti
 es-ES	Москва y 東京	Москва i 東京
 en-US	प्रेत	प्रेत
 en-US	мышь	мышь
-# Numbers, symbols, web and e-mail addresses and character references stay as written.
+# Numbers, symbols, web and e-mail addresses and character references stay as written, and so does a single capital before a currency sign (R$, Z$).
+pt-BR	O preço subiu para R$ 5 mil, ou US$ 1 mil.	u ˈpɾesu suˈbiw paɾɐ R$ 5 ˈmiw, ow uˈɛsi$ 1 ˈmiw.
 de-DE	https://www.example.org/foo und name@host.org	https://www.example.org/foo ʊnt name@host.org
 de-DE	Müller &amp; Söhne	ˈmʏlɐ &amp; ˈzøːnə
 # An abbreviation that the exception list holds with its dot reads as its entry, and so does a held chain with or without spaces.
