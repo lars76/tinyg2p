@@ -121,15 +121,18 @@ pub fn add_stress_mark(
         flat.extend(ph.iter().map(|x| x.to_string()));
     }
     let Some(at) = at else { return flat };
+    flat.insert(onset(&flat, at, lo, stress_onsets), STRESS.to_string());
+    flat
+}
+
+fn onset(flat: &[String], at: usize, lo: usize, stress_onsets: &FxHashSet<Vec<String>>) -> usize {
     let mut k = at;
     while k > lo && !vowel(&flat[k - 1]) {
         k -= 1;
     }
     // The mark goes before the longest run of consonant phones right before the vowel that is in stress_onsets, else
     // right before the vowel. If only consonants precede the vowel in the word, it goes at the start.
-    let start = if k == lo { lo } else { (k..at).find(|&q| stress_onsets.contains(&flat[q..at])).unwrap_or(at) };
-    flat.insert(start, STRESS.to_string());
-    flat
+    if k == lo { lo } else { (k..at).find(|&q| stress_onsets.contains(&flat[q..at])).unwrap_or(at) }
 }
 
 impl Language {
@@ -709,11 +712,11 @@ impl Language {
             if rest.phones().first() != Some(&STRESS) {
                 return (!rest.is_empty()).then(|| self.join(&[c.clone(), rest]));
             }
-            let phones: Vec<[Box<str>; 1]> =
-                c.phones().into_iter().chain(rest.phones().into_iter().skip(1)).map(|p| [p.into()]).collect();
-            let at = c.phones().len() + rest.phones()[1..].iter().position(|p| vowel(p))?;
-            let labels: Vec<&[Box<str>]> = phones.iter().map(|p| &p[..]).collect();
-            return Some(Packed::new(&add_stress_mark(&labels, &[], Some(at), &self.stress_onsets)));
+            let mut flat: Vec<String> =
+                c.phones().into_iter().chain(rest.phones()[1..].iter().copied()).map(String::from).collect();
+            let at = (c.phones().len()..flat.len()).find(|&q| vowel(&flat[q]))?;
+            flat.insert(onset(&flat, at, 0, &self.stress_onsets), STRESS.to_string());
+            return Some(Packed::new(&flat));
         }
         // A hyphen word that is an enclitic without its hyphen (va t-il t i l).
         if normal.contains('-')
