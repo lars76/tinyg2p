@@ -414,9 +414,16 @@ impl Language {
                 _ => w.replace(a.as_str(), b),
             }
         });
-        let reading = self.crf_read(&self.transliterate(&single).chars().collect::<Vec<_>>());
-        // A symbol reads empty: two or more letters, no vowel letter, not all capitals, no vowel phone (mm, pH).
-        if n > 1 && !vowel && !capitals && !reading.iter().any(|p| self::vowel(p)) {
+        let chars: Vec<char> = self.transliterate(&single).chars().collect();
+        let reading = self.crf_read(&chars);
+        let voiced = || {
+            !chars.is_empty()
+                && chars.iter().all(|c| self.crf.index.contains_key(c))
+                && self.crf.best(&chars).labels.iter().any(|l| l.first().is_some_and(|p| self::vowel(p)))
+        };
+        // A symbol reads empty: two or more letters, no vowel letter, not all capitals, no letter read as a vowel (mm,
+        // pH, pt-BR pdf with an inserted i).
+        if n > 1 && !vowel && !capitals && !voiced() {
             return Packed::new(&[]);
         }
         // With read_apart a hyphen word whose parts have two or more letters takes the phones of its parts, each read

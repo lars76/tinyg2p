@@ -95,7 +95,7 @@ es-ES	Felipe VI y el siglo XXI	feˈlipe VI i el ˈsiɡlo XXI
 fr-FR	XIXème siècle	XIXème sjɛkl
 # Roman numerals with L, C, D or M are not kept: CD, MD and XL are spelled.
 en-US	CD MD XL	siːˈdiː ɛmˈdiː ɛksˈɛl
-# A word without a vowel letter that is not all capitals and that the model reads without a vowel stays as written (mm, kg, pH, Mr). Spanish by is read.
+# A word without a vowel letter that is not all capitals and in which the model reads no letter as a vowel stays as written (mm, kg, pH, Mr, pt-BR pdf). Spanish by is read.
 de-DE	12 mm und 5 kg und pH	12 mm ʊnt 5 kg ʊnt pH
 fr-FR	Mr Dupont et M. Dupont	Mr dypɔ̃ e məsjø. dypɔ̃
 es-ES	Mr Pérez y Sr. Pérez	Mr ˈpeɾeθ i seˈɲoɾ. ˈpeɾeθ
@@ -1006,3 +1006,5 @@ pt-BR	Carro, rato, honra, Brasil, mal, mês.	ˈkaʁu, ˈʁatu, ˈõʁɐ, bɾaˈz
 pt-BR	Ninguém sabe, porém, quantos são.	nĩˈɡẽj ˈsabi, poˈɾẽj, ˈkwɐ̃tus ˈsɐ̃w.
 it-IT	Secondo art. 3 della legge, ecc.	seˈkondo arˈtikolo. 3 della ˈleddʒe, etˈtʃɛtera.
 pt-BR	O Sr. Silva, a Sra. Souza e o Dr. Lima, pág. 3, Av. Paulista.	u sẽˈɲoʁ. ˈsiwvɐ, a sẽˈɲɔɾɐ. ˈsowzɐ i u dowˈtoʁ. ˈlĩmɐ, ˈpaʒinɐ. 3, aveˈnidɐ. pawˈlistɐ.
+it-IT	Il 2024 è stato un anno difficile, e il 3 è dispari.	il 2024 ˈɛ ˈstato un ˈanno difˈfitʃile, e il 3 ˈɛ ˈdispari.
+pt-BR	O 3 é ímpar. O pdf, o html e os DVDs.	u 3 ˈɛ ˈĩpɐʁ. u pdf, u html i us DVDs.

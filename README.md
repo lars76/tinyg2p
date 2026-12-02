@@ -58,8 +58,8 @@ diphthong is a nasal vowel and a glide (`ɐ̃`, `w`), and coda r is `ʁ`, coda l
 | `en-US` | General American | 291 kB | 2,330 | 21 ms |
 | `fr-FR` | Parisian standard | 66 kB | 1,541 | 5 ms |
 | `es-ES` | Castilian Spanish | 17 kB | 1,209 | 1.5 ms |
-| `it-IT` | Standard Italian (DiPI, modern) | 45 kB | 1,171 | 2.4 ms |
-| `pt-BR` | Brazilian Portuguese (São Paulo and Rio news speech) | 27 kB | 621 | 1.8 ms |
+| `it-IT` | Standard Italian (DiPI, modern) | 45 kB | 1,172 | 2.4 ms |
+| `pt-BR` | Brazilian Portuguese (São Paulo and Rio news speech) | 27 kB | 622 | 1.8 ms |
 
 Load is the time of the first `G2P(lang)` in a new process, the median of 25 runs on an AMD Ryzen 9 8945HS.
 
