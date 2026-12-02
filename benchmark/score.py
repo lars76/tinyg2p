@@ -22,6 +22,13 @@ LANG = {
     "es": [("β", "b"), ("ð", "d"), ("ɣ", "g"), ("ɛ", "e"), ("ɔ", "o"), ("ɟʝ", "ʝ"), ("ʎ", "ʝ"), ("[ʝɪ]", "j"), ("ʊ", "w"),
            ("[ŋɱ]", "n"), ("z", "s"), ("χ", "x"), ("ː", ""), ("^([ˈˌ]?)ɾ", r"\1r"), ("([nls][ˈˌ]?)ɾ", r"\1r"), ("rr", "r"),
            (f"r(?![ˈˌ]?[{VOW}jw])", "ɾ"), ("[mn](?=[ˈˌ]?[bpmf])", "n"), ("m$", "n")],
+    "it": [("(t[sʃ]|d[zʒ])ː", r"\1\1"), (f"([^{VOW}ˈˌː])ː", r"\1\1"), ("ː", ""), ("ɾ", "r"), ("[ŋɱ]", "n"), ("[ɪy]", "i"), ("ʊ", "u"),
+           ("([td])([szʃʒ])([ˈˌ]?)\\1\\2", r"\1\3\1\2"), ("t([ˈˌ]?)ts", r"\1ts"), ("d([ˈˌ]?)dz", r"\1dz"), ("([ʎɲʃ])([ˈˌ]?)\\1", r"\2\1")],
+    "pt": [("ː", ""), ("[ɪy]", "i"), ("æ", "a"), ("ʊ", "u"), ("ə", "a"), ("ɐ(?!\u0303)", "a"), ("ɫ", "l"), (f"(\u0303)[mnŋ](?![ˈˌ]?[{VOW}])", r"\1"),
+           (f"([{VOW}])[mnŋ](?![ˈˌ]?[{VOW}])", "\\1\u0303"), ("a\u0303", "ɐ\u0303"), ("\u0303[uw]\u0303?", "\u0303w"), ("\u0303[ij]\u0303?", "\u0303j"),
+           ("([aeoɐ])([ij])\u0303", "\\1\u0303j"), ("([jw])\u0303", r"\1"), ("[rxhχʀɣ]", "ʁ"), (f"ɾ(?![ˈˌ]?[{VOW}jw])", "ʁ"), ("ʁʁ", "ʁ"), (f"(?<=[pbtdkgfv])ʁ(?=[ˈˌ]?[{VOW}])", "ɾ"),
+           ("e[ij](?=[ˈˌ]?ɾ)", "e"), (f"e\u0303[ij](?=[ˈˌ]?[^{VOW}ˈˌ])", "e\u0303"),
+           (f"l(?![ˈˌ]?[{VOW}jw])", "w"), (f"(?<![td])[zʃʒ](?![ˈˌ]?[{VOW}jw])", "s")],
 }
 
 
@@ -125,6 +132,8 @@ def canon(s, L):
     s = s.replace("ʔ", "")
     s = "".join(c for c in s if c in "ˈˌː̃" or not (unicodedata.category(c).startswith("M") or "ʰ" <= c <= "˿"))
     s = unicodedata.normalize("NFC", "".join(c for c in s if c in "ˈˌː" or unicodedata.category(c).startswith(("L", "M"))))
+    if L == "pt":
+        s = unicodedata.normalize("NFD", s)
     for a, b in LANG[L]:
         s = re.sub(a, b, s)
     return unicodedata.normalize("NFC", s)
@@ -141,7 +150,7 @@ def stress_pos(s, L):
     a, m, b = s.partition(ST)
     if not m:
         return -1
-    if L == "es":
+    if L in ("es", "it", "pt"):
         f = "".join("v" if isv(c) or c in "jw" else "c" for c in a)
         n = len(re.findall("v+", f))
         return n - 1 if f.endswith("v") and b[:1] and (isv(b[0]) or b[0] in "jw") else n
@@ -179,8 +188,19 @@ def skeleton(p):
     return "".join(c for c in p if not isv(c) and c not in "ːjw̃")
 
 
+def close(s):
+    a, m, b = s.partition(ST)
+    if not m:
+        return s
+    n = re.match(f"[^{VOW}]*[{VOW}]+", b)
+    shut = str.maketrans("ɛɔ", "eo")
+    return a.translate(shut) + m + (b[:n.end()] + b[n.end():].translate(shut) if n else b)
+
+
 def judge(x, g, L):
     g, x = canon(g, L), canon(x, L)
+    if L == "it":
+        g, x = close(g), close(x) if ST in x else x
     if L == "fr" and x != g:
         x = re.sub("[ztnp]?ə?$", "", x)
     xs = all_primary(x, L)
@@ -188,6 +208,9 @@ def judge(x, g, L):
     gk = stress_pos(g, L)
     xk = gk if gk in xs else min(xs, default=-1)
     gp, xp = g.replace(ST, ""), re.sub("[ˈˌ]", "", x)
+    if L == "it" and xk == -1:
+        gv = sum(map(isv, g.partition(ST)[0])) if ST in g else -1
+        xp = by_vowel(xp, lambda c, n, o: {"ɛ": "e", "ɔ": "o"}.get(c, c) if n != gv else c)
     if gk == -1 and L in ("de", "en"):
         po = skeleton(xp) == skeleton(gp)
     else:

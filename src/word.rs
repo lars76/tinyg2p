@@ -699,7 +699,14 @@ impl Language {
             && let Some(c) = self.clitics.get(&normal[..=i].to_lowercase())
         {
             let rest = self.word(&normal[i + 1..]);
-            return (!rest.is_empty()).then(|| self.join(&[c.clone(), rest]));
+            if rest.phones().first() != Some(&STRESS) {
+                return (!rest.is_empty()).then(|| self.join(&[c.clone(), rest]));
+            }
+            let phones: Vec<[Box<str>; 1]> =
+                c.phones().into_iter().chain(rest.phones().into_iter().skip(1)).map(|p| [p.into()]).collect();
+            let at = c.phones().len() + rest.phones()[1..].iter().position(|p| vowel(p))?;
+            let labels: Vec<&[Box<str>]> = phones.iter().map(|p| &p[..]).collect();
+            return Some(Packed::new(&add_stress_mark(&labels, &[], Some(at), &self.stress_onsets)));
         }
         // A hyphen word that is an enclitic without its hyphen (va t-il t i l).
         if normal.contains('-')

@@ -1,8 +1,8 @@
 # /// script
 # requires-python = "==3.11.*"
-# dependencies = ["gruut[de,fr,es]==2.4.0"]
+# dependencies = ["gruut[de,fr,es,it,pt]==2.4.0"]
 # ///
-"""gruut with the language packs for German, French and Spanish."""
+"""gruut with the language packs for German, French, Spanish, Italian and Portuguese."""
 
 if __name__ == "__main__":
     import pathlib, sys
@@ -13,7 +13,7 @@ if __name__ == "__main__":
 import gruut
 
 NAME = "gruut"
-TAGS = "de-DE", "en-US", "fr-FR", "es-ES"
+TAGS = "de-DE", "en-US", "fr-FR", "es-ES", "it-IT", "pt-BR"
 
 
 def read_sentence(text, tag):

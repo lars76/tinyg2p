@@ -19,6 +19,8 @@ classifiers = [
   "Natural Language :: English",
   "Natural Language :: French",
   "Natural Language :: German",
+  "Natural Language :: Italian",
+  "Natural Language :: Portuguese (Brazilian)",
   "Natural Language :: Spanish",
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.10",

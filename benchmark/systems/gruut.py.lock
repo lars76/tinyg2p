@@ -3,7 +3,7 @@ revision = 5
 requires-python = "==3.11.*"
 
 [manifest]
-requirements = [{ name = "gruut", extras = ["de", "fr", "es"], specifier = "==2.4.0" }]
+requirements = [{ name = "gruut", extras = ["de", "fr", "es", "it", "pt"], specifier = "==2.4.0" }]
 
 [[package]]
 name = "babel"
@@ -62,6 +62,12 @@ es = [
 fr = [
     { name = "gruut-lang-fr" },
 ]
+it = [
+    { name = "gruut-lang-it" },
+]
+pt = [
+    { name = "gruut-lang-pt" },
+]
 
 [[package]]
 name = "gruut-ipa"
@@ -92,6 +98,18 @@ name = "gruut-lang-fr"
 version = "2.0.2"
 source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/79/c0/57aaaff7db6db61d1fac5d2fc0955ba03bea812c8de002233a2a8752d64f/gruut_lang_fr-2.0.2.tar.gz", hash = "sha256:d2de9fc2f92ede277cb6dfe72afdba1b902d329b3cc1f1c706e66b31f0d436bd", size = 10934282, upload-time = "2022-05-11T14:57:05.255Z" }
+
+[[package]]
+name = "gruut-lang-it"
+version = "2.0.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/30/f7/5a13979fc5d2d560023808c948f67bead69b42f5e49f91f7e6a8f71a6b69/gruut_lang_it-2.0.1.tar.gz", hash = "sha256:1ffdbc0d4daf6957aa9ea67184f77212f3b486e867d8c03c054256eed0519f4b", size = 2946354, upload-time = "2024-07-03T16:16:00.628Z" }
+
+[[package]]
+name = "gruut-lang-pt"
+version = "2.0.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/3d/0b/b5c1ddf134dd78d082fd21f3161bd647144cc4d41fefb0d086a171ae1642/gruut_lang_pt-2.0.1.tar.gz", hash = "sha256:00e22c75b90ec733dfb3e70e429a37568402667a064560cacda24ce23281b840", size = 5000522, upload-time = "2024-07-03T16:16:06.305Z" }
 
 [[package]]
 name = "jsonlines"

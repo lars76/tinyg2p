@@ -17,7 +17,7 @@ from pathlib import Path
 from score import ST, bench, score
 
 SYSTEMS = Path(__file__).parent / "systems"
-TAGS = "de-DE", "en-US", "fr-FR", "es-ES"
+TAGS = "de-DE", "en-US", "fr-FR", "es-ES", "it-IT", "pt-BR"
 
 
 def load(name):

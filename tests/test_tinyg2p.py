@@ -3,7 +3,7 @@ import pytest
 from tinyg2p import G2P, Word
 from tinyg2p._core import Core
 
-LANGS = ["de-DE", "en-US", "es-ES", "fr-FR"]
+LANGS = ["de-DE", "en-US", "es-ES", "fr-FR", "it-IT", "pt-BR"]
 reader = functools.cache(G2P)
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "benchmark"))
 import run, score
@@ -31,7 +31,7 @@ def test_case(lang, text, want):
     assert reader(lang).ipa(text) == want
 
 
-@pytest.mark.parametrize("lang, word, phones", [("de-DE", "Deutsch", "ˈ d ɔʏ tʃ"), ("en-US", "church", "ˈ tʃ ə ɹ tʃ"), ("es-ES", "chico", "ˈ tʃ i k o"), ("fr-FR", "vingt", "v ɛ̃")])
+@pytest.mark.parametrize("lang, word, phones", [("de-DE", "Deutsch", "ˈ d ɔʏ tʃ"), ("en-US", "church", "ˈ tʃ ə ɹ tʃ"), ("es-ES", "chico", "ˈ tʃ i k o"), ("fr-FR", "vingt", "v ɛ̃"), ("it-IT", "pizza", "ˈ p i t ts a"), ("pt-BR", "cidade", "s i ˈ d a dʒ i")])
 def test_phones(lang, word, phones):
     assert " ".join(reader(lang).read(word)[0].phones) == phones
 

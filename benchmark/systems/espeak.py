@@ -13,8 +13,8 @@ if __name__ == "__main__":
 import ctypes, ctypes.util
 
 NAME = "espeak-ng"
-TAGS = "de-DE", "en-US", "fr-FR", "es-ES"
-VOICES = {"de-DE": b"de", "en-US": b"en-us", "fr-FR": b"fr", "es-ES": b"es"}
+TAGS = "de-DE", "en-US", "fr-FR", "es-ES", "it-IT", "pt-BR"
+VOICES = {"de-DE": b"de", "en-US": b"en-us", "fr-FR": b"fr", "es-ES": b"es", "it-IT": b"it", "pt-BR": b"pt-br"}
 lib = ctypes.CDLL(ctypes.util.find_library("espeak-ng"))
 lib.espeak_Initialize(0x02, 0, None, 0)
 lib.espeak_TextToPhonemes.restype = ctypes.c_char_p
