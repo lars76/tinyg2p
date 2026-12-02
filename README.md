@@ -46,10 +46,10 @@ where it is two (`t`, `ʃ`).
 
 | Tag | Variety | Model | Exception words | Load |
 |---|---|---|---|---|
-| `de-DE` | Standard German | 276 kB | 2,561 | 21 ms |
-| `en-US` | General American | 290 kB | 2,318 | 21 ms |
-| `fr-FR` | Parisian standard | 65 kB | 1,514 | 5 ms |
-| `es-ES` | Castilian Spanish | 16 kB | 1,149 | 1.5 ms |
+| `de-DE` | Standard German | 278 kB | 2,615 | 21 ms |
+| `en-US` | General American | 291 kB | 2,330 | 21 ms |
+| `fr-FR` | Parisian standard | 66 kB | 1,541 | 5 ms |
+| `es-ES` | Castilian Spanish | 17 kB | 1,209 | 1.5 ms |
 
 Load is the time of the first `G2P(lang)` in a new process, the median of 25 runs on an AMD Ryzen 9 8945HS.
 
@@ -63,7 +63,7 @@ that the gold leaves out.
 
 | | de-DE | en-US | fr-FR | es-ES |
 |---|---|---|---|---|
-| tinyg2p | **2.27** | **1.35** | **1.17** | **1.00** |
+| tinyg2p | **2.21** | **1.35** | **1.16** | **0.97** |
 | DeepPhonemizer |  | 3.46 |  |  |
 | misaki |  | 3.99 |  |  |
 | g2p_en |  | 5.30 |  |  |
