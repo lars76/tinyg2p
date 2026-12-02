@@ -49,6 +49,10 @@ struct File {
     #[serde(default)]
     spell_lone_consonants: bool,
     #[serde(default)]
+    spell_close_unstressed: bool,
+    #[serde(default)]
+    spell_double_after_stress: bool,
+    #[serde(default)]
     read_apart: bool,
     #[serde(default)]
     read_apart_listed: bool,
@@ -417,6 +421,8 @@ pub fn language(text: &str) -> Result<Language, String> {
         endings,
         stress_letter: f.stress_letter,
         spell_lone_consonants: f.spell_lone_consonants,
+        spell_close_unstressed: f.spell_close_unstressed,
+        spell_double_after_stress: f.spell_double_after_stress,
         read_apart: f.read_apart,
         read_apart_listed: f.read_apart_listed,
         roman_endings: f.roman_endings,

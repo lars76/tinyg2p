@@ -35,6 +35,8 @@ pub struct Language {
     pub stress_letter: bool,
     /// Whether a lower-case consonant letter as the first or last part of a hyphen word reads by its name (x-axis).
     pub spell_lone_consonants: bool,
+    pub spell_close_unstressed: bool,
+    pub spell_double_after_stress: bool,
     /// Whether a hyphen word takes the sounds of its parts and the stress of the part its whole reading stresses.
     pub read_apart: bool,
     /// Whether a hyphen word with a part that the exception list holds with a stress is read part by part.
@@ -814,14 +816,32 @@ impl Language {
         let names: Vec<&Vec<String>> = letters.iter().map(|c| self.letter_names.get(c)).collect::<Option<_>>()?;
         let last = names.len() - 1;
         let mark = self.crf.spelling.lexical_stress;
-        Some(Packed::new(
-            &names
-                .iter()
-                .enumerate()
-                .flat_map(|(i, x)| x.iter().filter(move |p| *p != STRESS || mark && i == last))
-                .cloned()
-                .collect::<Vec<_>>(),
-        ))
+        let (mut out, mut open) = (vec![], false);
+        for (i, x) in names.iter().enumerate() {
+            let mut ph: Vec<String> = x.iter().filter(|p| *p != STRESS || mark && i == last).cloned().collect();
+            if self.spell_close_unstressed && i != last {
+                for p in &mut ph {
+                    *p = match p.as_str() {
+                        "ɛ" => "e".into(),
+                        "ɔ" => "o".into(),
+                        _ => std::mem::take(p),
+                    };
+                }
+            }
+            if open && let Some(c) = ph.iter().find(|p| *p != STRESS).filter(|p| !vowel(p)) {
+                let d = match c.as_str() {
+                    "tʃ" | "ts" => "t",
+                    "dʒ" | "dz" => "d",
+                    c => c,
+                };
+                ph.insert(0, d.to_string());
+            }
+            open = self.spell_double_after_stress
+                && x.last().is_some_and(|p| vowel(p))
+                && x.iter().rposition(|p| p == STRESS).is_some_and(|s| x[s..].iter().filter(|p| vowel(p)).count() == 1);
+            out.extend(ph);
+        }
+        Some(Packed::new(&out))
     }
 
     /// Read a lower-cased word with the CRF, and with the segmenter if its log probability is below ln gate. A word
