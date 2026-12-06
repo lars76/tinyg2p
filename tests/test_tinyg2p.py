@@ -3,7 +3,7 @@ import pytest
 from tinyg2p import G2P, Word
 from tinyg2p._core import Core
 
-LANGS = ["de-DE", "en-US", "es-ES", "fr-FR", "it-IT", "pt-BR"]
+LANGS = ["de-DE", "en-US", "es-ES", "fr-FR", "it-IT", "ko-KR", "pt-BR"]
 reader = functools.cache(G2P)
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "benchmark"))
 import run, score
@@ -31,7 +31,7 @@ def test_case(lang, text, want):
     assert reader(lang).ipa(text) == want
 
 
-@pytest.mark.parametrize("lang, word, phones", [("de-DE", "Deutsch", "ˈ d ɔʏ tʃ"), ("en-US", "church", "ˈ tʃ ə ɹ tʃ"), ("es-ES", "chico", "ˈ tʃ i k o"), ("fr-FR", "vingt", "v ɛ̃"), ("it-IT", "pizza", "ˈ p i t ts a"), ("pt-BR", "cidade", "s i ˈ d a dʒ i")])
+@pytest.mark.parametrize("lang, word, phones", [("de-DE", "Deutsch", "ˈ d ɔʏ tʃ"), ("en-US", "church", "ˈ tʃ ə ɹ tʃ"), ("es-ES", "chico", "ˈ tʃ i k o"), ("fr-FR", "vingt", "v ɛ̃"), ("it-IT", "pizza", "ˈ p i t ts a"), ("pt-BR", "cidade", "s i ˈ d a dʒ i"), ("ko-KR", "국물", "k u ŋ m u l")])
 def test_phones(lang, word, phones):
     assert " ".join(reader(lang).read(word)[0].phones) == phones
 
@@ -157,6 +157,9 @@ def test_nfd_form():
     # One word each, also before a mark, after a number (3 개 is two letters in NFD) and on a line of Latin capitals.
     assert read("한국어, 3 개 개개") == [(0, 3, "hankukʌ"), (7, 8, "kɛ"), (9, 11, "kɛɡɛ")]
     assert read("SPD UND 한국어") == [(8, 11, "hankukʌ")]
+    # The shipped Korean model reads decomposed text as composed text, also across words.
+    s = "내일 학교에 갈 수 있어요. 것 같다, 못 해"
+    assert reader("ko-KR").ipa(unicodedata.normalize("NFD", s)) == reader("ko-KR").ipa(s)
 
 
 def test_glued():
@@ -165,6 +168,7 @@ def test_glued():
     read = functools.partial(words, jamo())
     assert read("3개") == [(1, 2, "kɛ")]
     assert read("2022개개 LG한국어 한국어19개, 3개-한국어") == [(4, 6, "kɛɡɛ"), (9, 12, "hankukʌ"), (13, 16, "hankukʌ"), (18, 19, "kɛ"), (22, 23, "kɛ"), (24, 27, "hankukʌ")]
+    assert [(w.start, w.end) for w in reader("ko-KR").read("2022년 3개 LG전자 A씨는 Seoul에서")] == [(4, 5), (7, 8), (11, 13), (15, 17), (23, 25)]
     # The cut depends on the letter at the meeting, not on the alphabet: a cased x in it changes nothing for 개. A
     # letter of the alphabet is never foreign, also when its script is Common (ー).
     letters = {c: {"labels": [p], "rows": {}} for c, p in {"ᄀ": "k", "ᅢ": "ɛ", "x": "ks", "ー": ""}.items()}

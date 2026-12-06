@@ -453,6 +453,20 @@ fr-FR	les (amis)	le (ami)
 fr-FR	les 2 amis	le 2 ami
 fr-FR	les « experts »	lez « ɛkspɛʁ »
 fr-FR	les « encierros » et ses "ennemis"	lez « ɑ̃sjeʁo » e sez "ɛnmi"
+ko-KR	밥\n먹어	pam\nmʌkʌ
+ko-KR	밥\n\n먹어	pap\n\nmʌkʌ
+ko-KR	할\n수	hal\ns͈u
+ko-KR	할\n\n수	hal\n\nsu
+ko-KR	밥, 먹어	pap, mʌkʌ
+# Korean word lists, commas keep the rules across words out: verb forms derived from the lemma (갈지 is 가다 plus
+# -ㄹ지), a noun that is not a verb form (신고서), exception rows, loans without the colloquial tensing, a Hangul run
+# glued to digits and Latin letters.
+ko-KR	읽자, 읽고, 없는, 될지, 먹을지	ikt͈ɕa, ilk͈o, ʌmnɯn, twelt͈ɕi, mʌkɯlt͈ɕi
+ko-KR	좋도록, 먹다가, 먹거나, 갈지	tɕotʰolok, mʌkt͈aka, mʌkk͈ʌna, kalt͈ɕi
+ko-KR	신고서, 만족시킬	sinkosʌ, mantɕoks͈ikʰil
+ko-KR	즐길, 옮길, 끌게, 줄지, 울지, 몫의, 열다섯, 어떨지	tɕɯlkil, omkil, k͈ɯlk͈e, tɕult͈ɕi, ultɕi, moks͈ɰi, jʌlt͈asʌt, ʌt͈ʌlt͈ɕi
+ko-KR	카페, 버스, 센서	kʰapʰe, pʌsɯ, sensʌ
+ko-KR	2022년 LG전자	2022njʌn LGtɕʌntɕa
 # French liaison: a determiner with its noun, a numeral with its counted word, a pronoun with its verb, a preposition before a vowel.
 fr-FR	les amis, ils ont	lez ami, ilz ɔ̃
 fr-FR	deux ans, vingt ans, six ans, dix enfants	døz ɑ̃, vɛ̃t ɑ̃, siz ɑ̃, diz ɑ̃fɑ̃

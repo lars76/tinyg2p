@@ -31,6 +31,8 @@ G2P("it-IT").ipa("Il presidente ha visitato la nuova biblioteca di Milano.")
 # 'il presiˈdɛnte ˈa viziˈtato la ˈnwɔva bibljoˈtɛka di miˈlano.'
 G2P("pt-BR").ipa("A cidade de São Paulo tem muitos advogados.")
 # 'a siˈdadʒi dʒi ˈsɐ̃w ˈpawlu ˈtẽj ˈmũjtus adʒivoˈɡadus.'
+G2P("ko-KR").ipa("내일 학교에 갈 수 있어요.")
+# 'nɛil hakk͈joe kal s͈u is͈ʌjo.'
 
 G2P("de-DE").read("Das Krankenhaus ist groß.")
 # [Word(start=0, end=3, ipa='das', phones=('d', 'a', 's')),
@@ -38,28 +40,27 @@ G2P("de-DE").read("Das Krankenhaus ist groß.")
 ```
 
 `ipa` returns the text with each word replaced by its phones. `ˈ` marks the stressed syllable. Numbers, punctuation
-and words that cannot be read stay as written. French output has no `ˈ`: French stress falls on the last vowel of a
-phrase, not of a word.
+and words that cannot be read stay as written. French and Korean output has no `ˈ`: French stress falls on the last
+vowel of a phrase, and Korean has no word stress. A word can change before the next one when no punctuation separates
+them (les enfants `lez ɑ̃fɑ̃`, 갈 수 `kal s͈u`).
 
 `read` returns one `Word` per word read. It holds the character offsets in the text (`start`, `end`) and the phones as a
-tuple (`phones`), one item per sound. `ˈ` is an item of its own. A German or English diphthong is one item (`aɪ`). A
-Spanish, Italian or Portuguese diphthong is a vowel and a glide (`a`, `j`). `tʃ` and `dʒ` are one item, and so is `ts`
-in German and Italian. In French each is two items (`t`, `ʃ`). An Italian long consonant is two items (`t` `t` in fatto,
-`t` `ts` in pizza), and the open vowels `ɛ` and `ɔ` occur only in stressed syllables and in spelled letter names. In
-Brazilian Portuguese, t and d before i are `tʃ` and `dʒ`. Some consonant clusters get the short i that speakers insert
-(advogado `adʒivoˈɡadu`, pneu `piˈnew`, ritmo `ˈʁitʃimu`), others do not (pacto `ˈpaktu`, técnico `ˈtɛkniku`). A nasal
-diphthong is a nasal vowel and a glide (`ɐ̃`, `w`), and coda r is `ʁ`, coda l `w` and coda s `s`.
+tuple (`phones`), one item per sound. `ˈ` is an item of its own. A German or English diphthong is one item (`aɪ`), in
+the other languages it is a vowel and a glide (`a`, `j`). `tʃ` and `dʒ` are one item, and so are `ts` in German and
+Italian and a Korean tense or aspirated consonant (`t͈ɕ`, `kʰ`). In French `tʃ` is two items (`t`, `ʃ`). A long
+consonant is two items (`t` `t` in Italian fatto).
 
 ## Languages
 
 | Tag | Variety | Model | Exception words | Load |
 |---|---|---|---|---|
-| `de-DE` | Standard German | 277 kB | 2,631 | 21 ms |
-| `en-US` | General American | 291 kB | 2,330 | 21 ms |
-| `fr-FR` | Parisian standard | 65 kB | 1,542 | 5 ms |
-| `es-ES` | Castilian Spanish | 17 kB | 1,209 | 1.5 ms |
-| `it-IT` | Standard Italian (DiPI, modern) | 59 kB | 2,328 | 3.9 ms |
+| `de-DE` | Standard German | 277 kB | 2,631 | 16 ms |
+| `en-US` | General American | 291 kB | 2,330 | 16 ms |
+| `fr-FR` | Parisian standard | 65 kB | 1,542 | 4.0 ms |
+| `es-ES` | Castilian Spanish | 17 kB | 1,209 | 1.4 ms |
+| `it-IT` | Standard Italian (DiPI, modern) | 59 kB | 2,328 | 3.4 ms |
 | `pt-BR` | Brazilian Portuguese (São Paulo and Rio news speech) | 28 kB | 645 | 1.8 ms |
+| `ko-KR` | Standard Korean (표준 발음법) | 44 kB | 130 | 3.5 ms |
 
 Load is the time of the first `G2P(lang)` in a new process, the median of 25 runs on an AMD Ryzen 9 8945HS.
 
