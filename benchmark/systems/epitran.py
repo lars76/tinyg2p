@@ -13,8 +13,8 @@ if __name__ == "__main__":
 import functools, epitran
 
 NAME = "epitran"
-TAGS = "de-DE", "fr-FR", "es-ES", "it-IT", "pt-BR"
-reader = functools.cache(lambda tag: epitran.Epitran({"de-DE": "deu-Latn", "fr-FR": "fra-Latn", "es-ES": "spa-Latn", "it-IT": "ita-Latn", "pt-BR": "por-Latn"}[tag]))
+TAGS = "de-DE", "fr-FR", "es-ES", "it-IT", "pt-BR", "ko-KR"
+reader = functools.cache(lambda tag: epitran.Epitran({"de-DE": "deu-Latn", "fr-FR": "fra-Latn", "es-ES": "spa-Latn", "it-IT": "ita-Latn", "pt-BR": "por-Latn", "ko-KR": "kor-Hang"}[tag]))
 
 
 def read_words(words, tag):

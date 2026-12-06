@@ -16,7 +16,7 @@ import functools
 from tinyg2p import G2P
 
 NAME = "tinyg2p"
-TAGS = "de-DE", "en-US", "fr-FR", "es-ES", "it-IT", "pt-BR"
+TAGS = "de-DE", "en-US", "fr-FR", "es-ES", "it-IT", "pt-BR", "ko-KR"
 reader = functools.cache(G2P)
 
 

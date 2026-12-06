@@ -12,12 +12,23 @@ read_sentence(text, tag) or read_words(words, tag). Keep the block that calls ru
 uv lock --script systems/<name>.py, run it, and copy its rows into the README tables.
 """
 
-import importlib.util, json, os, statistics, subprocess, sys, time
+import importlib.util, json, os, statistics, subprocess, sys, time, unicodedata
 from pathlib import Path
 from score import ST, bench, score
 
 SYSTEMS = Path(__file__).parent / "systems"
-TAGS = "de-DE", "en-US", "fr-FR", "es-ES", "it-IT", "pt-BR"
+TAGS = "de-DE", "en-US", "fr-FR", "es-ES", "it-IT", "pt-BR", "ko-KR"
+ONSET = "k k͈ n t t͈ l m p p͈ s s͈ - tɕ t͈ɕ tɕʰ kʰ tʰ pʰ h".split()
+VOWEL = "a ɛ ja jɛ ʌ e jʌ je o wa wɛ we jo u wʌ we wi ju ɯ ɰi i".split()
+CODA = "- k k k n n n t l k m l l l p l m p p t t ŋ t t k t p t".split()
+
+
+def hangul(text):
+    """A Hangul pronunciation spelling (학꾜) as IPA one syllable at a time (ONSET, VOWEL, CODA), other characters kept."""
+    def ipa(c):
+        n = ord(c) - 0xAC00
+        return (ONSET[n // 588] + VOWEL[n % 588 // 28] + CODA[n % 28]).replace("-", "") if 0 <= n < 11172 else c
+    return "".join(map(ipa, unicodedata.normalize("NFC", text)))
 
 
 def load(name):

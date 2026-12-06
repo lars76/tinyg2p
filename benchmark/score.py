@@ -3,7 +3,8 @@
 An output holds one reading per bench word, or one line per bench sentence that is aligned to the bench words by its
 phones. A word without a reading of its own, or joined to a number, takes its reading from iso, the words read alone.
 Reading and gold are both mapped into the bench notation where they differ only by convention. score returns the
-number of words and the words read wrong per 100, on phones plus stress and on phones only.
+number of words and the words read wrong per 100, on phones plus stress and on phones only. strict is the stricter
+score of tinyg2p itself, without the mapping, used by build.py bench and the tests.
 """
 
 import re, unicodedata
@@ -11,7 +12,10 @@ from pathlib import Path
 
 ST = "ˈ"
 VOW = "aeiouyɑɐɒæɛəɜɪɔøœʊʏʌɤɯɨʉɵɘɞɚɝ"
-PUNCT = set(" \t.,;:!?()[]{}«»\"“”„‘’'‚-–—/…*")
+PUNCT = set(" \t.,;:!?()[]{}«»\"“”„‘’'‚-–—/…*·")
+SPLIT = re.compile(r"[\s·()\[\]{}«»\"“”„/]+")
+"""Where a sentence output is cut into tokens: spaces and the marks that never belong to a reading, also when a system
+glues them to the words around (tolo·tɕutʰɛk)."""
 LANG = {
     "de": [("ɑ(?!̃)", "a"), ("ɒ", "ɔ"), ("ɔø", "ɔʏ"), ("ɔy", "ɔʏ"), ("ɔɪ", "ɔʏ"), ("a[ie](?!ː)", "aɪ"), ("a[uo](?!ː)", "aʊ"),
            ("χ", "x"), ("([^ˈˌ" + VOW + "ː])([ˈˌ]?)\\1", r"\2\1"), ("(?<=[ptkbdgfvszʃçxʒ])([nlm])$", r"ə\1"), ("[rʀɾɹɽɻɐɜ]", "ʁ"), (f"əʁ(?![ˈˌ]?[{VOW}])", "ʁ"), ("ʁʁ", "ʁ")],
@@ -29,7 +33,13 @@ LANG = {
            ("([aeoɐ])([ij])\u0303", "\\1\u0303j"), ("([jw])\u0303", r"\1"), ("[rxhχʀɣ]", "ʁ"), (f"ɾ(?![ˈˌ]?[{VOW}jw])", "ʁ"), ("ʁʁ", "ʁ"), (f"(?<=[pbtdkgfv])ʁ(?=[ˈˌ]?[{VOW}])", "ɾ"),
            ("e[ij](?=[ˈˌ]?ɾ)", "e"), (f"e\u0303[ij](?=[ˈˌ]?[^{VOW}ˈˌ])", "e\u0303"),
            (f"l(?![ˈˌ]?[{VOW}jw])", "w"), (f"(?<![td])[zʃʒ](?![ˈˌ]?[{VOW}jw])", "s")],
+    "ko": [("ː", ""), ("q", "k"), ("b", "p"), ("d", "t"), ("g", "k"), ("tʃ", "tɕ"), ("ʑ", "ɕ"), ("tɕ͈", "t͈ɕ"), ("(?<!t)(?<!t͈)[ɕʃ]", "s"),
+           ("sʰ", "s"), ("[ɦçcxɣɸβʝ]", "h"), ("(tɕ|[ptk])h", r"\1ʰ"), ("[rɾɭɫʎ]", "l"), ("ɐ", "a"), ("ɨ", "ɯ"), ("ɲ", "n"), ("ø", "we"), ("y", "wi"),
+           ("ɥ", "w"), (f"ɯj(?![ˈˌ]?[{VOW}])", "ɰi")],
 }
+"""Per language the rewrites of canon into the bench notation."""
+KEEP = {"ko": "ʰ͈"}
+"""Per language the marks that canon keeps besides ˈ ˌ ː and the nasal tilde (Korean aspiration and tenseness)."""
 
 
 def bench(tag):
@@ -47,6 +57,33 @@ def bench(tag):
 
 def isv(c):
     return unicodedata.normalize("NFD", c)[0] in VOW
+
+
+def stressed(x):
+    """x without ˈ, and the number of vowels before ˈ, or -1 without one."""
+    a, m, b = x.partition(ST)
+    return a + b, sum(map(isv, a)) if m else -1
+
+
+def strict(tag, read):
+    """The strict score of the bench of tag, which build.py bench prints and README.md states: a reading is right only
+    when it equals the gold reading with ˈ on the same vowel.
+
+    read(s) gives the words of sentence s in order as (text, ipa). A bench word takes the first word at or after the
+    last one taken with the same text. Returns the number of sentences, the number of words and per wrong word (kind,
+    word, reading, gold), kind unread, phones or stress.
+    """
+    n, wrong, groups = 0, [], bench(tag)
+    for s, rows in groups:
+        words, at = read(s), 0
+        for _, _, w, g in rows:
+            j = next((k for k in range(at, len(words)) if words[k][0] == w), None)
+            x = "" if j is None else words[j][1]
+            at = at if j is None else j + 1
+            n += 1
+            if (y := stressed(x)) != (h := stressed(g)):
+                wrong.append(("unread" if not x else "phones" if y[0] != h[0] else "stress", w, x, g))
+    return len(groups), n, wrong
 
 
 def light(s):
@@ -130,7 +167,8 @@ def canon(s, L):
     if L == "en":
         s = re.sub(r"(?<=\w)ʔ", "t", s)
     s = s.replace("ʔ", "")
-    s = "".join(c for c in s if c in "ˈˌː̃" or not (unicodedata.category(c).startswith("M") or "ʰ" <= c <= "˿"))
+    keep = "ˈˌː̃" + KEEP.get(L, "")
+    s = "".join(c for c in s if c in keep or not (unicodedata.category(c).startswith("M") or "ʰ" <= c <= "˿"))
     s = unicodedata.normalize("NFC", "".join(c for c in s if c in "ˈˌː" or unicodedata.category(c).startswith(("L", "M"))))
     if L == "pt":
         s = unicodedata.normalize("NFD", s)
@@ -227,7 +265,7 @@ def judge(x, g, L):
 def score(tag, out, iso=None):
     L, groups = tag[:2], bench(tag)
     if len(out) == len(groups):
-        out = [x for (s, rows), line in zip(groups, out) for x in align(s, rows, line.split())]
+        out = [x for (s, rows), line in zip(groups, out) for x in align(s, rows, [t for t in SPLIT.split(line) if t])]
     words = [(s, *r) for s, rows in groups for r in rows]
     assert len(out) == len(words) and (not iso or len(iso) == len(words))
     wp = wps = 0
