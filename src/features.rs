@@ -2,7 +2,8 @@
 //! a Sink as (Head, parts), and crf.rs looks up its code (key_code).
 
 use rustc_hash::{FxHashMap, FxHashSet};
-use unicode_normalization::UnicodeNormalization;
+use std::borrow::Cow;
+use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfc_quick, is_nfd_quick};
 
 /// The widest context in letters on one side of a position, and the width of the # padding.
 const WINDOW: usize = 4;
@@ -27,8 +28,59 @@ pub struct Spelling {
     /// Letter to class symbol, the upper-case first letter of the class name (front F, back B, nasal N). It
     /// differs from V, C and the other class symbols.
     pub classes: FxHashMap<char, char>,
-    /// Whether readings carry ˈ. Without it the DISTANCE keys say only before, in or after the stressed syllable.
-    pub lexical_stress: bool,
+    /// Whether words have a stressed syllable (lexical), only the phrase does (phrase), or neither (none).
+    pub stress: Stress,
+    /// The vowel phones. A label holds a vowel when one of its phones is one of them.
+    pub vowel_phones: FxHashSet<String>,
+    /// The Unicode normalization form of the letters, keys and words of the model (NFD for Korean jamo).
+    pub form: Form,
+    /// Whether the language writes apostrophes (l'air, don't). Where it does not (Korean writes ‘ ’ as quotes), the
+    /// apostrophes and the accents typed for one neither join two runs nor stick to the edge of a key (text.rs scan).
+    pub apostrophe: bool,
+}
+
+impl Spelling {
+    pub fn vowel(&self, phone: &str) -> bool {
+        self.vowel_phones.contains(phone)
+    }
+}
+
+/// Where a language has stress.
+#[derive(serde::Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Stress {
+    /// A reading has ˈ before its stressed syllable.
+    Lexical,
+    /// Stress falls on the phrase (French): a reading has no ˈ, but q is still predicted and conditions the labels,
+    /// and the DISTANCE keys say only before, in or after the stressed syllable.
+    Phrase,
+    /// No stress: every word has the one candidate None, so no stress keys and no q keys.
+    None,
+}
+
+/// The Unicode normalization form that the reader puts every word into before anything else (word.rs straight).
+/// Training puts its words into the same form with this code (tinyg2p_train.normalize).
+#[derive(serde::Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Form {
+    Nfc,
+    /// Decomposed: a Hangul syllable becomes its two or three conjoining jamo.
+    Nfd,
+}
+
+impl Form {
+    /// s in this form, borrowed if the quick check finds it already is.
+    pub fn apply(self, s: &str) -> Cow<'_, str> {
+        let quick = match self {
+            Form::Nfc => is_nfc_quick(s.chars()),
+            Form::Nfd => is_nfd_quick(s.chars()),
+        };
+        match (quick, self) {
+            (IsNormalized::Yes, _) => Cow::Borrowed(s),
+            (_, Form::Nfc) => Cow::Owned(s.nfc().collect()),
+            (_, Form::Nfd) => Cow::Owned(s.nfd().collect()),
+        }
+    }
 }
 
 /// The orthographic syllables of a word: each vowel group is one. A silent letter still makes a group (English and
@@ -74,7 +126,7 @@ use Part::{Around, Chars, Int};
 /// - SYLLABLE_TYPE t last: the type (O, C, L) of a vowel letter's syllable, and 1 if it is the last.
 ///
 /// Q keys of position i, which also read q (q_keys, none if the word has no vowel letter):
-/// - DISTANCE p: syllables from the letter to the stressed one, -3 to 3, Q on the stressed letter. Without lexical
+/// - DISTANCE p: syllables from the letter to the stressed one, -3 to 3, Q on the stressed letter. With phrase
 ///   stress p is B before, 0 in and A after the stressed syllable.
 /// - DISTANCE_CONTEXT x_ p, _x p, x_y p: DISTANCE with the letter to the left, to the right or both.
 /// - STRESSED_SYLLABLE_TYPE t last stressed (vowel letters only): SYLLABLE_TYPE plus 1 if the syllable is stressed.
@@ -251,12 +303,12 @@ fn groups(w: &[char], spelling: &Spelling) -> Vec<(usize, usize)> {
     g
 }
 
-/// The stress candidates with their group: every letter of every vowel group. A word without a vowel letter has
-/// the one candidate (None, 0), no stress.
-pub fn candidates(groups: &[(usize, usize)]) -> Vec<(Option<usize>, usize)> {
+/// The stress candidates with their group: every letter of every vowel group. A word without a vowel letter, and
+/// every word without stress, has the one candidate (None, 0), no stress.
+pub fn candidates(groups: &[(usize, usize)], stress: Stress) -> Vec<(Option<usize>, usize)> {
     let cs: Vec<(Option<usize>, usize)> =
         groups.iter().enumerate().flat_map(|(gi, &(a, e))| (a..e).map(move |q| (Some(q), gi))).collect();
-    if cs.is_empty() { vec![(None, 0)] } else { cs }
+    if cs.is_empty() || stress == Stress::None { vec![(None, 0)] } else { cs }
 }
 
 /// The type of the syllable of group gi, from the consonant letters between it and the next group: L (long), C
@@ -392,7 +444,7 @@ pub fn q_keys(w: &[char], i: usize, q: Option<usize>, spelling: &Spelling, syl: 
     let d = n as i64 - syl.syllable_of[q] as i64;
     let pos = if i == q {
         Chars(&['Q'])
-    } else if spelling.lexical_stress {
+    } else if spelling.stress == Stress::Lexical {
         Int(d.clamp(-3, 3))
     } else if d > 0 {
         Chars(&['A'])

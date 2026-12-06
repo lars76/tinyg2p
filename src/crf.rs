@@ -96,7 +96,7 @@ impl Crf {
     /// stored order, so the sum does not depend on the order in which keys are emitted.
     fn stress_scores(&self, w: &[char], syl: &Syllables) -> Vec<(Option<usize>, f64)> {
         let mut hit: Vec<(usize, f64)> = vec![];
-        features::candidates(&syl.groups)
+        features::candidates(&syl.groups, self.spelling.stress)
             .iter()
             .map(|&(q, gi)| {
                 hit.clear();

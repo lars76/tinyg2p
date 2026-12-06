@@ -1,17 +1,20 @@
-//! Context rules: the reading a word takes before its next word (French liaison les amis, English the apple).
-//! The rules are data of the model file (section context, parsed in load.rs). text.rs Walk applies them.
+//! Context rules: the reading a word takes before its next word (French liaison les amis, English the apple, Korean
+//! 밥 먹어 pam mʌkʌ), or the onset it gives its next word (Korean 할 수 hal s͈u). The rules are data of the model file
+//! (section context, parsed in load.rs). text.rs Walk applies them.
 //!
 //! Terms:
-//! - Target word: the word whose reading may change. The next and prev words stand right after and before it.
+//! - Target word: the word a rule tests, whose own reading or next word's onset may change. The next and prev words
+//!   stand right after and before it.
 //! - Gap: what stands between the target and the next word (see Gap).
 //! - Chain: the words a rule may bridge. Punctuation, a number, a blank line or a word without a reading ends it.
-//! - Set: a named word list of the model file. Set bits: a u64 per word, one bit per set it is in, cached next to
-//!   its reading (see VOWEL).
+//! - Set: a named word list of the model file, or a phone class: a named phone list, which holds the next word by its
+//!   first phone and the target and prev word by their last phone, stress marks skipped. Set bits: a u64 per word,
+//!   one bit per set it is in, cached next to its reading (see VOWEL).
 //! - Form: the reading the target word takes when a rule fires (Language::take).
 //! - Phrase: a pair of target and next word whose target takes its form before the rules (Nations unies).
 
 use crate::text::{CAPS, Packed};
-use crate::word::{Language, STRESS, straight, vowel};
+use crate::word::{Language, STRESS};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 /// The set bit of a vowel-initial word. Bit k + 1 says the word is in the named set k of the model file.
@@ -36,12 +39,17 @@ pub enum Prev {
     Other,
 }
 
-/// What a matching rule does to the target word: keep its reading and stop, or take its form from form table k
-/// (Language::take). Only k = 0 falls back to the liaison form.
+/// What a matching rule does: keep the target's reading and stop, have the target take its form from form table k
+/// (Language::take, only k = 0 falls back to the liaison form), rewrite the first phone of the next word by onset
+/// map k (Korean 할 수 hal s͈u), the last phone of the target by coda map k (Korean 밥 먹어 pam mʌkʌ), or both by
+/// pair map k (Korean 못 해 mo tʰɛ). See Context::rewrite.
 #[derive(Clone, Copy)]
 pub enum Action {
     Keep,
     Form(usize),
+    Onset(usize),
+    Coda(usize),
+    Pair(usize),
 }
 
 /// One rule: it matches when the gap is gap and every test passes. The masks are masks of set bits.
@@ -84,6 +92,16 @@ pub struct Context {
     /// Form tables. Table 0 (form) holds the own forms, which replace the derived one. A rule with Form(k) takes the
     /// form of table k (six si before a consonant), and for k > 0 a word that table does not hold keeps its reading.
     pub tables: Vec<FxHashMap<String, Packed>>,
+    /// Onset and coda maps: phone to the phones that replace it as the first phone of the next word (Action::Onset)
+    /// or as the last phone of the target (Action::Coda).
+    pub onsets: Vec<FxHashMap<String, Packed>>,
+    pub codas: Vec<FxHashMap<String, Packed>>,
+    /// Pair maps: the last phone of the target and the first phone of the next word, joined by a space, to the
+    /// phones that replace each (Action::Pair). The next word gets at least one phone (load.rs), and a pair that
+    /// would leave the target none does not apply.
+    pub pairs: Vec<FxHashMap<String, (Packed, Packed)>>,
+    /// Phone to the set bits of the phone classes that hold it.
+    pub classes: FxHashMap<String, u64>,
     /// The rules in file order. The first that matches decides.
     pub rules: Vec<Rule>,
     pub phrases: FxHashSet<String>,
@@ -132,16 +150,32 @@ impl Context {
             })
             .map(|r| r.then)
     }
+
+    /// The first phone of reading r (last: its last phone), stress marks skipped.
+    pub fn edge(r: &Packed, last: bool) -> Option<&str> {
+        let mut solid = r.phones().into_iter().filter(|p| *p != STRESS);
+        if last { solid.next_back() } else { solid.next() }
+    }
+
+    /// Reading r with its first phone (last: its last phone), stress marks skipped, replaced by the phones to, None
+    /// if r would keep no phone. The stress marks stay.
+    pub fn rewrite(r: &Packed, to: &Packed, last: bool) -> Option<Packed> {
+        let mut phones = r.phones();
+        let solid = |p: &&str| *p != STRESS;
+        let i = if last { phones.iter().rposition(solid)? } else { phones.iter().position(solid)? };
+        phones.splice(i..=i, to.phones());
+        phones.iter().any(solid).then(|| Packed::new(&phones.into_iter().map(String::from).collect::<Vec<_>>()))
+    }
 }
 
 impl Language {
     /// The lower-cased word of a cache key: without CAPS, a leading dot, the rest from its first dot and the
-    /// apostrophes and hyphens at its edges, through word::straight. Not transliterated, so où is not ou.
+    /// apostrophes and hyphens at its edges, through Language::straight. Not transliterated, so où is not ou.
     fn lower_key(&self, key: &str) -> String {
         let key = key.strip_prefix(CAPS).unwrap_or(key);
         let core = key.strip_prefix('.').unwrap_or(key);
         let word = core.split_once('.').map_or(core, |x| x.0);
-        let word = straight(word);
+        let word = self.straight(word);
         let word = word.trim_matches(['-', '\'']);
         // A single ASCII capital stays: it is an initial (M Harris, groupe D), not a table word. An accented one is a
         // word in capitals (DEUX À TROIS).
@@ -170,7 +204,8 @@ impl Language {
     }
 
     /// The set bits of the word with cache key key and reading r, as (target, next): the bits it has as the target or
-    /// prev word, and as the next word. A word without a reading has none.
+    /// prev word, with the phone classes of its last phone, and as the next word, with those of its first phone. A
+    /// word without a reading has none.
     pub fn bits(&self, key: &str, r: &Packed) -> (u64, u64) {
         let c = &self.context;
         if r.is_empty() {
@@ -184,7 +219,11 @@ impl Language {
         let listed = |s: &FxHashSet<String>| s.contains(&w) || s.contains(first);
         // VOWEL: the word or its first hyphen part is in vowel_initial, or the first phone of r is a vowel and neither
         // is in consonant_initial.
-        let onset = r.phones().into_iter().find(|p| *p != STRESS).is_some_and(vowel);
+        let mut solid = r.phones().into_iter().filter(|p| *p != STRESS);
+        let head = solid.next();
+        let tail = solid.next_back().or(head);
+        let class = |p: Option<&str>| p.and_then(|p| c.classes.get(p)).copied().unwrap_or(0);
+        let onset = head.is_some_and(|p| self.crf.spelling.vowel(p));
         if listed(&c.vowel_initial) || onset && !listed(&c.consonant_initial) {
             b |= VOWEL;
         }
@@ -194,7 +233,7 @@ impl Language {
             .rsplit_once('-')
             .filter(|(_, p)| c.tables.first().is_some_and(|t| t.contains_key(*p)))
             .map_or(0, |(_, p)| c.words.get(p).copied().unwrap_or(0) & c.phrase_bit);
-        (b | c.words.get(host).copied().unwrap_or(0) | part, b)
+        (b | c.words.get(host).copied().unwrap_or(0) | part | class(tail), b | class(head))
     }
 
     /// The form of the word with cache key key and reading r in form table k (Action::Form), else its own reading.

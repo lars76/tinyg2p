@@ -6,7 +6,8 @@
 //! - Cache: key to packed reading and set bits (context.rs). Its lock is never held while words are read.
 //! - Pool: the thread pool of the process that built it. A forked child builds its own.
 
-use crate::context::{Action, Gap, Prev, Take};
+use crate::context::{Action, Context, Gap, Prev, Take};
+use crate::features::Form;
 use crate::word::{Language, lower_first};
 use pyo3::prelude::*;
 use rayon::prelude::*;
@@ -14,6 +15,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use std::borrow::Cow;
 use std::sync::atomic::{AtomicPtr, Ordering};
 use std::sync::{Arc, PoisonError, RwLock};
+use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 use unicode_script::UnicodeScript;
 
@@ -82,15 +84,15 @@ pub(crate) fn is_hyphen(c: char) -> bool {
 /// The start of the key of a word that starts at byte start of s: with the dot before it after a letter and a dot
 /// (a chain like z.B.), else with an apostrophe right before it. A capitalised word glued on after a dot and a word of
 /// two or more letters (va.Il, St.Gallen) is no chain piece, unless a dot follows it and it has at most four letters
-/// (M.Sc., Co.Ltd.).
-fn key_start(s: &str, start: usize) -> usize {
+/// (M.Sc., Co.Ltd.). An apostrophe counts only where the language writes them (apostrophe).
+fn key_start(s: &str, start: usize, apostrophe: bool) -> usize {
     let piece = |c: char| c.is_alphabetic() || is_letter(c) && !c.is_numeric();
     let mut before = s[..start].chars().rev();
     match before.next() {
         Some('.') if before.next().is_some_and(piece) && !(before.next().is_some_and(piece) && glued(&s[start..])) => {
             start - 1
         }
-        Some(c) if is_edge_apostrophe(c) => start - c.len_utf8(),
+        Some(c) if apostrophe && is_edge_apostrophe(c) => start - c.len_utf8(),
         _ => start,
     }
 }
@@ -150,13 +152,15 @@ fn singles(c: impl Iterator<Item = char>) -> usize {
 }
 
 /// The end of the key of a word that ends at byte end of s: with a dot after it and the letter after that dot if one
-/// follows, unless that letter starts a glued word (see key_start), else with an apostrophe or hyphen right after it.
-fn key_end(s: &str, end: usize) -> usize {
+/// follows, unless that letter starts a glued word (see key_start), else with an apostrophe (see key_start) or hyphen
+/// right after it.
+fn key_end(s: &str, end: usize, apostrophe: bool) -> usize {
     match s[end..].strip_prefix('.') {
         Some(x) if glued(x) => end + 1,
         Some(x) => end + 1 + x.chars().next().filter(|c| c.is_alphabetic()).map_or(0, char::len_utf8),
         None => {
-            end + s[end..].chars().next().filter(|&c| is_edge_apostrophe(c) || is_hyphen(c)).map_or(0, char::len_utf8)
+            let edge = |c: &char| apostrophe && is_edge_apostrophe(*c) || is_hyphen(*c);
+            end + s[end..].chars().next().filter(edge).map_or(0, char::len_utf8)
         }
     }
 }
@@ -306,16 +310,17 @@ fn camel_cuts(run: &str) -> Option<Vec<(usize, usize)>> {
 /// skipped (address_end), lines in capitals marked (mark_capitals) and dotted chains merged (chains). The other rules
 /// are at their lines.
 fn scan(s: &str, lang: &Language) -> Vec<Token> {
-    // A letter of a script outside lang.scripts (Unicode Script property, µ is Common). The modifier letters ʻ ʾ ʿ
-    // of transliterated names count as letters.
+    // A letter of a script outside lang.scripts (Unicode Script property, µ is Common) that is not a letter of the
+    // alphabet (ー is Common). The modifier letters ʻ ʾ ʿ of transliterated names count as letters.
     let foreign = |c: char| {
         c.is_alphabetic()
             && !is_combining_mark(c)
             && !is_apostrophe(c)
             && !matches!(c, 'ʻ' | 'ʾ' | 'ʿ')
             && !lang.scripts.contains(&c.script())
+            && !lang.crf.index.contains_key(&c)
     };
-    let (chain_keys, ending_marks) = (&lang.chain_keys, &lang.ending_marks);
+    let (chain_keys, ending_marks, apostrophe) = (&lang.chain_keys, &lang.ending_marks, lang.crf.spelling.apostrophe);
     let mut out = vec![];
     let mut it = s.char_indices().peekable();
     let (mut ci, mut memo) = (0, (0, None));
@@ -350,15 +355,18 @@ fn scan(s: &str, lang: &Language) -> Vec<Token> {
                 let n = rest.find(|c: char| !is_letter(c)).unwrap_or(rest.len());
                 (1..=2).contains(&rest[..n].chars().count())
             };
-            // An apostrophe, hyphen or joiner joins two runs. An accent typed for an apostrophe joins only after or
-            // before a run of one or two letters (l´air, gibt´s, don´t, we´re), because it also stands between two
-            // words by mistake. A mark of joined_endings joins where Language::joined says so (Kolleg*innen, eine:n).
+            // An apostrophe (where the language writes them), hyphen or joiner joins two runs. An accent typed for an
+            // apostrophe joins only after or before a run of one or two letters (l´air, gibt´s, don´t, we´re), because
+            // it also stands between two words by mistake. A mark of joined_endings joins where Language::joined says
+            // so (Kolleg*innen, eine:n).
             match it.peek() {
                 Some(&(j, d))
-                    if is_apostrophe(d)
+                    if apostrophe
+                        && (is_apostrophe(d)
+                            || is_edge_apostrophe(d)
+                                && (clitic(j + d.len_utf8()) || s[piece..j].chars().count() <= 2))
                         || is_hyphen(d)
                         || joiner(d)
-                        || is_edge_apostrophe(d) && (clitic(j + d.len_utf8()) || s[piece..j].chars().count() <= 2)
                         || lang.joined(s, j) =>
                 {
                     match s[j + d.len_utf8()..].chars().next() {
@@ -387,24 +395,39 @@ fn scan(s: &str, lang: &Language) -> Vec<Token> {
             continue;
         }
         // Of a word with a numeral or a foreign letter only the hyphen parts without one are kept, each a word whose
-        // key keeps the hyphen next to it (26-Jährige gives -Jährige, F-16 gives F-, β-lactam gives -lactam).
+        // key keeps the hyphen next to it (26-Jährige gives -Jährige, F-16 gives F-, β-lactam gives -lactam). Each
+        // part is also cut where a run of numerals and foreign letters meets a run of the alphabet's letters whose
+        // letter at the meeting has no case, and those runs are kept too (2022년 gives 년, LG전자 gives 전자). A cased
+        // letter glued to a numeral is part of a code or an ending of the numeral (CO2, 1960ern, 20th, 2e).
         if unread {
-            let (mut a, mut ca) = (start, char_start);
+            // The run a.. so far: whether it holds a numeral or foreign letter (None while empty), and whether a
+            // hyphen comes right before it. prev is the character before d.
+            let (mut a, mut ca, mut held, mut hyphen, mut prev) = (start, char_start, None, false, '-');
             for (q, (j, d)) in s[start..end].char_indices().map(|(j, d)| (start + j, d)).chain([(end, '-')]).enumerate()
             {
-                if !is_hyphen(d) {
+                let unread = d.is_numeric() || foreign(d);
+                let letter = if unread { prev } else { d };
+                prev = d;
+                let caseless = letter.is_alphabetic() && !letter.is_lowercase() && !letter.is_uppercase();
+                if !is_hyphen(d) && (held.is_none_or(|h| h == unread) || !caseless) {
+                    held = Some(held == Some(true) || unread);
                     continue;
                 }
-                let part = &s[a..j];
-                if part.chars().next().is_some_and(char::is_alphabetic)
-                    && !part.chars().any(|c| c.is_numeric() || foreign(c))
-                {
-                    let ks = if a > start {
+                if held == Some(false) && s[a..j].starts_with(char::is_alphabetic) {
+                    let ks = if hyphen {
                         a - s[..a].chars().next_back().map_or(0, char::len_utf8)
+                    } else if a == start {
+                        key_start(s, a, apostrophe)
                     } else {
-                        key_start(s, a)
+                        a
                     };
-                    let ke = if j < end { j + d.len_utf8() } else { key_end(s, j) };
+                    let ke = if !is_hyphen(d) {
+                        j
+                    } else if j < end {
+                        j + d.len_utf8()
+                    } else {
+                        key_end(s, j, apostrophe)
+                    };
                     out.push(Token {
                         start: a,
                         end: j,
@@ -416,7 +439,11 @@ fn scan(s: &str, lang: &Language) -> Vec<Token> {
                         line: false,
                     });
                 }
-                (a, ca) = (j + d.len_utf8(), char_start + q + 1);
+                (a, ca, held, hyphen) = if is_hyphen(d) {
+                    (j + d.len_utf8(), char_start + q + 1, None, true)
+                } else {
+                    (j, char_start + q, Some(unread), false)
+                };
             }
             continue;
         }
@@ -485,13 +512,24 @@ fn scan(s: &str, lang: &Language) -> Vec<Token> {
             continue;
         }
         // A unit symbol, one letter or two or three lower-case letters without a vowel letter, takes the mark before
-        // it into its key (unit_start).
-        let ks = match key_start(s, start) {
+        // it into its key (unit_start). The word is tested in the model's form, so in NFD a Hangul syllable after a
+        // number (3 개) is two or three letters and stays a word. The letters are counted as they come, so no string
+        // is made.
+        let sp = &lang.crf.spelling;
+        let unit = |cs: &mut dyn Iterator<Item = char>| {
+            let (mut n, mut plain) = (0, true);
+            for c in cs.take(4) {
+                n += 1;
+                plain &= c.is_lowercase() && !sp.vowel_letters.contains(&c);
+            }
+            n == 1 || n <= 3 && plain
+        };
+        let ks = match key_start(s, start, apostrophe) {
             k if k == start
-                && (char_end - char_start == 1
-                    || char_end - char_start <= 3
-                        && word.chars().all(char::is_lowercase)
-                        && !word.chars().any(|c| lang.crf.spelling.vowel_letters.contains(&c))) =>
+                && match sp.form {
+                    Form::Nfc => unit(&mut word.nfc()),
+                    Form::Nfd => unit(&mut word.nfd()),
+                } =>
             {
                 unit_start(s, start)
             }
@@ -503,7 +541,7 @@ fn scan(s: &str, lang: &Language) -> Vec<Token> {
             char_start,
             char_end,
             key_start: ks,
-            key_end: key_end(s, end),
+            key_end: key_end(s, end, apostrophe),
             caps: false,
             line: false,
         });
@@ -649,7 +687,8 @@ fn opening(c: char) -> bool {
 }
 
 /// A word the walk holds back until its next word is known: the caller's index, its bytes start..end, cache key,
-/// reading and target bits, and the end byte and target bits of the word before it, None at the start of the text.
+/// reading and target bits, the end byte and target bits of the word before it, None at the start of the text, and
+/// the phones that word gives it as its first phone (Action::Onset or Action::Pair).
 pub struct Held<'a> {
     pub k: usize,
     pub start: usize,
@@ -658,10 +697,12 @@ pub struct Held<'a> {
     pub r: &'a Packed,
     target: u64,
     prev: Option<(usize, u64)>,
+    onset: Option<Packed>,
 }
 
-/// The walk over the words of a text. Only a word with a context bit of the gate is held back until its next word
-/// is known, because only such a word can change. Every other word keeps its own reading at once.
+/// The walk over the words of a text. Only a word with a context bit of the gate, or with a new onset from the word
+/// before, is held back until its next word is known, because only such a word can change. Every other word keeps its
+/// own reading at once.
 pub struct Walk<'a> {
     lang: &'a Language,
     /// The end byte and target bits of the last pushed word, bits 0 if it has no reading, None before the first word.
@@ -675,7 +716,8 @@ impl<'a> Walk<'a> {
     }
 
     /// Push the next word of s: the caller's index k, bytes start..end, cache key key, reading r and bits as
-    /// (target, next). Return the word held before it with its take, if any, and whether the pushed word is held now.
+    /// (target, next). Return the word held before it with its reading in context (None: its own), if any, and whether
+    /// the pushed word is held now.
     #[inline]
     pub fn push(
         &mut self,
@@ -685,22 +727,73 @@ impl<'a> Walk<'a> {
         key: &'a str,
         r: &'a Packed,
         (target, next): (u64, u64),
-    ) -> (Option<(Held<'a>, Take<'a>)>, bool) {
-        // The held word sees the pushed word only if it has a reading and the gap is clean, else its chain ends.
-        let out = self.held.take().map(|h| {
-            let take = self.take(s, &h, (!r.is_empty() && clean(&s[h.end..start])).then_some((key, next)));
-            (h, take)
-        });
-        let hold = target & self.lang.context.gate != 0;
+    ) -> (Option<(Held<'a>, Option<Packed>)>, bool) {
+        // The held word sees the pushed word only if it has a reading and the gap is clean, else its chain ends. Its
+        // bits as the prev word, and those of a word with a new onset as the target, follow the reading it takes
+        // (Korean: a one-phone word with a new onset has a new last phone).
+        let (out, onset) = match self.held.take() {
+            Some(h) => {
+                let (reading, onset) =
+                    self.take(s, &h, (!r.is_empty() && clean(&s[h.end..start])).then_some((key, next, r)));
+                if let Some(x) = &reading {
+                    self.last = Some((h.end, self.lang.bits(h.key, x).0));
+                }
+                (Some((h, reading)), onset)
+            }
+            None => (None, None),
+        };
+        let target = match onset.as_ref().and_then(|to| Context::rewrite(r, to, false)) {
+            Some(x) => self.lang.bits(key, &x).0,
+            None => target,
+        };
+        let hold = target & self.lang.context.gate != 0 || onset.is_some();
         if hold {
-            self.held = Some(Held { k, start, end, key, r, target, prev: self.last });
+            self.held = Some(Held { k, start, end, key, r, target, prev: self.last, onset });
         }
         self.last = Some((end, target));
         (out, hold)
     }
 
-    /// The take of the held word h before the next word with cache key and next bits, or where the chain ends (None).
-    fn take(&self, s: &str, h: &Held<'a>, next: Option<(&str, u64)>) -> Take<'a> {
+    /// The reading of the held word h before the next word with cache key, next bits and reading, or where the chain
+    /// ends (None): its form, then the onset from the word before, then its coda or pair map, None if none changes
+    /// it. Also the phones h gives the next word as its first phone. One rule decides each gap, so h never gives an
+    /// onset to the word whose first phone its coda rule tested.
+    fn take(&self, s: &str, h: &Held<'a>, next: Option<(&str, u64, &Packed)>) -> (Option<Packed>, Option<Packed>) {
+        let c = &self.lang.context;
+        let action = self.decide(s, h, next.map(|(key, bits, _)| (key, bits)));
+        let mut reading = match action {
+            Some(Action::Form(f)) => match self.lang.take(h.key, h.r, f) {
+                Take::Keep => None,
+                t => Some(t.apply(h.r)),
+            },
+            _ => None,
+        };
+        if let Some(to) = &h.onset {
+            reading = Context::rewrite(reading.as_ref().unwrap_or(h.r), to, false).or(reading);
+        }
+        // The new last phone of h and first phone of the next word. A pair that would leave h no phone does not apply.
+        let r = reading.as_ref().unwrap_or(h.r);
+        let (last, first) = (Context::edge(r, true), next.and_then(|(_, _, n)| Context::edge(n, false)));
+        let (coda, mut onset) = match action {
+            Some(Action::Coda(m)) => (last.and_then(|p| c.codas[m].get(p)), None),
+            Some(Action::Onset(m)) => (None, first.and_then(|p| c.onsets[m].get(p))),
+            Some(Action::Pair(m)) => last
+                .zip(first)
+                .and_then(|(a, b)| c.pairs[m].get(&format!("{a} {b}")))
+                .map_or((None, None), |(x, y)| (Some(x), Some(y))),
+            _ => (None, None),
+        };
+        if let Some(to) = coda {
+            match Context::rewrite(r, to, true) {
+                Some(x) => reading = Some(x),
+                None => onset = None,
+            }
+        }
+        (reading, onset.cloned())
+    }
+
+    /// The action of the first rule that matches the held word h (Context::decide), a phrase first (Language::phrase).
+    fn decide(&self, s: &str, h: &Held<'a>, next: Option<(&str, u64)>) -> Option<Action> {
         // prev is the word before if it has a reading and its gap is clean, else a number right before (NUMBER), else
         // a sentence start (START) if no word is before, the gap holds a blank line, or it holds . ! ? … and the word
         // is not a lower-case word right after the mark and whitespace (U.S. that).
@@ -719,7 +812,7 @@ impl<'a> Walk<'a> {
         };
         // A phrase (Language::phrase) goes before the rules (Context::decide).
         if h.target & self.lang.context.phrase_bit != 0 && next.is_some_and(|(key, _)| self.lang.phrase(h.key, key)) {
-            return self.lang.take(h.key, h.r, 0);
+            return Some(Action::Form(0));
         }
         let rest = s[h.end..].trim_start();
         // A straight quote or ’ before a letter opens a quote (that "the) and is no stop. A blank line is a stop, as
@@ -728,17 +821,14 @@ impl<'a> Walk<'a> {
             || breaks(&s[h.end..s.len() - rest.len()]) >= 2
             || rest.starts_with(['.', '!', '?', '…', ';', ':', ')', ']', '”', '»'])
             || rest.strip_prefix(['"', '’']).is_some_and(|r| !r.starts_with(char::is_alphanumeric));
-        match self.lang.context.decide(prev, h.target, next.map(|x| x.1), stop, Gap::Space) {
-            Some(Action::Form(f)) => self.lang.take(h.key, h.r, f),
-            _ => Take::Keep,
-        }
+        self.lang.context.decide(prev, h.target, next.map(|x| x.1), stop, Gap::Space)
     }
 
-    /// The word still held at the end of the text s, with its take where the chain ends.
-    pub fn finish(&mut self, s: &str) -> Option<(Held<'a>, Take<'a>)> {
+    /// The word still held at the end of the text s, with its reading where the chain ends (see push).
+    pub fn finish(&mut self, s: &str) -> Option<(Held<'a>, Option<Packed>)> {
         let h = self.held.take()?;
-        let take = self.take(s, &h, None);
-        Some((h, take))
+        let (reading, _) = self.take(s, &h, None);
+        Some((h, reading))
     }
 }
 
@@ -823,17 +913,14 @@ pub fn resolve(py: Python<'_>, cache: &Cache, lang: &Language, s: &str) -> Resol
         let mut alt = vec![];
         let mut walk = Walk::new(lang);
         for (k, (t, &i)) in tokens.iter().zip(&ids).enumerate() {
-            if let (Some((h, take)), _) =
+            if let (Some((h, Some(r))), _) =
                 walk.push(s, k, (t.start, t.end), &keys[k], &have[i as usize], bits[i as usize])
-                && !matches!(take, Take::Keep)
             {
-                alt.push((h.k, take.apply(h.r)));
+                alt.push((h.k, r));
             }
         }
-        if let Some((h, take)) = walk.finish(s)
-            && !matches!(take, Take::Keep)
-        {
-            alt.push((h.k, take.apply(h.r)));
+        if let Some((h, Some(r))) = walk.finish(s) {
+            alt.push((h.k, r));
         }
         (tokens, ids, have, alt)
     })
@@ -899,9 +986,9 @@ fn chunk<'a>(lang: &Language, c: &FxHashMap<Box<str>, Slot>, s: &'a str) -> Resu
         match c.get(w.as_ref()) {
             Some(e) if missing.is_empty() => {
                 let (held, hold) = walk.push(s, 0, (t.start, t.end), w, &e.reading, e.bits);
-                if let Some((h, take)) = held {
+                if let Some((h, r)) = held {
                     out.push_str(&s[at..h.start]);
-                    out.push_str(take.apply(h.r).ipa());
+                    out.push_str(r.as_ref().unwrap_or(h.r).ipa());
                     at = h.end;
                 }
                 if !hold && !e.reading.is_empty() {
@@ -919,9 +1006,9 @@ fn chunk<'a>(lang: &Language, c: &FxHashMap<Box<str>, Slot>, s: &'a str) -> Resu
     if !missing.is_empty() {
         return Err(missing);
     }
-    if let Some((h, take)) = walk.finish(s) {
+    if let Some((h, r)) = walk.finish(s) {
         out.push_str(&s[at..h.start]);
-        out.push_str(take.apply(h.r).ipa());
+        out.push_str(r.as_ref().unwrap_or(h.r).ipa());
         at = h.end;
     }
     out.push_str(&s[at..]);

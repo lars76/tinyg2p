@@ -5,21 +5,22 @@
 use crate::compounds::Compounds;
 use crate::context::{Action, Context, Gap, Rule, VOWEL};
 use crate::crf::{Crf, Letter, Transition};
-use crate::features::{Spelling, Symbols, name_code};
+use crate::features::{Form, Spelling, Stress, Symbols, name_code};
 use crate::text::Packed;
-use crate::word::{Ending, Language, vowel};
+use crate::word::{Ending, Language};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 use unicode_script::{Script, UnicodeScript};
 
 /// The top level of the model file. "" is the empty label, onset or string. A field without a comment here is
-/// described at the same field of word.rs Language.
+/// described at the same field of word.rs Language. The words and word keys may be in any normalization form: the
+/// loader puts them in the form of the spelling section. A letter key must be in that form.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct File {
     spelling: Spelling,
     /// Phone clusters, phones joined by dots, that may stand between ˈ and the stressed vowel. They include
-    /// every single consonant phone where the language has lexical stress.
+    /// every single consonant phone where the language has lexical stress, and are empty elsewhere.
     stress_onsets: Vec<String>,
     /// Per letter its labels and weight rows.
     letters: FxHashMap<char, LetterFile>,
@@ -30,7 +31,7 @@ struct File {
     stress_weights: Vec<(String, f64)>,
     /// The compound segmenter (compounds.rs), absent for a language without one.
     compound: Option<CompoundFile>,
-    /// Word to its phones joined by spaces. A ˈ in the phones is dropped for a language without lexical stress.
+    /// Word to its phones joined by spaces. The loader drops a ˈ in the phones for a language without lexical stress.
     #[serde(default)]
     exceptions: FxHashMap<String, String>,
     /// Letter to the phones of its name, for the abbreviations that word.rs spell accepts.
@@ -80,11 +81,24 @@ struct ContextFile {
     /// Set name to its words, all lower case or a single capital (English I). A member that starts with a hyphen is an ending (-able). The names
     /// VOWEL, BREAK, STOP, START and NUMBER are built in and may not be defined.
     sets: FxHashMap<String, Vec<String>>,
+    /// Phone class name to its phones (context.rs Set). A rule names it like a set, and no set shares its name.
+    #[serde(default)]
+    phones: FxHashMap<String, Vec<String>>,
     initial: InitialFile,
     liaison: FxHashMap<char, String>,
     /// Table name to its words and their forms. The table form holds the words with an own form, the others are for
     /// the rules that name them. No table is named keep.
     tables: FxHashMap<String, FxHashMap<String, String>>,
+    /// Onset and coda map name to phone to the phones, joined by spaces, that replace it as the first phone of the
+    /// next word or the last phone of the target. No two maps or a map and a form table share a name.
+    #[serde(default)]
+    onsets: FxHashMap<String, FxHashMap<String, String>>,
+    #[serde(default)]
+    codas: FxHashMap<String, FxHashMap<String, String>>,
+    /// Pair map name to the last phone of the target and the first phone of the next word, joined by a space, to the
+    /// phones that replace each, joined by spaces ("t h": ["", "tʰ"]). The next word gets at least one phone.
+    #[serde(default)]
+    pairs: FxHashMap<String, FxHashMap<String, [String; 2]>>,
     rules: Vec<RuleFile>,
     /// Target and next word, joined by a space. The target word takes its form.
     phrases: Vec<String>,
@@ -101,8 +115,9 @@ struct InitialFile {
 }
 
 /// One rule, each condition a list of set names: prev and target any of them, not_prev none, next all, not_next
-/// none. gap is "space" (the default) or "hyphen", then is "form" (the default), "keep" or the name of a form
-/// table to take the form from instead of the table form and liaison.
+/// none. gap is "space" (the default) or "hyphen", then is "form" (the default), "keep", the name of a form
+/// table to take the form from instead of the table form and liaison, or, for the space gap only, the name of an
+/// onset map for the next word, a coda map for the target or a pair map for both.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RuleFile {
@@ -133,7 +148,7 @@ struct LetterFile {
 /// The compound section. A field without a comment here is the same as in Compounds.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct CompoundFile {
+pub(crate) struct CompoundFile {
     /// `[part, log score]` of the known parts.
     parts: Vec<(String, f64)>,
     /// Letter bigram counts: previous letter to next letter to count. ^ is the word start, $ the word end and the
@@ -160,7 +175,7 @@ fn packed(s: &str) -> Packed {
 }
 
 /// Turn the compound section into the log scores of Compounds.
-fn compounds(c: CompoundFile) -> Result<Compounds, String> {
+pub(crate) fn compounds(c: CompoundFile) -> Result<Compounds, String> {
     let a = (1.0 - c.p_whole).ln();
     let b = (1.0 - c.p_new).ln();
     let score = c.parts.into_iter().map(|(u, v)| (u.chars().collect(), v + a + b)).collect();
@@ -183,21 +198,47 @@ fn compounds(c: CompoundFile) -> Result<Compounds, String> {
     })
 }
 
+/// The map m with its keys in form.
+fn formed<V>(m: FxHashMap<String, V>, form: Form) -> FxHashMap<String, V> {
+    m.into_iter().map(|(k, v)| (form.apply(&k).into_owned(), v)).collect()
+}
+
 /// Turn the context section into set bits, rule masks and phrases (context.rs Rule), or an Err that names the fault.
 fn context(mut c: ContextFile, index: &FxHashMap<char, usize>) -> Result<Context, String> {
-    if c.sets.len() + usize::from(!c.phrases.is_empty()) > 63
-        || ["VOWEL", "BREAK", "STOP", "START", "NUMBER"].iter().any(|k| c.sets.contains_key(*k))
-    {
-        return Err(
-            "model context: more than 63 sets with the phrase bit, or a set named VOWEL, BREAK, STOP, START or NUMBER"
-                .into(),
-        );
+    let builtin = ["VOWEL", "BREAK", "STOP", "START", "NUMBER"];
+    if c.sets.len() + c.phones.len() + usize::from(!c.phrases.is_empty()) > 63 {
+        return Err("model context: over 63 sets and phone classes with the phrase bit".into());
+    }
+    if let Some(k) = c.phones.keys().map(String::as_str).chain(builtin).find(|k| c.sets.contains_key(*k)) {
+        return Err(format!("model context set {k}: named like a phone class or a built-in set"));
+    }
+    if let Some(k) = builtin.iter().find(|k| c.phones.contains_key(**k)) {
+        return Err(format!("model context phone class {k}: named like a built-in set"));
     }
     if let Some(p) = c.phrases.iter().find(|p| p.split(' ').count() != 2 || p.split(' ').any(str::is_empty)) {
         return Err(format!("model context phrase {p:?}: not two words"));
     }
-    let bit: FxHashMap<&str, u64> =
-        c.sets.keys().enumerate().map(|(i, k)| (k.as_str(), 2 << i)).chain([("VOWEL", VOWEL)]).collect();
+    let keys = c.onsets.values().chain(c.codas.values()).flat_map(|m| m.keys());
+    if let Some(p) = keys.chain(c.phones.values().flatten()).find(|p| p.is_empty() || p.contains([' ', 'ˈ'])) {
+        return Err(format!("model context: {p:?}, a phone map key or class phone, is not one phone"));
+    }
+    let pairs = c.pairs.values().flat_map(|m| m.iter());
+    if let Some((k, _)) =
+        pairs.clone().find(|(k, _)| k.split(' ').count() != 2 || k.split(' ').any(|p| p.is_empty() || p.contains('ˈ')))
+    {
+        return Err(format!("model context pair map key {k:?}: not two phones"));
+    }
+    if let Some((k, _)) = pairs.clone().find(|(_, [_, b])| b.split_whitespace().next().is_none()) {
+        return Err(format!("model context pair map key {k:?}: no phone for the next word"));
+    }
+    let bit: FxHashMap<&str, u64> = c
+        .sets
+        .keys()
+        .chain(c.phones.keys())
+        .enumerate()
+        .map(|(i, k)| (k.as_str(), 2 << i))
+        .chain([("VOWEL", VOWEL)])
+        .collect();
     let words = c
         .sets
         .values()
@@ -224,6 +265,32 @@ fn context(mut c: ContextFile, index: &FxHashMap<char, usize>) -> Result<Context
         .into_iter()
         .map(|t: FxHashMap<String, String>| t.into_iter().map(|(k, v)| (k, packed(&v))).collect())
         .collect();
+    let kinds = |n: &String| [c.onsets.contains_key(n), c.codas.contains_key(n), c.pairs.contains_key(n)];
+    if let Some(n) = c
+        .onsets
+        .keys()
+        .chain(c.codas.keys())
+        .chain(c.pairs.keys())
+        .find(|n| names.contains(n) || *n == "keep" || kinds(n).into_iter().filter(|x| *x).count() > 1)
+    {
+        return Err(format!("model context phone map {n}: named keep, or like a form table or another map"));
+    }
+    let maps = |m: FxHashMap<String, FxHashMap<String, String>>| -> (Vec<String>, Vec<_>) {
+        m.into_iter().map(|(n, m)| (n, m.into_iter().map(|(p, v)| (p, packed(&v))).collect())).unzip()
+    };
+    let (onsets, codas, pairs): (_, _, Vec<String>);
+    (onsets, out.onsets) = maps(c.onsets);
+    (codas, out.codas) = maps(c.codas);
+    (pairs, out.pairs) = c
+        .pairs
+        .into_iter()
+        .map(|(n, m)| (n, m.into_iter().map(|(k, [a, b])| (k, (packed(&a), packed(&b)))).collect()))
+        .unzip();
+    for (k, ps) in &c.phones {
+        for p in ps {
+            *out.classes.entry(p.clone()).or_default() |= bit[k.as_str()];
+        }
+    }
     for (k, ws) in &c.sets {
         for w in ws {
             match w.strip_prefix('-') {
@@ -245,9 +312,15 @@ fn context(mut c: ContextFile, index: &FxHashMap<char, usize>) -> Result<Context
             Some("hyphen") => Gap::Hyphen,
             Some(x) => return Err(format!("model context rule: unknown gap {x}")),
         };
-        let then = match r.then.as_deref() {
-            Some("keep") => Action::Keep,
-            x => Action::Form(table(x.unwrap_or("form"))?),
+        let then = match r.then.as_deref().unwrap_or("form") {
+            "keep" => Action::Keep,
+            x => match [&onsets, &codas, &pairs].map(|m| m.iter().position(|n| n == x)) {
+                [None, None, None] => Action::Form(table(x)?),
+                _ if gap == Gap::Hyphen => return Err(format!("model context rule: phone map {x} in a hyphen rule")),
+                [Some(k), _, _] => Action::Onset(k),
+                [_, Some(k), _] => Action::Coda(k),
+                [_, _, Some(k)] => Action::Pair(k),
+            },
         };
         let (end, next): (Vec<String>, Vec<String>) = r.next.iter().cloned().partition(|n| n == "BREAK" || n == "STOP");
         if !end.is_empty() && !(end.len() == 1 && next.is_empty() && r.not_next.is_empty()) {
@@ -277,7 +350,7 @@ fn context(mut c: ContextFile, index: &FxHashMap<char, usize>) -> Result<Context
         out.rules.push(rule);
     }
     if !c.phrases.is_empty() {
-        out.phrase_bit = 2 << c.sets.len();
+        out.phrase_bit = 2 << (c.sets.len() + c.phones.len());
         out.gate |= out.phrase_bit;
     }
     for p in &c.phrases {
@@ -295,7 +368,25 @@ fn context(mut c: ContextFile, index: &FxHashMap<char, usize>) -> Result<Context
 /// Letter weights become one row of (label, weight) pairs per key, keyed by the key code. Transition weights become
 /// one dense matrix per (previous letter, letter), with the values the forward pass needs precomputed.
 pub fn language(text: &str) -> Result<Language, String> {
-    let f: File = serde_json::from_str(text).map_err(|e| format!("model file (JSON): {e}"))?;
+    let mut f: File = serde_json::from_str(text).map_err(|e| format!("model file (JSON): {e}"))?;
+    // The reader compares these words and keys with words in the model's form (Language::straight), so they are put
+    // in it here. A letter cannot change its form, so a letter key must be in it already.
+    let form = f.spelling.form;
+    f.exceptions = formed(f.exceptions, form);
+    f.clitics = formed(f.clitics, form);
+    f.endings = formed(f.endings, form);
+    f.short_words = f.short_words.iter().map(|w| form.apply(w).into_owned()).collect();
+    let respell = f.respell.iter_mut().flat_map(|(a, b)| [a, b]);
+    respell.chain(&mut f.roman_endings).for_each(|w| *w = form.apply(w).into_owned());
+    if let Some(c) = &mut f.context {
+        let words = c.sets.values_mut().flatten().chain(&mut c.phrases).chain(&mut c.initial.vowel);
+        words.chain(&mut c.initial.consonant).for_each(|w| *w = form.apply(w).into_owned());
+        c.tables = c.tables.drain().map(|(n, t)| (n, formed(t, form))).collect();
+    }
+    let keys = f.letters.keys().chain(f.letter_names.keys()).chain(f.transliteration.keys());
+    if let Some(c) = keys.chain(&f.spelling.vowel_letters).find(|&&c| !form.apply(&c.to_string()).chars().eq([c])) {
+        return Err(format!("model letter {c}: not in the normalization form of the spelling section"));
+    }
     let (names, files): (Vec<char>, Vec<LetterFile>) = f.letters.into_iter().unzip();
     let index: FxHashMap<char, usize> = names.iter().enumerate().map(|(i, &c)| (c, i)).collect();
     let mut symbols = Symbols::default();
@@ -315,7 +406,7 @@ pub fn language(text: &str) -> Result<Language, String> {
         }
         let labels: Vec<Vec<Box<str>>> =
             l.labels.iter().map(|x| x.split_terminator('.').map(Box::from).collect()).collect();
-        let is_vowel = labels.iter().map(|y| y.iter().any(|p| vowel(p))).collect();
+        let is_vowel = labels.iter().map(|y| y.iter().any(|p| f.spelling.vowel(p))).collect();
         letters.push(Letter { labels, is_vowel, rows, w });
         raw.push(l.labels);
     }
@@ -366,7 +457,7 @@ pub fn language(text: &str) -> Result<Language, String> {
         f.endings.into_iter().map(|(k, v)| (k, v.into_iter().map(|(p, a)| (packed(&p), a)).collect())).collect();
     endings.sort_by(|a, b| b.0.len().cmp(&a.0.len()).then_with(|| a.0.cmp(&b.0)));
     let context = f.context.map(|c| context(c, &index)).transpose()?.unwrap_or_default();
-    let mark = f.spelling.lexical_stress;
+    let mark = f.spelling.stress == Stress::Lexical;
     // dotless holds a dotless form of two or more letters, of a key with two or more dots and a capital after its
     // first letter or no vowel letter (zB to z.B., dh to d.h., but not Ko to K.o.), or of a key with one dot at its
     // end and no vowel letter (bzw to bzw., Dr to Dr.).

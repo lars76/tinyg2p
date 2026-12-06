@@ -1,4 +1,4 @@
-import functools, gzip, json, os, pickle, random, sys
+import functools, gzip, json, os, pickle, random, sys, unicodedata
 import pytest
 from tinyg2p import G2P, Word
 from tinyg2p._core import Core
@@ -132,3 +132,141 @@ def test_group_letter_key_length():
     es_model(("GROUP_LETTER abcd_efgh 0 aeiu", 1.0))
     with pytest.raises(ValueError, match="too long or unknown head"):
         es_model(("GROUP_LETTER abcd_efgh 0 aeiou", 1.0))
+
+
+def jamo(spelling={}, **sections):
+    """A model whose alphabet is the conjoining jamo of 한국어 and 개 and the hyphen, without weights or stress. Its
+    exception key 개개 is in NFC, so it holds only if the loader puts it in NFD."""
+    letters = {"ᄒ": "h", "ᅡ": "a", "ᆫ": "n", "ᄀ": "k", "ᅮ": "u", "ᆨ": "k", "ᄋ": "", "ᅥ": "ʌ", "ᅢ": "ɛ", "-": ""}
+    spelling = {"vowel_letters": ["ᅡ", "ᅮ", "ᅥ", "ᅢ"], "hiatus": [], "onset_letters": [""], "closing_letters": [], "lengthening_letters": [],
+                "final_consonant_open": False, "stress_final_consonant_open": False, "classes": {}, "stress": "none", "vowel_phones": ["a", "u", "ʌ", "ɛ"],
+                "form": "nfd", "apostrophe": True} | spelling
+    m = {"spelling": spelling, "stress_onsets": [], "letters": {c: {"labels": [p], "rows": {}} for c, p in letters.items()}, "transitions": [],
+         "stress_weights": [], "exceptions": {"개개": "k ɛ ɡ ɛ"}} | sections
+    return Core(json.dumps(m, ensure_ascii=False).encode())
+
+
+def words(core, s):
+    return [(w.start, w.end, w.ipa) for w in core.read(s, Word)]
+
+
+def test_nfd_form():
+    core = jamo()
+    read = functools.partial(words, core)
+    assert read("한국어") == [(0, 3, "hankukʌ")]
+    # One word each, also before a mark, after a number (3 개 is two letters in NFD) and on a line of Latin capitals.
+    assert read("한국어, 3 개 개개") == [(0, 3, "hankukʌ"), (7, 8, "kɛ"), (9, 11, "kɛɡɛ")]
+    assert read("SPD UND 한국어") == [(8, 11, "hankukʌ")]
+
+
+def test_glued():
+    # An alphabet without case is cut where its letters meet numerals or foreign letters, and its runs are read as
+    # words: the exception 개개 holds after 2022, the numerals and Latin letters stay unread.
+    read = functools.partial(words, jamo())
+    assert read("3개") == [(1, 2, "kɛ")]
+    assert read("2022개개 LG한국어 한국어19개, 3개-한국어") == [(4, 6, "kɛɡɛ"), (9, 12, "hankukʌ"), (13, 16, "hankukʌ"), (18, 19, "kɛ"), (22, 23, "kɛ"), (24, 27, "hankukʌ")]
+    # The cut depends on the letter at the meeting, not on the alphabet: a cased x in it changes nothing for 개. A
+    # letter of the alphabet is never foreign, also when its script is Common (ー).
+    letters = {c: {"labels": [p], "rows": {}} for c, p in {"ᄀ": "k", "ᅢ": "ɛ", "x": "ks", "ー": ""}.items()}
+    read = functools.partial(words, jamo(letters=letters, exceptions={}))
+    assert read("2022개 x2022개 개ー개") == [(4, 5, "kɛ"), (11, 12, "kɛ"), (13, 16, "kɛkɛ")]
+    # In a cased alphabet letters glued to a numeral are a code or an ending of the numeral and stay unread, only the
+    # hyphen parts without a numeral are read.
+    assert reader("de-DE").ipa("2022er CO2 iPhone15 F-16") == "2022er CO2 iPhone15 ˈɛf-16"
+
+
+def test_nfd_keys():
+    # The words of a model file in NFC hold in an NFD model: a clitic, a form table and a phrase.
+    context = {"sets": {}, "initial": {}, "liaison": {}, "tables": {"form": {"한": "h a m"}}, "rules": [], "phrases": ["한 개"]}
+    core = jamo(clitics={"-한": "ʌ"}, context=context)
+    assert core.ipa("개-한 개-국") == "kɛʌ kɛkuk"
+    assert core.ipa("한 개 한 한") == "ham kɛ han han"
+    # A letter key cannot change its form, so it must be in the model's form.
+    with pytest.raises(ValueError, match="normalization form"):
+        jamo(transliteration={"한": "ᄀ"})
+
+
+def test_unit_in_form():
+    # A unit symbol after a number is tested in the model's form, so a decomposed ç is a unit like a composed one (çk
+    # alone is a word).
+    g = reader("es-ES")
+    assert g.ipa("çk") == "esk"
+    for s in ["5 çk", "de 5 é"]:
+        assert [w.ipa for w in g.read(unicodedata.normalize("NFD", s))] == [w.ipa for w in g.read(s)]
+
+
+def test_no_apostrophe():
+    # Where the language writes no apostrophes, ‘ ’ are quotes: they neither join two runs nor stick to a word.
+    text = "‘개개’개 ‘한국어 개’개 개'개"
+    assert words(jamo(), text) == [(1, 5, "kɛkɛkɛ"), (7, 10, "hankukʌ"), (11, 14, "kɛɡɛ"), (15, 18, "kɛɡɛ")]
+    assert words(jamo({"apostrophe": False}), text) == [(1, 3, "kɛɡɛ"), (4, 5, "kɛ"), (7, 10, "hankukʌ"), (11, 12, "kɛ"), (13, 14, "kɛ"), (15, 16, "kɛ"), (17, 18, "kɛ")]
+
+
+def test_onset_rule():
+    # 한 and 개 (in NFC, the model's form is NFD) rewrite the first phone of the next word by the onset map tense.
+    def context(**edit):
+        return {"sets": {"T": ["한", "개"]}, "initial": {}, "liaison": {}, "tables": {}, "onsets": {"tense": {"k": "k͈", "h": "ç"}},
+                "rules": [{"target": ["T"], "then": "tense"}], "phrases": []} | edit
+    core = jamo(context=context())
+    assert core.ipa("한 개") == "han k͈ɛ"
+    # A word with a new onset is a target too, and the next word takes its own onset after the form of its word.
+    assert core.ipa("개 한 개 한국어") == "kɛ çan k͈ɛ çankukʌ"
+    assert words(core, "개 한") == [(0, 1, "kɛ"), (2, 3, "çan")]
+    # A comma ends the chain, and a phone outside the map stays.
+    assert core.ipa("한, 개 어") == "han, kɛ ʌ"
+    # A map key or class phone of more than one phone would never match.
+    for bad in ({"tables": {"tense": {}}}, {"rules": [{"target": ["T"], "then": "tense", "gap": "hyphen"}]},
+                {"onsets": {"tense": {"k h": "k͈"}}}, {"phones": {"K": ["k h"]}}):
+        with pytest.raises(ValueError):
+            jamo(context=context(**bad))
+
+
+def test_coda_rule():
+    # A word that ends in a phone of class K rewrites that phone by the coda map nasal before a word that starts with a
+    # phone of class H. 한 gives its next word the onset map tense.
+    rules = [{"target": ["T"], "then": "tense"}, {"target": ["K"], "next": ["H"], "then": "nasal"}]
+    def context(**edit):
+        return {"sets": {"T": ["한"]}, "phones": {"K": ["k"], "H": ["h"]}, "initial": {}, "liaison": {}, "tables": {},
+                "onsets": {"tense": {"k": "k͈"}}, "codas": {"nasal": {"k": "ŋ"}}, "rules": rules, "phrases": []} | edit
+    core = jamo(context=context(), exceptions={"개개": "k ɛ k"})
+    assert core.ipa("국 한 국어") == "kuŋ han k͈ukʌ"
+    # A word takes the onset from the word before and then the coda before its next word, also an exception word.
+    assert core.ipa("한 국 한") == "han k͈uŋ han"
+    assert words(core, "개개 한") == [(0, 2, "kɛŋ"), (3, 4, "han")]
+    # A comma ends the chain, and a next word outside H changes nothing.
+    assert core.ipa("국, 한 국 국 어") == "kuk, han k͈uk kuk ʌ"
+    for bad in ({"phones": {"T": ["k"]}}, {"phones": {"STOP": ["k"]}}, {"codas": {"tense": {}}},
+                {"rules": [{"target": ["K"], "then": "nasal", "gap": "hyphen"}]}):
+        with pytest.raises(ValueError):
+            jamo(context=context(**bad))
+
+
+def test_pair_rule():
+    # A pair map rewrites the last phone of the target and the first phone of the next word together: k h is one
+    # aspirate that starts the next word, and n before ʌ adds an n to it.
+    rules = [{"target": ["K"], "next": ["H"], "then": "aspirate"}, {"target": ["N"], "next": ["A"], "then": "insert"}]
+    def context(**edit):
+        return {"sets": {}, "phones": {"K": ["k"], "N": ["n"], "H": ["h"], "A": ["ʌ"]}, "initial": {}, "liaison": {}, "tables": {},
+                "pairs": {"aspirate": {"k h": ["", "kʰ"]}, "insert": {"n ʌ": ["n", "n ʌ"]}}, "rules": rules, "phrases": []} | edit
+    core = jamo(context=context(), exceptions={"개개": "k"})
+    assert core.ipa("국 한 어") == "ku kʰan nʌ"
+    assert words(core, "국 한") == [(0, 1, "ku"), (2, 3, "kʰan")]
+    # A comma ends the chain, and a target keeps its only phone.
+    assert core.ipa("국, 한 개개 한") == "kuk, han k han"
+    for bad in ({"pairs": {"aspirate": {"k": ["", "kʰ"]}}}, {"pairs": {"aspirate": {"k h ʌ": ["", "kʰ"]}}}, {"pairs": {"aspirate": {" k": ["", "kʰ"]}}},
+                {"pairs": {"aspirate": {"k h": ["ŋ", ""]}}},
+                {"codas": {"insert": {"k": "ŋ"}}}, {"rules": [{"target": ["K"], "then": "aspirate", "gap": "hyphen"}]}):
+        with pytest.raises(ValueError):
+            jamo(context=context(**bad))
+
+
+def test_rewritten_bits():
+    # The phone classes of a word follow its rewritten reading: 어 (ʌ) takes the onset k after 한 and so ends in a phone
+    # of K, and a word that took the coda ŋ is a prev word of N.
+    rules = [{"target": ["K"], "next": ["H"], "then": "nasal"}, {"prev": ["N"], "target": ["T"], "then": "labial"},
+             {"target": ["T"], "then": "tense"}]
+    context = {"sets": {"T": ["한"]}, "phones": {"K": ["k"], "N": ["ŋ"], "H": ["h"]}, "initial": {}, "liaison": {}, "tables": {},
+               "onsets": {"tense": {"ʌ": "k"}}, "codas": {"nasal": {"k": "ŋ"}, "labial": {"n": "m"}}, "rules": rules, "phrases": []}
+    core = jamo(context=context)
+    assert core.ipa("국 한") == "kuŋ ham"
+    assert core.ipa("한 어 한") == "han ŋ ham"
