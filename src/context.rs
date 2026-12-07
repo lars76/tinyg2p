@@ -40,15 +40,12 @@ pub enum Prev {
 }
 
 /// What a matching rule does: keep the target's reading and stop, have the target take its form from form table k
-/// (Language::take, only k = 0 falls back to the liaison form), rewrite the first phone of the next word by onset
-/// map k (Korean 할 수 hal s͈u), the last phone of the target by coda map k (Korean 밥 먹어 pam mʌkʌ), or both by
-/// pair map k (Korean 못 해 mo tʰɛ). See Context::rewrite.
+/// (Language::take, only k = 0 falls back to the liaison form), or rewrite the last phone of the target and the first
+/// phone of the next word by pair map k (Korean 할 수 hal s͈u, 밥 먹어 pam mʌkʌ, 못 해 mo tʰɛ). See Context::rewrite.
 #[derive(Clone, Copy)]
 pub enum Action {
     Keep,
     Form(usize),
-    Onset(usize),
-    Coda(usize),
     Pair(usize),
 }
 
@@ -92,10 +89,6 @@ pub struct Context {
     /// Form tables. Table 0 (form) holds the own forms, which replace the derived one. A rule with Form(k) takes the
     /// form of table k (six si before a consonant), and for k > 0 a word that table does not hold keeps its reading.
     pub tables: Vec<FxHashMap<String, Packed>>,
-    /// Onset and coda maps: phone to the phones that replace it as the first phone of the next word (Action::Onset)
-    /// or as the last phone of the target (Action::Coda).
-    pub onsets: Vec<FxHashMap<String, Packed>>,
-    pub codas: Vec<FxHashMap<String, Packed>>,
     /// Pair maps: the last phone of the target and the first phone of the next word, joined by a space, to the
     /// phones that replace each (Action::Pair). The next word gets at least one phone (load.rs), and a pair that
     /// would leave the target none does not apply.

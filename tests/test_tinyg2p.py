@@ -206,43 +206,37 @@ def test_no_apostrophe():
     assert words(jamo({"apostrophe": False}), text) == [(1, 3, "kɛɡɛ"), (4, 5, "kɛ"), (7, 10, "hankukʌ"), (11, 12, "kɛ"), (13, 14, "kɛ"), (15, 16, "kɛ"), (17, 18, "kɛ")]
 
 
-def test_onset_rule():
-    # 한 and 개 (in NFC, the model's form is NFD) rewrite the first phone of the next word by the onset map tense.
+def test_pair_chain():
+    # 한 and 개 (in NFC, the model's form is NFD) rewrite the first phone of the next word by the pair map tense.
     def context(**edit):
-        return {"sets": {"T": ["한", "개"]}, "initial": {}, "liaison": {}, "tables": {}, "onsets": {"tense": {"k": "k͈", "h": "ç"}},
+        return {"sets": {"T": ["한", "개"]}, "initial": {}, "liaison": {}, "tables": {}, "pairs": {"tense": {"n k": ["n", "k͈"], "ɛ h": ["ɛ", "ç"]}},
                 "rules": [{"target": ["T"], "then": "tense"}], "phrases": []} | edit
     core = jamo(context=context())
     assert core.ipa("한 개") == "han k͈ɛ"
     # A word with a new onset is a target too, and the next word takes its own onset after the form of its word.
     assert core.ipa("개 한 개 한국어") == "kɛ çan k͈ɛ çankukʌ"
     assert words(core, "개 한") == [(0, 1, "kɛ"), (2, 3, "çan")]
-    # A comma ends the chain, and a phone outside the map stays.
+    # A comma ends the chain, and a pair outside the map changes nothing.
     assert core.ipa("한, 개 어") == "han, kɛ ʌ"
-    # A map key or class phone of more than one phone would never match.
-    for bad in ({"tables": {"tense": {}}}, {"rules": [{"target": ["T"], "then": "tense", "gap": "hyphen"}]},
-                {"onsets": {"tense": {"k h": "k͈"}}}, {"phones": {"K": ["k h"]}}):
+    # A map named like a table, a map in a hyphen rule, a class phone of two phones, a class named like a set or a built-in set.
+    for bad in ({"tables": {"tense": {}}}, {"rules": [{"target": ["T"], "then": "tense", "gap": "hyphen"}]}, {"phones": {"K": ["k h"]}},
+                {"phones": {"T": ["k"]}}, {"phones": {"STOP": ["k"]}}):
         with pytest.raises(ValueError):
             jamo(context=context(**bad))
 
 
-def test_coda_rule():
-    # A word that ends in a phone of class K rewrites that phone by the coda map nasal before a word that starts with a
-    # phone of class H. 한 gives its next word the onset map tense.
+def test_pair_after_onset():
+    # A word takes the onset from the word before and then rewrites its own last phone before its next word, also an
+    # exception word: 한 makes the next k tense, a final k before h is ŋ.
     rules = [{"target": ["T"], "then": "tense"}, {"target": ["K"], "next": ["H"], "then": "nasal"}]
-    def context(**edit):
-        return {"sets": {"T": ["한"]}, "phones": {"K": ["k"], "H": ["h"]}, "initial": {}, "liaison": {}, "tables": {},
-                "onsets": {"tense": {"k": "k͈"}}, "codas": {"nasal": {"k": "ŋ"}}, "rules": rules, "phrases": []} | edit
-    core = jamo(context=context(), exceptions={"개개": "k ɛ k"})
+    context = {"sets": {"T": ["한"]}, "phones": {"K": ["k"], "H": ["h"]}, "initial": {}, "liaison": {}, "tables": {},
+               "pairs": {"tense": {"n k": ["n", "k͈"]}, "nasal": {"k h": ["ŋ", "h"]}}, "rules": rules, "phrases": []}
+    core = jamo(context=context, exceptions={"개개": "k ɛ k"})
     assert core.ipa("국 한 국어") == "kuŋ han k͈ukʌ"
-    # A word takes the onset from the word before and then the coda before its next word, also an exception word.
     assert core.ipa("한 국 한") == "han k͈uŋ han"
     assert words(core, "개개 한") == [(0, 2, "kɛŋ"), (3, 4, "han")]
     # A comma ends the chain, and a next word outside H changes nothing.
     assert core.ipa("국, 한 국 국 어") == "kuk, han k͈uk kuk ʌ"
-    for bad in ({"phones": {"T": ["k"]}}, {"phones": {"STOP": ["k"]}}, {"codas": {"tense": {}}},
-                {"rules": [{"target": ["K"], "then": "nasal", "gap": "hyphen"}]}):
-        with pytest.raises(ValueError):
-            jamo(context=context(**bad))
 
 
 def test_pair_rule():
@@ -259,18 +253,18 @@ def test_pair_rule():
     assert core.ipa("국, 한 개개 한") == "kuk, han k han"
     for bad in ({"pairs": {"aspirate": {"k": ["", "kʰ"]}}}, {"pairs": {"aspirate": {"k h ʌ": ["", "kʰ"]}}}, {"pairs": {"aspirate": {" k": ["", "kʰ"]}}},
                 {"pairs": {"aspirate": {"k h": ["ŋ", ""]}}},
-                {"codas": {"insert": {"k": "ŋ"}}}, {"rules": [{"target": ["K"], "then": "aspirate", "gap": "hyphen"}]}):
+                {"rules": [{"target": ["K"], "then": "aspirate", "gap": "hyphen"}]}):
         with pytest.raises(ValueError):
             jamo(context=context(**bad))
 
 
 def test_rewritten_bits():
     # The phone classes of a word follow its rewritten reading: 어 (ʌ) takes the onset k after 한 and so ends in a phone
-    # of K, and a word that took the coda ŋ is a prev word of N.
+    # of K, and a word that took the final ŋ is a prev word of N.
     rules = [{"target": ["K"], "next": ["H"], "then": "nasal"}, {"prev": ["N"], "target": ["T"], "then": "labial"},
              {"target": ["T"], "then": "tense"}]
     context = {"sets": {"T": ["한"]}, "phones": {"K": ["k"], "N": ["ŋ"], "H": ["h"]}, "initial": {}, "liaison": {}, "tables": {},
-               "onsets": {"tense": {"ʌ": "k"}}, "codas": {"nasal": {"k": "ŋ"}, "labial": {"n": "m"}}, "rules": rules, "phrases": []}
+               "pairs": {"tense": {"n ʌ": ["n", "k"]}, "nasal": {"k h": ["ŋ", "h"]}, "labial": {"n ʌ": ["m", "ʌ"]}}, "rules": rules, "phrases": []}
     core = jamo(context=context)
-    assert core.ipa("국 한") == "kuŋ ham"
-    assert core.ipa("한 어 한") == "han ŋ ham"
+    assert core.ipa("국 한 어") == "kuŋ ham ʌ"
+    assert core.ipa("한 어 한 어") == "han ŋ ham ʌ"

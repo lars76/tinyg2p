@@ -89,14 +89,9 @@ struct ContextFile {
     /// Table name to its words and their forms. The table form holds the words with an own form, the others are for
     /// the rules that name them. No table is named keep.
     tables: FxHashMap<String, FxHashMap<String, String>>,
-    /// Onset and coda map name to phone to the phones, joined by spaces, that replace it as the first phone of the
-    /// next word or the last phone of the target. No two maps or a map and a form table share a name.
-    #[serde(default)]
-    onsets: FxHashMap<String, FxHashMap<String, String>>,
-    #[serde(default)]
-    codas: FxHashMap<String, FxHashMap<String, String>>,
     /// Pair map name to the last phone of the target and the first phone of the next word, joined by a space, to the
-    /// phones that replace each, joined by spaces ("t h": ["", "tʰ"]). The next word gets at least one phone.
+    /// phones that replace each, joined by spaces ("t h": ["", "tʰ"]). The next word gets at least one phone. No map
+    /// and form table share a name.
     #[serde(default)]
     pairs: FxHashMap<String, FxHashMap<String, [String; 2]>>,
     rules: Vec<RuleFile>,
@@ -116,8 +111,8 @@ struct InitialFile {
 
 /// One rule, each condition a list of set names: prev and target any of them, not_prev none, next all, not_next
 /// none. gap is "space" (the default) or "hyphen", then is "form" (the default), "keep", the name of a form
-/// table to take the form from instead of the table form and liaison, or, for the space gap only, the name of an
-/// onset map for the next word, a coda map for the target or a pair map for both.
+/// table to take the form from instead of the table form and liaison, or, for the space gap only, the name of a
+/// pair map.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RuleFile {
@@ -218,9 +213,8 @@ fn context(mut c: ContextFile, index: &FxHashMap<char, usize>) -> Result<Context
     if let Some(p) = c.phrases.iter().find(|p| p.split(' ').count() != 2 || p.split(' ').any(str::is_empty)) {
         return Err(format!("model context phrase {p:?}: not two words"));
     }
-    let keys = c.onsets.values().chain(c.codas.values()).flat_map(|m| m.keys());
-    if let Some(p) = keys.chain(c.phones.values().flatten()).find(|p| p.is_empty() || p.contains([' ', 'ˈ'])) {
-        return Err(format!("model context: {p:?}, a phone map key or class phone, is not one phone"));
+    if let Some(p) = c.phones.values().flatten().find(|p| p.is_empty() || p.contains([' ', 'ˈ'])) {
+        return Err(format!("model context: {p:?}, a class phone, is not one phone"));
     }
     let pairs = c.pairs.values().flat_map(|m| m.iter());
     if let Some((k, _)) =
@@ -265,22 +259,10 @@ fn context(mut c: ContextFile, index: &FxHashMap<char, usize>) -> Result<Context
         .into_iter()
         .map(|t: FxHashMap<String, String>| t.into_iter().map(|(k, v)| (k, packed(&v))).collect())
         .collect();
-    let kinds = |n: &String| [c.onsets.contains_key(n), c.codas.contains_key(n), c.pairs.contains_key(n)];
-    if let Some(n) = c
-        .onsets
-        .keys()
-        .chain(c.codas.keys())
-        .chain(c.pairs.keys())
-        .find(|n| names.contains(n) || *n == "keep" || kinds(n).into_iter().filter(|x| *x).count() > 1)
-    {
-        return Err(format!("model context phone map {n}: named keep, or like a form table or another map"));
+    if let Some(n) = c.pairs.keys().find(|n| names.contains(n) || *n == "keep") {
+        return Err(format!("model context pair map {n}: named keep, or like a form table"));
     }
-    let maps = |m: FxHashMap<String, FxHashMap<String, String>>| -> (Vec<String>, Vec<_>) {
-        m.into_iter().map(|(n, m)| (n, m.into_iter().map(|(p, v)| (p, packed(&v))).collect())).unzip()
-    };
-    let (onsets, codas, pairs): (_, _, Vec<String>);
-    (onsets, out.onsets) = maps(c.onsets);
-    (codas, out.codas) = maps(c.codas);
+    let pairs: Vec<String>;
     (pairs, out.pairs) = c
         .pairs
         .into_iter()
@@ -314,12 +296,12 @@ fn context(mut c: ContextFile, index: &FxHashMap<char, usize>) -> Result<Context
         };
         let then = match r.then.as_deref().unwrap_or("form") {
             "keep" => Action::Keep,
-            x => match [&onsets, &codas, &pairs].map(|m| m.iter().position(|n| n == x)) {
-                [None, None, None] => Action::Form(table(x)?),
-                _ if gap == Gap::Hyphen => return Err(format!("model context rule: phone map {x} in a hyphen rule")),
-                [Some(k), _, _] => Action::Onset(k),
-                [_, Some(k), _] => Action::Coda(k),
-                [_, _, Some(k)] => Action::Pair(k),
+            x => match pairs.iter().position(|n| n == x) {
+                None => Action::Form(table(x)?),
+                Some(_) if gap == Gap::Hyphen => {
+                    return Err(format!("model context rule: pair map {x} in a hyphen rule"));
+                }
+                Some(k) => Action::Pair(k),
             },
         };
         let (end, next): (Vec<String>, Vec<String>) = r.next.iter().cloned().partition(|n| n == "BREAK" || n == "STOP");

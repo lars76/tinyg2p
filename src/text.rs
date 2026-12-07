@@ -688,7 +688,7 @@ fn opening(c: char) -> bool {
 
 /// A word the walk holds back until its next word is known: the caller's index, its bytes start..end, cache key,
 /// reading and target bits, the end byte and target bits of the word before it, None at the start of the text, and
-/// the phones that word gives it as its first phone (Action::Onset or Action::Pair).
+/// the phones that word gives it as its first phone (Action::Pair).
 pub struct Held<'a> {
     pub k: usize,
     pub start: usize,
@@ -755,9 +755,8 @@ impl<'a> Walk<'a> {
     }
 
     /// The reading of the held word h before the next word with cache key, next bits and reading, or where the chain
-    /// ends (None): its form, then the onset from the word before, then its coda or pair map, None if none changes
-    /// it. Also the phones h gives the next word as its first phone. One rule decides each gap, so h never gives an
-    /// onset to the word whose first phone its coda rule tested.
+    /// ends (None): its form, then the onset from the word before, then its pair map, None if none changes it. Also
+    /// the phones h gives the next word as its first phone.
     fn take(&self, s: &str, h: &Held<'a>, next: Option<(&str, u64, &Packed)>) -> (Option<Packed>, Option<Packed>) {
         let c = &self.lang.context;
         let action = self.decide(s, h, next.map(|(key, bits, _)| (key, bits)));
@@ -774,22 +773,14 @@ impl<'a> Walk<'a> {
         // The new last phone of h and first phone of the next word. A pair that would leave h no phone does not apply.
         let r = reading.as_ref().unwrap_or(h.r);
         let (last, first) = (Context::edge(r, true), next.and_then(|(_, _, n)| Context::edge(n, false)));
-        let (coda, mut onset) = match action {
-            Some(Action::Coda(m)) => (last.and_then(|p| c.codas[m].get(p)), None),
-            Some(Action::Onset(m)) => (None, first.and_then(|p| c.onsets[m].get(p))),
-            Some(Action::Pair(m)) => last
-                .zip(first)
-                .and_then(|(a, b)| c.pairs[m].get(&format!("{a} {b}")))
-                .map_or((None, None), |(x, y)| (Some(x), Some(y))),
-            _ => (None, None),
+        let pair = match action {
+            Some(Action::Pair(m)) => last.zip(first).and_then(|(a, b)| c.pairs[m].get(&format!("{a} {b}"))),
+            _ => None,
         };
-        if let Some(to) = coda {
-            match Context::rewrite(r, to, true) {
-                Some(x) => reading = Some(x),
-                None => onset = None,
-            }
+        match pair.and_then(|(x, y)| Some((Context::rewrite(r, x, true)?, y))) {
+            Some((x, y)) => (Some(x), Some(y.clone())),
+            None => (reading, None),
         }
-        (reading, onset.cloned())
     }
 
     /// The action of the first rule that matches the held word h (Context::decide), a phrase first (Language::phrase).
