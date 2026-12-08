@@ -1,0 +1,86 @@
+// Tests of the npm package against the cases of the Python tests (../tests). Run after build.sh: node --test test.mjs
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { G2P, MAX_K } from "./node.js";
+
+const rows = (name) =>
+  readFileSync(new URL(`../tests/${name}`, import.meta.url), "utf8")
+    .split("\n")
+    .filter((r) => r && !r.startsWith("#"))
+    .map((r) => r.split("\t"));
+
+const readers = new Map();
+const reader = (lang) => readers.get(lang) ?? readers.set(lang, G2P.load(lang)).get(lang);
+
+test("ipa gives the Python cases", async () => {
+  for (const row of rows("cases.tsv")) {
+    const [lang, text, want] = row.map((x) => x.replaceAll("\\r", "\r").replaceAll("\\n", "\n"));
+    assert.equal((await reader(lang)).ipa(text), want, `${lang} ${text}`);
+  }
+  for (const [lang, text, want] of rows("context_cases.tsv")) {
+    assert.equal((await reader(lang)).ipa(text), want, `${lang} ${text}`);
+  }
+});
+
+test("read gives the Python read cases", async () => {
+  for (const [lang, text, k, want] of rows("read_cases.tsv")) {
+    const [w] = (await reader(lang)).read(text, Number(k));
+    assert.equal([w.ipa, ...w.alternatives.map((a) => a.ipa)].join(" "), want, `${lang} ${text}`);
+  }
+});
+
+test("read agrees with ipa and keeps the probability rules", async () => {
+  for (const [lang, text] of rows("context_cases.tsv")) {
+    const g = await reader(lang);
+    const words = g.read(text, 3);
+    let out = "";
+    let at = 0;
+    for (const w of words) {
+      out += text.slice(at, w.start) + w.ipa;
+      at = w.end;
+      assert.equal(w.phones.join(""), w.ipa);
+      assert.ok(w.p > 0 && w.p <= 1 && w.alternatives.length <= 2);
+      assert.ok(w.p + w.alternatives.reduce((x, a) => x + a.p, 0) <= 1 + 1e-9);
+      for (const a of w.alternatives) {
+        assert.deepEqual([a.start, a.end, a.alternatives], [w.start, w.end, []]);
+      }
+    }
+    assert.equal(out + text.slice(at), g.ipa(text));
+  }
+});
+
+test("start and end count UTF-16 code units", async () => {
+  const g = await reader("en-US");
+  assert.deepEqual(g.read("😀 the 😀 dog").map((w) => [w.start, w.end]), [[3, 6], [10, 13]]);
+  const lone = g.read("a\ud800 the").map((w) => [w.start, w.end, w.ipa]);
+  assert.deepEqual(lone, g.read("a� the").map((w) => [w.start, w.end, w.ipa]));
+});
+
+test("fromBytes takes a model gzipped or not, load rejects an unknown tag, k must be from 1 to MAX_K", async () => {
+  const gz = readFileSync(new URL("./models/es-ES.model.json.gz", import.meta.url));
+  for (const bytes of [gz, gunzipSync(gz)]) {
+    const g = await G2P.fromBytes(bytes);
+    assert.equal(g.ipa("chico"), "ˈtʃiko");
+    g.free();
+  }
+  await assert.rejects(G2P.load("tlh"), /unknown language "tlh"/);
+  // A name every object inherits is no language.
+  await assert.rejects(G2P.load("toString"), /unknown language "toString"/);
+  const en = await reader("en-US");
+  // A text that is no string is a TypeError, not a trap or a leak in the WebAssembly module.
+  for (const text of [123, {}, { length: 5 }, ["the"], null]) {
+    assert.throws(() => en.ipa(text), TypeError);
+    assert.throws(() => en.read(text), TypeError);
+  }
+  // index.js writes MAX_K again, as the browser exports it before the WebAssembly module loads.
+  const rust = readFileSync(new URL("../src/lib.rs", import.meta.url), "utf8");
+  assert.equal(MAX_K, Number(rust.match(/pub const MAX_K: usize = (\d+);/)[1]));
+  // The Rust reader checks k: an integer from 1 to MAX_K, of any size.
+  for (const k of [0, -1, 1.5, MAX_K + 1, 2 ** 32, 2 ** 32 + 3, NaN]) {
+    assert.throws(() => en.read("the", k), new RangeError(`k must be an integer from 1 to ${MAX_K}`));
+  }
+  assert.ok(en.read("the", MAX_K).length);
+});

@@ -1,0 +1,22 @@
+[package]
+name = "tinyg2p-wasm"
+edition = "2024"
+rust-version = "1.88"
+
+# Its own workspace, so the Python package (the crate in ..) builds without it.
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tinyg2p = { path = ".." }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+wasm-bindgen = "=0.2.130"
+
+[profile.release]
+# 2 downloads smaller than 3 at the same speed, s and z are slower. build.sh skips wasm-opt, which makes it larger.
+opt-level = 2
+lto = true
+codegen-units = 1
