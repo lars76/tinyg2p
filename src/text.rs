@@ -192,7 +192,8 @@ fn address_end(s: &str, i: usize, run: &mut (usize, Option<usize>)) -> Option<us
     // same line within 512 characters (<i>, <br/>, <a href="x">, </B>).
     if (s[..i].ends_with('<') || s[..i].ends_with("</")) && rest.starts_with(|c: char| c.is_ascii_alphabetic()) {
         let n = rest.find(|c: char| !c.is_ascii_alphanumeric()).unwrap_or(rest.len());
-        let near = &rest[n..rest.char_indices().nth(512).map_or(rest.len(), |x| x.0)];
+        // A name longer than the 512 characters looked at leaves nothing near. It is too long for a tag anyway.
+        let near = rest.get(n..rest.char_indices().nth(512).map_or(rest.len(), |x| x.0)).unwrap_or("");
         let end = match near.chars().next() {
             Some('>') => Some(0),
             Some('/') if near.starts_with("/>") => Some(1),

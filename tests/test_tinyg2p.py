@@ -68,6 +68,12 @@ def test_random_text(lang):
     assert g.ipa(s) == rebuild(s, g.read(s)) and g.read(s) == g.read("a\ufffd the")
 
 
+def test_long_tag_name():
+    # A name after < longer than the 512 characters the tag check looks at, which used to panic.
+    for lang in LANGS:
+        assert reader(lang).ipa("<" + "a" * 600).startswith("<")
+
+
 @pytest.mark.skipif(not hasattr(os, "fork"), reason="no fork")
 def test_fork():
     g, sents = G2P("fr-FR"), [s for s, _ in score.bench("fr-FR")]
