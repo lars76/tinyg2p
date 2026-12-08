@@ -57,9 +57,9 @@ impl Compounds {
     fn row(&self, s: &[char], i: usize) -> Vec<f64> {
         let (mut prev, mut acc, mut out) = ('^', 0.0, vec![]);
         for j in i..=s.len() {
-            out.push(acc + self.prob(prev, '$').ln());
+            out.push(acc + libm::log(self.prob(prev, '$')));
             if j < s.len() {
-                acc += self.prob(prev, s[j]).ln();
+                acc += libm::log(self.prob(prev, s[j]));
                 prev = s[j];
             }
         }

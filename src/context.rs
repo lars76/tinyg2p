@@ -162,8 +162,9 @@ impl Context {
 }
 
 impl Language {
-    /// The lower-cased word of a cache key: without CAPS, a leading dot, the rest from its first dot and the
-    /// apostrophes and hyphens at its edges, through Language::straight. Not transliterated, so où is not ou.
+    /// The lower-cased word of a cache key (text.rs Token::key): without CAPS, a leading dot, the rest from its first
+    /// dot and the apostrophes and hyphens at its edges, through Language::straight. Not transliterated, so où is not
+    /// ou.
     fn lower_key(&self, key: &str) -> String {
         let key = key.strip_prefix(CAPS).unwrap_or(key);
         let core = key.strip_prefix('.').unwrap_or(key);

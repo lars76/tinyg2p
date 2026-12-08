@@ -1,5 +1,5 @@
-//! Orthographic syllables and the feature keys of the CRF (terms in crf.rs). The key functions emit each key through
-//! a Sink as (Head, parts), and crf.rs looks up its code (key_code).
+//! Orthographic syllables and the feature keys of the CRF (terms in crf.rs). The key functions build each key through
+//! the trait Key: the reader builds key codes (KeyCode), training the key names of the model file.
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::borrow::Cow;
@@ -101,19 +101,6 @@ pub struct Syllables {
     classes: Vec<char>,
 }
 
-/// One part of a key after its head.
-#[derive(Clone, Copy)]
-pub enum Part<'a> {
-    /// Letters or symbols, written as they are.
-    Chars(&'a [char]),
-    /// l_r: the letters or symbols left and right of a position. Either side may be empty.
-    Around(&'a [char], &'a [char]),
-    /// A small integer. key_code accepts only -9 to 9.
-    Int(i64),
-}
-
-use Part::{Around, Chars, Int};
-
 /// The key heads, grouped below by kind. Head as usize indexes HEADS, so both list the heads in the same order. The
 /// key code of a head is its position + 1.
 ///
@@ -169,9 +156,6 @@ pub enum Head {
     GroupLetter,
 }
 
-/// The callback the key functions emit each key through.
-pub type Sink<'s> = dyn FnMut(Head, &[Part]) + 's;
-
 /// The head names, in the order of Head.
 pub const HEADS: [&str; 21] = [
     "DIACRITIC",
@@ -201,15 +185,20 @@ const CODE_BITS: u32 = 7;
 /// The most symbols of a key code, the head included: 18 * 7 = 126 bits fit in a u128. So a key has at most 17
 /// symbols after its head, the spaces between parts included. A longer key never fires, and a model containing
 /// one is refused at load.
-const CODE_LEN: u32 = 18;
+const CODE_LEN: u32 = u128::BITS / CODE_BITS;
 
 /// The symbol table of the key codes: character to its 7-bit code (0 if none), and the number of symbols so far.
-/// load.rs fills it from every character after the head of the model's key names. A character it lacks makes
-/// key_code fail.
+/// load.rs fills it from every character after the head of the model's key names. A key with a character it lacks
+/// has no code.
 #[derive(Default)]
 pub struct Symbols(Vec<u8>, u8);
 
 impl Symbols {
+    /// The code of c, 0 if it has none.
+    pub fn code(&self, c: char) -> u8 {
+        self.0.get(c as usize).copied().unwrap_or(0)
+    }
+
     pub fn add(&mut self, name: &str) {
         for c in name.chars().skip_while(|&c| c != ' ') {
             let i = c as usize;
@@ -226,58 +215,6 @@ impl Symbols {
             }
         }
     }
-}
-
-/// A key code being built: the code so far, its length in symbols and the symbol table. Each symbol shifts the
-/// code left by 7 bits. Codes are never 0 in any digit, so different keys give different codes.
-struct Code<'a>(u128, u32, &'a [u8]);
-
-impl<'a> Code<'a> {
-    fn put(&mut self, c: char) -> Option<()> {
-        self.all(&[c])
-    }
-
-    fn all(&mut self, x: &[char]) -> Option<()> {
-        self.1 += x.len() as u32;
-        if self.1 > CODE_LEN {
-            return None;
-        }
-        for &c in x {
-            self.0 = self.0 << CODE_BITS | *self.2.get(c as usize).filter(|&&x| x > 0)? as u128;
-        }
-        Some(())
-    }
-}
-
-/// The code of a key name from the model file. None for an unknown head, an unknown character or a key too long.
-pub fn name_code(sym: &Symbols, name: &str) -> Option<u128> {
-    let cut = name.find(' ').unwrap_or(name.len());
-    let mut c = Code(HEADS.iter().position(|h| *h == &name[..cut])? as u128 + 1, 1, &sym.0);
-    name[cut..].chars().try_for_each(|x| c.put(x))?;
-    Some(c.0)
-}
-
-/// The code of an emitted key.
-pub fn key_code(sym: &Symbols, head: Head, p: &[Part]) -> Option<u128> {
-    let mut c = Code(head as u128 + 1, 1, &sym.0);
-    for x in p {
-        c.put(' ')?;
-        match x {
-            Chars(x) => c.all(x)?,
-            Around(l, r) => {
-                c.all(l)?;
-                c.put('_')?;
-                c.all(r)?;
-            }
-            Int(x) => {
-                if *x < 0 {
-                    c.put('-')?;
-                }
-                c.put(char::from_digit(u32::try_from(x.abs()).ok()?, 10)?)?;
-            }
-        }
-    }
-    Some(c.0)
 }
 
 fn text(w: &[char]) -> String {
@@ -367,104 +304,244 @@ pub fn syllables(w: &[char], spelling: &Spelling) -> Syllables {
     let classes = padded.iter().zip(&kinds).map(|(c, &x)| *spelling.classes.get(c).unwrap_or(&x)).collect();
     Syllables { groups: gs, syllable_of, syllable_type, padded, kinds, classes }
 }
+/// The symbols that the keys of one word are built from, each as S: the padded word, its kinds and classes (as in
+/// Syllables), the syllable types and the fixed symbols. The reader holds the 7-bit codes (Symbols::table), looked up
+/// once per word. Training holds the characters themselves.
+pub struct Table<S> {
+    s: Vec<S>,
+    k: Vec<S>,
+    kn: Vec<S>,
+    types: Vec<S>,
+    space: S,
+    under: S,
+    minus: S,
+    q: S,
+    after: S,
+    before: S,
+    digits: [S; 10],
+}
+
+impl<S: Copy> Table<S> {
+    /// The table of a word, with one giving the symbol of a character.
+    pub fn new(syl: &Syllables, one: impl Fn(char) -> S) -> Table<S> {
+        let all = |x: &[char]| x.iter().map(|&c| one(c)).collect::<Vec<S>>();
+        Table {
+            s: all(&syl.padded),
+            k: all(&syl.kinds),
+            kn: all(&syl.classes),
+            types: all(&syl.syllable_type),
+            space: one(' '),
+            under: one('_'),
+            minus: one('-'),
+            q: one('Q'),
+            after: one('A'),
+            before: one('B'),
+            digits: std::array::from_fn(|d| one(char::from_digit(d as u32, 10).unwrap())),
+        }
+    }
+}
+
+/// A key being built, symbol by symbol after its head. The key functions build every key through this trait, so the
+/// reader (KeyCode) and training (the key names of the model file) get the same keys from the same code.
+pub trait Key: Clone {
+    /// The symbol type of the Table the key is built from.
+    type S: Copy;
+    /// The key of a head alone.
+    fn head(head: Head) -> Self;
+    /// Add a letter, kind, class or type symbol.
+    fn put(self, x: Self::S) -> Self;
+    /// Add a separator: the space before a part or the _ of l_r.
+    fn sep(self, x: Self::S) -> Self;
+    /// Add the small integer x.
+    fn int(self, t: &Table<Self::S>, x: i64) -> Self;
+}
+
+/// The key so far and the space before its next part.
+fn part<K: Key>(k: K, t: &Table<K::S>) -> K {
+    k.sep(t.space)
+}
+
+fn all<K: Key>(k: K, x: &[K::S]) -> K {
+    x.iter().fold(k, |k, &x| k.put(x))
+}
+
+/// l_r: the symbols left and right of a position. Either side may be empty.
+fn around<K: Key>(k: K, t: &Table<K::S>, l: &[K::S], r: &[K::S]) -> K {
+    all(all(k, l).sep(t.under), r)
+}
+
+/// A key code being built: the code so far, its length in symbols and whether every symbol had a code. Each symbol
+/// shifts the code left by 7 bits. Codes are never 0 in any digit, so different keys give different codes.
+#[derive(Clone, Copy)]
+pub struct KeyCode(u128, u32, bool);
+
+impl KeyCode {
+    /// The code. None if a symbol had no code or the key is too long.
+    pub fn code(self) -> Option<u128> {
+        (self.2 && self.1 <= CODE_LEN).then_some(self.0)
+    }
+}
+
+impl Key for KeyCode {
+    type S = u8;
+
+    fn head(head: Head) -> KeyCode {
+        KeyCode(head as u128 + 1, 1, true)
+    }
+
+    fn put(self, x: u8) -> KeyCode {
+        KeyCode(self.0 << CODE_BITS | x as u128, self.1 + 1, self.2 & (x > 0))
+    }
+
+    fn sep(self, x: u8) -> KeyCode {
+        self.put(x)
+    }
+
+    /// Only -9 to 9 have a code.
+    fn int(self, t: &Table<u8>, x: i64) -> KeyCode {
+        let k = if x < 0 { self.put(t.minus) } else { self };
+        k.put(t.digits.get(x.unsigned_abs() as usize).copied().unwrap_or(0))
+    }
+}
+
+/// The code of a key name from the model file. None for an unknown head, an unknown character or a key too long.
+pub fn name_code(sym: &Symbols, name: &str) -> Option<u128> {
+    let cut = name.find(' ').unwrap_or(name.len());
+    let head = KeyCode(HEADS.iter().position(|h| *h == &name[..cut])? as u128 + 1, 1, true);
+    name[cut..].chars().fold(head, |k, c| k.put(sym.code(c))).code()
+}
 
 /// Emit the stress keys of candidate q in group gi (see Head). None emits nothing.
-pub fn stress_keys(w: &[char], syl: &Syllables, q: Option<usize>, gi: usize, spelling: &Spelling, f: &mut Sink) {
+pub fn stress_keys<K: Key>(
+    w: &[char],
+    syl: &Syllables,
+    t: &Table<K::S>,
+    q: Option<usize>,
+    gi: usize,
+    spelling: &Spelling,
+    f: &mut impl FnMut(K),
+) {
     let Some(q) = q else { return };
     let gs = &syl.groups;
     let (a, e) = gs[gi];
     let (from_end, from_start) = (gs.len() - gi, gi + 1);
     match from_end {
-        1 => f(Head::Final, &[]),
+        1 => f(K::head(Head::Final)),
         2 => {}
-        3 => f(Head::Antepenult, &[]),
-        _ => f(Head::Preantepenult, &[]),
+        3 => f(K::head(Head::Antepenult)),
+        _ => f(K::head(Head::Preantepenult)),
     }
     if from_start == 1 {
-        f(Head::Initial, &[]);
+        f(K::head(Head::Initial));
     }
     if std::iter::once(w[q]).nfd().nth(1).is_some() {
-        f(Head::Diacritic, &[]);
+        f(K::head(Head::Diacritic));
     }
     if syllable_type(w, gs, gi, spelling, spelling.stress_final_consonant_open) == 'C' {
-        f(Head::Closed, &[]);
+        f(K::head(Head::Closed));
     }
     let n = w.len();
+    let s = &t.s;
+    let word = &s[WINDOW..WINDOW + n];
+    let suffix = part(part(K::head(Head::Suffix), t).int(t, from_end.min(5) as i64), t);
     for k in 1..=n.min(6) {
-        f(Head::Suffix, &[Int(from_end.min(5) as i64), Chars(&w[n - k..])]);
+        f(all(suffix.clone(), &word[n - k..]));
     }
+    let prefix = part(part(K::head(Head::Prefix), t).int(t, from_start.min(5) as i64), t);
     for k in 1..=n.saturating_sub(1).min(4) {
-        f(Head::Prefix, &[Int(from_start.min(5) as i64), Chars(&w[..k])]);
+        f(all(prefix.clone(), &word[..k]));
     }
     let (a2, b2) = (a + WINDOW, e + WINDOW);
-    let s = &syl.padded;
     for i in 0..=WINDOW {
         for j in 0..=WINDOW {
-            let around = Around(&s[a2 - i..a2], &s[b2..b2 + j]);
+            let (l, r) = (&s[a2 - i..a2], &s[b2..b2 + j]);
             if i + j > 0 {
-                f(Head::Group, &[around, Chars(&w[a..e])]);
+                f(all(part(around(part(K::head(Head::Group), t), t, l, r), t), &word[a..e]));
             }
             if e - a > 1 {
-                f(Head::GroupLetter, &[around, Int((q - a) as i64), Chars(&w[a..e])]);
+                let k = part(around(part(K::head(Head::GroupLetter), t), t, l, r), t).int(t, (q - a) as i64);
+                f(all(part(k, t), &word[a..e]));
             }
         }
     }
 }
 
 /// Emit the letter keys of position i, those that do not read q (see Head).
-pub fn letter_keys(w: &[char], i: usize, spelling: &Spelling, syl: &Syllables, f: &mut Sink) {
-    let (s, k, kn) = (&syl.padded, &syl.kinds, &syl.classes);
+pub fn letter_keys<K: Key>(
+    w: &[char],
+    i: usize,
+    spelling: &Spelling,
+    syl: &Syllables,
+    t: &Table<K::S>,
+    f: &mut impl FnMut(K),
+) {
+    let (s, k, kn) = (&t.s, &t.k, &t.kn);
     let j = i + WINDOW;
-    f(Head::Bias, &[]);
+    f(K::head(Head::Bias));
+    let window = part(K::head(Head::Window), t);
     for a in 0..=WINDOW {
+        let mut key = all(window.clone(), &s[j - a..j]).sep(t.under);
         for b in 0..=WINDOW - a {
+            if b > 0 {
+                key = key.put(s[j + b]);
+            }
             if a + b > 0 {
-                f(Head::Window, &[Around(&s[j - a..j], &s[j + 1..j + 1 + b])]);
+                f(key.clone());
             }
         }
     }
     for (h, x) in [(Head::Kind, k), (Head::Class, kn)] {
         for (a, b) in [(1, 0), (0, 1), (1, 1), (2, 0), (0, 2)] {
-            f(h, &[Around(&x[j - a..j], &x[j + 1..j + 1 + b])]);
+            f(around(part(K::head(h), t), t, &x[j - a..j], &x[j + 1..j + 1 + b]));
         }
     }
-    f(Head::LetterKind, &[Around(&s[j - 1..j], &k[j + 1..j + 2])]);
-    f(Head::KindLetter, &[Around(&k[j - 1..j], &s[j + 1..j + 2])]);
+    f(around(part(K::head(Head::LetterKind), t), t, &s[j - 1..j], &k[j + 1..j + 2]));
+    f(around(part(K::head(Head::KindLetter), t), t, &k[j - 1..j], &s[j + 1..j + 2]));
     if spelling.vowel_letters.contains(&w[i]) {
         let n = syl.syllable_of[i];
-        f(Head::SyllableType, &[Chars(&syl.syllable_type[n..=n]), Int((n == syl.groups.len() - 1) as i64)]);
+        let last = (n == syl.groups.len() - 1) as i64;
+        f(part(part(K::head(Head::SyllableType), t).put(t.types[n]), t).int(t, last));
     }
 }
 
 /// Emit the keys of position i that read q (see Head). None emits nothing.
-pub fn q_keys(w: &[char], i: usize, q: Option<usize>, spelling: &Spelling, syl: &Syllables, f: &mut Sink) {
+pub fn q_keys<K: Key>(
+    w: &[char],
+    i: usize,
+    q: Option<usize>,
+    spelling: &Spelling,
+    syl: &Syllables,
+    t: &Table<K::S>,
+    f: &mut impl FnMut(K),
+) {
     let Some(q) = q else { return };
     let j = i + WINDOW;
     let (n, last) = (syl.syllable_of[i], syl.groups.len() - 1);
     let d = n as i64 - syl.syllable_of[q] as i64;
-    let pos = if i == q {
-        Chars(&['Q'])
-    } else if spelling.stress == Stress::Lexical {
-        Int(d.clamp(-3, 3))
-    } else if d > 0 {
-        Chars(&['A'])
-    } else if d < 0 {
-        Chars(&['B'])
-    } else {
-        Int(0)
+    let pos = |k: K| {
+        if i == q {
+            k.put(t.q)
+        } else if spelling.stress == Stress::Lexical {
+            k.int(t, d.clamp(-3, 3))
+        } else if d > 0 {
+            k.put(t.after)
+        } else if d < 0 {
+            k.put(t.before)
+        } else {
+            k.int(t, 0)
+        }
     };
-    let (l, r) = (&syl.padded[j - 1..j], &syl.padded[j + 1..j + 2]);
-    f(Head::Distance, &[pos]);
-    f(Head::DistanceContext, &[Around(l, &[]), pos]);
-    f(Head::DistanceContext, &[Around(&[], r), pos]);
-    f(Head::DistanceContext, &[Around(l, r), pos]);
+    let (l, r) = (&t.s[j - 1..j], &t.s[j + 1..j + 2]);
+    f(pos(part(K::head(Head::Distance), t)));
+    let context = part(K::head(Head::DistanceContext), t);
+    f(pos(part(around(context.clone(), t, l, &[]), t)));
+    f(pos(part(around(context.clone(), t, &[], r), t)));
+    f(pos(part(around(context, t, l, r), t)));
     if spelling.vowel_letters.contains(&w[i]) {
-        f(
-            Head::StressedSyllableType,
-            &[Chars(&syl.syllable_type[n..=n]), Int((n == last) as i64), Int((d == 0) as i64)],
-        );
+        let k = part(part(K::head(Head::StressedSyllableType), t).put(t.types[n]), t).int(t, (n == last) as i64);
+        f(part(k, t).int(t, (d == 0) as i64));
         if d == 0 {
-            f(Head::StressedVowel, &[Chars(&w[i..=i]), Int((last - n).min(3) as i64)]);
+            f(part(part(K::head(Head::StressedVowel), t).put(t.s[j]), t).int(t, (last - n).min(3) as i64));
         }
     }
 }

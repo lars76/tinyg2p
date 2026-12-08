@@ -1,25 +1,23 @@
-"""Type stub of the reader extension tinyg2p._core, built from src/lib.rs."""
+"""Type stub of the reader extension tinyg2p._core, built from src/python.rs."""
 
 from typing import final
 
-__all__ = ["Core"]
+__all__ = ["Core", "MAX_K"]
+
+MAX_K: int
+"""The largest k of Core.read and G2P.read. Both raise ValueError above it."""
 
 @final
 class Core:
-    """A loaded model that reads words and running text.
-
-    A Core is not shared across fork(). G2P calls fork() in a child process to get a
-    copy with its own word cache.
-    """
+    """A loaded model that reads words and running text."""
 
     def __new__(cls, model: bytes) -> Core:
         """Parse the UTF-8 JSON text of a model file. Raises ValueError on a malformed model."""
     def fork(self) -> Core:
         """A Core on the same model with an empty word cache, for use after os.fork()."""
-    def read[T: tuple[int, int, str, tuple[str, ...]]](self, s: str, cls: type[T]) -> list[T]:
-        """One cls(start, end, ipa, phones) per word of s that the reader reads. start and end count characters.
-
-        ipa and phones are the reading in context, so they may be a form the context rules give (French les amis: lez).
-        """
+    def read[T: tuple[int, int, str, tuple[str, ...], float, tuple[object, ...]]](
+        self, s: str, cls: type[T], k: int = 1
+    ) -> list[T]:
+        """G2P.read with cls in place of Word."""
     def ipa(self, s: str) -> str:
         """s with every word replaced by its IPA reading in context and everything else kept."""

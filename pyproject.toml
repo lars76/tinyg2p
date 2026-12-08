@@ -20,6 +20,7 @@ classifiers = [
   "Natural Language :: French",
   "Natural Language :: German",
   "Natural Language :: Italian",
+  "Natural Language :: Korean",
   "Natural Language :: Portuguese (Brazilian)",
   "Natural Language :: Spanish",
   "Programming Language :: Python :: 3 :: Only",
@@ -37,13 +38,13 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/lars76/tinyg2p"
+Homepage = "https://lars76.github.io/tinyg2p/"
 Source = "https://github.com/lars76/tinyg2p"
 Issues = "https://github.com/lars76/tinyg2p/issues"
 
 [tool.maturin]
 module-name = "tinyg2p._core"
-exclude = [{ path = "uv.lock", format = "sdist" }, { path = ".gitignore", format = "sdist" }, { path = ".github/**/*", format = "sdist" }, { path = "benchmark/**/*", format = "sdist" }, { path = "tests/**/*", format = "sdist" }]
+features = ["python"]
 
 [tool.uv]
 cache-keys = [{ file = "pyproject.toml" }, { file = "Cargo.toml" }, { file = "Cargo.lock" }, { file = "src/*.rs" }, { file = "tinyg2p/models/*.gz" }]

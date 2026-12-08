@@ -13,14 +13,19 @@ __all__ = ["G2P", "Word"]
 class Word(NamedTuple):
     """One word of a text read by G2P.read. start and end are character offsets into the text.
 
-    ipa and phones are the reading in context: a context rule may give a form that the word does not
-    have alone (French les in les amis reads lez, English the in the apple ði).
+    ipa and phones are the reading in context, the one G2P.ipa gives (French les in les amis reads lez).
+    p is its probability under the model, 1.0 when no model chose (an exception entry, letter names, a
+    rule). It is not an accuracy estimate. alternatives are the next readings, most probable first, each a
+    Word with no alternatives. All p sum to at most 1, up to rounding. ipa comes first even where an
+    alternative is more probable.
     """
 
     start: int
     end: int
     ipa: str
     phones: tuple[str, ...]
+    p: float = 1.0
+    alternatives: "tuple[Word, ...]" = ()
 
 
 _SURROGATE: re.Pattern[str] = re.compile("[\ud800-\udfff]")
@@ -42,7 +47,7 @@ class G2P:
         folder = os.path.join(os.path.dirname(__file__), "models")
         files = {f.removesuffix(".model.json.gz"): f for f in sorted(os.listdir(folder)) if f.endswith(".model.json.gz")}
         if lang not in files:
-            raise ValueError(f"unknown language {lang!r}, expected one of {', '.join(files)}")
+            raise ValueError(f'unknown language "{lang}", expected one of {", ".join(files)}')
         with open(os.path.join(folder, files[lang]), "rb") as fh:
             self._core = Core(gzip.decompress(fh.read()))
         self._lang, self._pid = lang, os.getpid()
@@ -56,18 +61,17 @@ class G2P:
             self._core, self._pid = self._core.fork(), os.getpid()
         return self._core
 
-    def read(self, s: str) -> list[Word]:
-        """The words of s with their readings. Lone surrogates, which UTF-8 cannot encode, are read as U+FFFD."""
+    def read(self, s: str, k: int = 1) -> list[Word]:
+        """The words of s with their readings, each with at most k - 1 alternatives. Lone surrogates, which UTF-8
+        cannot encode, are read as U+FFFD. A k that is no integer from 1 to 100 raises ValueError.
+        p can grow slightly with k: it sums the ways to the same reading among the readings kept."""
         try:
-            return self._now.read(s, Word)
+            return self._now.read(s, Word, k)
         except UnicodeEncodeError:
-            return self._now.read(_SURROGATE.sub("\ufffd", s), Word)
+            return self._now.read(_SURROGATE.sub("\ufffd", s), Word, k)
 
     def ipa(self, s: str) -> str:
-        """s with each word replaced by its IPA reading in context, as in read.
-
-        Lone surrogates are read as U+FFFD and stay as written.
-        """
+        """s with each word replaced by its IPA reading in context. Lone surrogates stay as written."""
         try:
             return self._now.ipa(s)
         except UnicodeEncodeError:

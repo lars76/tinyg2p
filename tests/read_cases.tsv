@@ -1,0 +1,13 @@
+# lang, text, k, the readings of the first word of text by read(text, k), most probable first after the reading that ipa gives. An exception entry, letter names or a rule have one reading.
+de-DE	Klangvolumen	3	ˈklaŋvoluːmən klaŋvoˈluːmən ˈklaŋfoluːmən
+de-DE	Krankenhaus	3	ˈkʁaŋkənhaʊs ˈkʁaŋkənhaʊ ˈkʁaŋkənhoːs
+de-DE	SPD	3	ɛspeːˈdeː
+de-DE	SPD-Politiker	3	ɛspeːˈdeːpoliːtɪkɐ
+en-US	this	3	ˈðɪs
+en-US	read it	3	ˈɹiːd ˈɹɛd ˈɹiːæd
+fr-FR	les amis	3	lez lɛz lɛs
+fr-FR	est-il	3	ɛtil
+es-ES	chico	3	ˈtʃiko ˈkiko ˈtʃxiko
+it-IT	pizza	3	ˈpittsa ˈpiddza ˈpitdza
+pt-BR	cidade	3	siˈdadʒi siˈdejdʒi siˈdadi
+ko-KR	국물	3	kuŋmul kukmul kjuŋmul

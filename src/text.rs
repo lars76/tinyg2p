@@ -3,16 +3,19 @@
 //! before its next word.
 //! - Word: a run of letters joined by inner apostrophes or hyphens (scan).
 //! - Key: the string that is read and cached for a word (Token::key).
-//! - Cache: key to packed reading and set bits (context.rs). Its lock is never held while words are read.
-//! - Pool: the thread pool of the process that built it. A forked child builds its own.
+//! - Cache: key to packed reading and set bits (context.rs), and for read key to its readings with probabilities
+//!   (dist.rs). Its locks are never held while words are read.
+//! - Pool: the thread pool of the process that built it. A forked child builds its own. WebAssembly has none.
 
 use crate::context::{Action, Context, Gap, Prev, Take};
+use crate::dist::Dist;
 use crate::features::Form;
 use crate::word::{Language, lower_first};
-use pyo3::prelude::*;
+#[cfg(not(target_family = "wasm"))]
 use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::borrow::Cow;
+#[cfg(not(target_family = "wasm"))]
 use std::sync::atomic::{AtomicPtr, Ordering};
 use std::sync::{Arc, PoisonError, RwLock};
 use unicode_normalization::UnicodeNormalization;
@@ -30,12 +33,44 @@ const BIG: usize = 1 << 20;
 /// The first character of the cache key of a word in capitals on a line in capitals (Token::key).
 pub(crate) const CAPS: char = '\u{1}';
 
+#[cfg(not(target_family = "wasm"))]
+type Pool = rayon::ThreadPool;
+
+/// WebAssembly has no threads, so it has no pool: Pool has no value, and pool is always None.
+#[cfg(target_family = "wasm")]
+enum Pool {}
+
+#[cfg(target_family = "wasm")]
+impl Pool {
+    fn current_num_threads(&self) -> usize {
+        match *self {}
+    }
+}
+
+#[cfg(target_family = "wasm")]
+fn pool() -> Option<&'static Pool> {
+    None
+}
+
+/// f of each item of xs, in order, on pool if given.
+fn map<T: Sync, R: Send>(pool: Option<&Pool>, xs: &[T], f: impl Fn(&T) -> R + Sync + Send) -> Vec<R> {
+    match pool {
+        #[cfg(not(target_family = "wasm"))]
+        Some(pool) => pool.install(|| xs.par_iter().map(f).collect()),
+        #[cfg(target_family = "wasm")]
+        Some(pool) => match *pool {},
+        None => xs.iter().map(f).collect(),
+    }
+}
+
 /// The rayon pool of this process and the process id that built it. A pool is leaked, never freed, so a pointer
 /// stays valid. No lock guards it, because a lock held by another thread at a fork would stay locked in the child.
+#[cfg(not(target_family = "wasm"))]
 static POOL: AtomicPtr<(u32, rayon::ThreadPool)> = AtomicPtr::new(std::ptr::null_mut());
 
 /// The thread pool of this process, built on first use, or None if it cannot be built (words are then read
 /// serially). A pool inherited through fork has no worker threads in the child, so the child builds its own.
+#[cfg(not(target_family = "wasm"))]
 fn pool() -> Option<&'static rayon::ThreadPool> {
     let pid = std::process::id();
     let old = POOL.load(Ordering::Acquire);
@@ -254,9 +289,16 @@ pub struct Token {
 
 impl Token {
     /// The string that is read and cached for this token, read back by word.rs (word, edged) and context.rs
-    /// (lower_key). It is the word with the marks that key_start, unit_start and key_end take in (.B of z.B., l´,
-    /// °C, F- of F-16), so word can leave abbreviations unread, look up clitics and read unit symbols. A word in
-    /// capitals on a line in capitals gets CAPS first. No text key starts with CAPS, since no mark is CAPS.
+    /// (lower_key). It is the word with the marks around it that change its reading, in this order:
+    /// - CAPS, for a word in capitals on a line in capitals (mark_capitals). No text has it, since no mark is CAPS.
+    /// - At the start, one of (key_start, unit_start): a dot for the later piece of a chain (.Ing. of Dipl.Ing.), an
+    ///   apostrophe (’tis, 'n'), or for a unit symbol the whitespace, /, ° or ordinal dot before it (" m" of 12 m,
+    ///   "/h" of km/h, °C, ".ª" of 1.ª).
+    /// - The word itself.
+    /// - At the end (key_end): a dot and the letter after it (Dipl.I of Dipl.Ing.), a dot (usw., St. of St.Gallen),
+    ///   or an apostrophe, accent or hyphen (dogs', l´, F- of F-16).
+    ///
+    /// So word can leave abbreviations unread, look up clitics and read unit symbols.
     fn key<'a>(&self, s: &'a str) -> Cow<'a, str> {
         let k = &s[self.key_start..self.key_end];
         if self.caps { Cow::Owned(format!("{CAPS}{k}")) } else { Cow::Borrowed(k) }
@@ -622,8 +664,14 @@ fn chains(s: &str, tokens: Vec<Token>, lang: &Language) -> Vec<Token> {
 #[derive(Clone)]
 pub struct Packed(Arc<str>);
 
+impl std::fmt::Debug for Packed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("Packed").field(&self.ipa()).finish()
+    }
+}
+
 impl Packed {
-    pub fn new(phones: &[String]) -> Packed {
+    pub(crate) fn new(phones: &[String]) -> Packed {
         let mut s = phones.concat();
         let n = s.len();
         s.extend(phones.iter().map(|x| x.len()).chain([n]).map(|n| char::from_u32(n as u32).unwrap()));
@@ -690,6 +738,7 @@ fn opening(c: char) -> bool {
 /// A word the walk holds back until its next word is known: the caller's index, its bytes start..end, cache key,
 /// reading and target bits, the end byte and target bits of the word before it, None at the start of the text, and
 /// the phones that word gives it as its first phone (Action::Pair).
+#[derive(Clone)]
 pub struct Held<'a> {
     pub k: usize,
     pub start: usize,
@@ -704,6 +753,7 @@ pub struct Held<'a> {
 /// The walk over the words of a text. Only a word with a context bit of the gate, or with a new onset from the word
 /// before, is held back until its next word is known, because only such a word can change. Every other word keeps its
 /// own reading at once.
+#[derive(Clone)]
 pub struct Walk<'a> {
     lang: &'a Language,
     /// The end byte and target bits of the last pushed word, bits 0 if it has no reading, None before the first word.
@@ -841,94 +891,158 @@ fn number(s: &str, start: usize) -> bool {
         && run.starts_with(char::is_numeric)
 }
 
-/// Cache key to reading and set bits. Behind a read-write lock, so Core can stay frozen and calls on several threads
-/// look words up at the same time.
-#[derive(Default)]
-pub struct Cache(RwLock<FxHashMap<Box<str>, Slot>>);
+/// The readings of one key for read, each with its probability and set bits, the pick first (dist.rs Dist), as
+/// Language::spread gives them with n.
+type Readings = Arc<[(Packed, f64, (u64, u64))]>;
 
-impl Cache {
-    /// Empty the cache if it holds more than CAP words.
-    fn trim(&self) {
-        if self.0.read().unwrap_or_else(PoisonError::into_inner).len() > CAP {
-            let mut c = self.0.write().unwrap_or_else(PoisonError::into_inner);
-            if c.len() > CAP {
-                *c = FxHashMap::default();
-            }
+/// Cache key to reading and set bits (words, for ipa and the context walk), and cache key to n and its readings for
+/// read with k = n (spreads). Behind read-write locks, so Core can stay frozen and calls on several threads look words
+/// up at the same time.
+#[derive(Default)]
+pub struct Cache {
+    words: RwLock<FxHashMap<Box<str>, Slot>>,
+    spreads: RwLock<FxHashMap<Box<str>, (usize, Readings)>>,
+}
+
+/// Empty m if it holds more than cap words.
+fn trim<V>(m: &RwLock<FxHashMap<Box<str>, V>>, cap: usize) {
+    if m.read().unwrap_or_else(PoisonError::into_inner).len() > cap {
+        let mut c = m.write().unwrap_or_else(PoisonError::into_inner);
+        if c.len() > cap {
+            *c = FxHashMap::default();
         }
     }
+}
 
+impl Cache {
     /// Empty the cache without freeing its entries. Called only for a cache inherited through fork (Core::drop).
     /// Freeing would walk every entry and write to every Arc count, so the child would copy the parent's shared
     /// pages (copy on write). get_mut takes no lock, so a lock the parent held at the fork does not matter.
     pub fn forget(&mut self) {
-        std::mem::forget(std::mem::take(self.0.get_mut().unwrap_or_else(PoisonError::into_inner)));
+        std::mem::forget(std::mem::take(self.words.get_mut().unwrap_or_else(PoisonError::into_inner)));
+        std::mem::forget(std::mem::take(self.spreads.get_mut().unwrap_or_else(PoisonError::into_inner)));
     }
 }
 
-type Resolved = (Vec<Token>, Vec<u32>, Vec<Packed>, Vec<(usize, Packed)>);
-
-/// Read the words of s for Core.read: the tokens, a reading id per token, the readings by id, and the tokens whose
-/// context reading differs from their own, by token index in order.
-pub fn resolve(py: Python<'_>, cache: &Cache, lang: &Language, s: &str) -> Resolved {
-    py.detach(|| {
-        let tokens = scan(s, lang);
-        let keys: Vec<Cow<str>> = tokens.iter().map(|t| t.key(s)).collect();
-        cache.trim();
-        let guard = cache.0.read().unwrap_or_else(PoisonError::into_inner);
-        let mut seen: FxHashMap<&str, u32> = FxHashMap::default();
-        let mut have: Vec<Option<Packed>> = vec![];
-        let mut bits: Vec<(u64, u64)> = vec![];
-        let mut missing: Vec<(u32, &str)> = vec![];
-        let mut ids: Vec<u32> = Vec::with_capacity(tokens.len());
-        for w in &keys {
-            let w: &str = w;
-            ids.push(*seen.entry(w).or_insert_with(|| {
-                let e = guard.get(w);
-                have.push(e.map(|e| e.reading.clone()));
-                bits.push(e.map_or((0, 0), |e| e.bits));
-                if e.is_none() {
-                    missing.push((have.len() as u32 - 1, w));
-                }
-                have.len() as u32 - 1
-            }));
-        }
-        if !missing.is_empty() {
-            drop(guard);
-            let read = read(lang, missing.iter().map(|x| x.1).collect());
-            let mut guard = cache.0.write().unwrap_or_else(PoisonError::into_inner);
-            for (&(id, w), (e, b)) in missing.iter().zip(read) {
-                guard.insert(w.into(), Slot { reading: e.clone(), bits: b });
-                (have[id as usize], bits[id as usize]) = (Some(e), b);
-            }
-        }
-        let have: Vec<Packed> = have.into_iter().map(|e| e.unwrap()).collect();
-        let mut alt = vec![];
-        let mut walk = Walk::new(lang);
-        for (k, (t, &i)) in tokens.iter().zip(&ids).enumerate() {
-            if let (Some((h, Some(r))), _) =
-                walk.push(s, k, (t.start, t.end), &keys[k], &have[i as usize], bits[i as usize])
-            {
-                alt.push((h.k, r));
-            }
-        }
-        if let Some((h, Some(r))) = walk.finish(s) {
-            alt.push((h.k, r));
-        }
-        (tokens, ids, have, alt)
-    })
+/// One reading of a word in context with its probability.
+#[derive(Clone, Debug)]
+pub struct Reading {
+    packed: Packed,
+    /// The probability of the reading under the model, 1 when no model chose anything.
+    pub p: f64,
 }
 
-/// Read words with their set bits, on the pool if there are at least PAR of them.
-fn read(lang: &Language, words: Vec<&str>) -> Vec<(Packed, (u64, u64))> {
-    let one = |w: &&str| {
-        let r = lang.word(w);
-        let b = lang.bits(w, &r);
-        (r, b)
-    };
-    match (words.len() >= PAR).then(pool).flatten() {
-        Some(pool) => pool.install(|| words.par_iter().map(one).collect()),
-        None => words.iter().map(one).collect(),
+impl Reading {
+    /// The reading as one IPA string.
+    pub fn ipa(&self) -> &str {
+        self.packed.ipa()
     }
+
+    /// The reading, one item per sound. ˈ is an item of its own.
+    pub fn phones(&self) -> Vec<&str> {
+        self.packed.phones()
+    }
+}
+
+/// One word of a text read by Reader::read.
+#[derive(Clone, Debug)]
+pub struct Word {
+    /// The first byte of the word in the text.
+    pub start: usize,
+    /// The byte after the word.
+    pub end: usize,
+    /// The reading ipa gives.
+    pub reading: Reading,
+    /// The other readings, most probable first.
+    pub alternatives: Vec<Reading>,
+}
+
+/// Read the words of s with at most k readings each (Reader::read). A word that has no reading is left out.
+///
+/// Each distinct key is read once with Language::spread. The context walk runs over the picks, as ipa does. Each other
+/// reading of a word is pushed into a copy of the walk as it stands before that word, then the next word's pick, which
+/// gives that reading in context with every other word at its pick. Readings that become the same add up.
+pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word> {
+    let tokens = scan(s, lang);
+    let keys: Vec<Cow<str>> = tokens.iter().map(|t| t.key(s)).collect();
+    // A word holds up to k readings, so the spreads hold about as many readings as the words of ipa.
+    trim(&cache.spreads, CAP / k);
+    let guard = cache.spreads.read().unwrap_or_else(PoisonError::into_inner);
+    let mut seen: FxHashMap<&str, u32> = FxHashMap::default();
+    let mut have: Vec<Option<Readings>> = vec![];
+    let mut missing: Vec<(u32, &str)> = vec![];
+    let mut ids: Vec<u32> = Vec::with_capacity(tokens.len());
+    for w in &keys {
+        let w: &str = w;
+        ids.push(*seen.entry(w).or_insert_with(|| {
+            let e = guard.get(w).filter(|e| e.0 == k).map(|e| e.1.clone());
+            if e.is_none() {
+                missing.push((have.len() as u32, w));
+            }
+            have.push(e);
+            have.len() as u32 - 1
+        }));
+    }
+    drop(guard);
+    if !missing.is_empty() {
+        let got = map((missing.len() >= PAR).then(pool).flatten(), &missing, |&(_, w)| {
+            let readings = lang.spread(w, k).0.into_iter().map(|(r, p)| {
+                let b = lang.bits(w, &r);
+                (r, p, b)
+            });
+            readings.collect::<Readings>()
+        });
+        // The pick is the reading ipa gives, so ipa finds these words in its own map too.
+        trim(&cache.words, CAP);
+        let mut words = cache.words.write().unwrap_or_else(PoisonError::into_inner);
+        for (&(_, w), e) in missing.iter().zip(&got) {
+            words.entry(w.into()).or_insert_with(|| Slot { reading: e[0].0.clone(), bits: e[0].2 });
+        }
+        drop(words);
+        let mut guard = cache.spreads.write().unwrap_or_else(PoisonError::into_inner);
+        for (&(id, w), e) in missing.iter().zip(got) {
+            guard.insert(w.into(), (k, Readings::clone(&e)));
+            have[id as usize] = Some(e);
+        }
+    }
+    let have: Vec<Readings> = have.into_iter().map(|e| e.unwrap()).collect();
+    let pick = |j: usize| &have[ids[j] as usize][0];
+    let span = |j: usize| (tokens[j].start, tokens[j].end);
+    let mut ctx: Vec<Option<Packed>> = vec![None; tokens.len()];
+    let mut others: Vec<Vec<(Packed, f64)>> = vec![vec![]; tokens.len()];
+    let mut walk = Walk::new(lang);
+    for j in 0..tokens.len() {
+        for (a, p, bits) in have[ids[j] as usize].iter().skip(1) {
+            let mut fork = walk.clone();
+            let (_, hold) = fork.push(s, j, span(j), &keys[j], a, *bits);
+            let r = match (hold, j + 1 < tokens.len()) {
+                (false, _) => None,
+                (true, true) => fork.push(s, j + 1, span(j + 1), &keys[j + 1], &pick(j + 1).0, pick(j + 1).2).0,
+                (true, false) => fork.finish(s),
+            };
+            others[j].push((r.and_then(|x| x.1).unwrap_or_else(|| a.clone()), *p));
+        }
+        if let (Some((h, Some(r))), _) = walk.push(s, j, span(j), &keys[j], &pick(j).0, pick(j).2) {
+            ctx[h.k] = Some(r);
+        }
+    }
+    if let Some((h, Some(r))) = walk.finish(s) {
+        ctx[h.k] = Some(r);
+    }
+    let mut out = vec![];
+    for (j, t) in tokens.iter().enumerate() {
+        let (own, p) = (&pick(j).0, pick(j).1);
+        if ctx[j].is_none() && own.is_empty() {
+            continue;
+        }
+        let r = ctx[j].take().unwrap_or_else(|| own.clone());
+        let mix = std::iter::once((r.clone(), p)).chain(std::mem::take(&mut others[j]));
+        // Dist::new puts the pick first.
+        let mut readings = Dist::new(r, p, mix, k).0.into_iter().map(|(packed, p)| Reading { packed, p });
+        let Some(reading) = readings.next() else { continue };
+        out.push(Word { start: t.start, end: t.end, reading, alternatives: readings.collect() });
+    }
+    out
 }
 
 /// Byte offsets that cut s into at most n pieces. Each cut is at a line break that ends a blank line, or that follows
@@ -967,14 +1081,27 @@ fn cuts(s: &str, n: usize) -> Vec<usize> {
     out
 }
 
-/// Replace the words of s by their cached readings in context, or return the words that are not cached yet.
-fn chunk<'a>(lang: &Language, c: &FxHashMap<Box<str>, Slot>, s: &'a str) -> Result<String, FxHashSet<Cow<'a, str>>> {
+/// The words of a text and their keys.
+type Scanned<'a> = (Vec<Token>, Vec<Cow<'a, str>>);
+
+fn scanned<'a>(s: &'a str, lang: &Language) -> Scanned<'a> {
+    let tokens = scan(s, lang);
+    let keys = tokens.iter().map(|t| t.key(s)).collect();
+    (tokens, keys)
+}
+
+/// Replace the words of s, scanned before, by their cached readings in context, or return the words that are not
+/// cached yet.
+fn chunk<'a>(
+    lang: &Language,
+    c: &FxHashMap<Box<str>, Slot>,
+    s: &'a str,
+    (tokens, keys): &Scanned<'a>,
+) -> Result<String, FxHashSet<Cow<'a, str>>> {
     let mut out = String::with_capacity(s.len() + s.len() / 2);
     let (mut at, mut missing) = (0, FxHashSet::default());
-    let tokens = scan(s, lang);
-    let keys: Vec<Cow<'a, str>> = tokens.iter().map(|t| t.key(s)).collect();
     let mut walk = Walk::new(lang);
-    for (t, w) in tokens.iter().zip(&keys) {
+    for (t, w) in tokens.iter().zip(keys) {
         match c.get(w.as_ref()) {
             Some(e) if missing.is_empty() => {
                 let (held, hold) = walk.push(s, 0, (t.start, t.end), w, &e.reading, e.bits);
@@ -1007,7 +1134,7 @@ fn chunk<'a>(lang: &Language, c: &FxHashMap<Box<str>, Slot>, s: &'a str) -> Resu
     Ok(out)
 }
 
-/// Core.ipa: replace each word of s that has a reading by its phone string.
+/// Reader::ipa: replace each word of s that has a reading by its phone string.
 ///
 /// Each round fills the pieces whose words are all cached, then reads the missing words and stores them. A second
 /// round then finishes all pieces, unless the cache was emptied meanwhile by another call.
@@ -1015,14 +1142,20 @@ pub fn ipa(cache: &Cache, lang: &Language, s: &str) -> Vec<String> {
     let pool = (s.len() >= BIG).then(pool).flatten();
     let cut = cuts(s, pool.as_ref().map_or(1, |p| (4 * p.current_num_threads()).max(s.len() / BIG)));
     let mut parts: Vec<Option<String>> = vec![None; cut.len() - 1];
-    cache.trim();
+    // A text in one piece is scanned once for both rounds. The pieces of a big text are scanned again in each
+    // round, so that the words of only the pieces at work are held.
+    let whole = (parts.len() == 1).then(|| scanned(s, lang));
+    trim(&cache.words, CAP);
     loop {
-        let guard = cache.0.read().unwrap_or_else(PoisonError::into_inner);
+        let guard = cache.words.read().unwrap_or_else(PoisonError::into_inner);
         let (c, todo) = (&*guard, (0..parts.len()).filter(|&k| parts[k].is_none()).collect::<Vec<_>>());
-        let got: Vec<Result<String, FxHashSet<Cow<str>>>> = match &pool {
-            Some(pool) => pool.install(|| todo.par_iter().map(|&k| chunk(lang, c, &s[cut[k]..cut[k + 1]])).collect()),
-            None => todo.iter().map(|&k| chunk(lang, c, &s[cut[k]..cut[k + 1]])).collect(),
-        };
+        let got: Vec<Result<String, FxHashSet<Cow<str>>>> = map(pool, &todo, |&k| {
+            let piece = &s[cut[k]..cut[k + 1]];
+            match &whole {
+                Some(x) => chunk(lang, c, piece, x),
+                None => chunk(lang, c, piece, &scanned(piece, lang)),
+            }
+        });
         drop(guard);
         let mut sets = vec![];
         for (&k, r) in todo.iter().zip(got) {
@@ -1035,8 +1168,13 @@ pub fn ipa(cache: &Cache, lang: &Language, s: &str) -> Vec<String> {
         if missing.is_empty() {
             break;
         }
-        let read = read(lang, missing.iter().map(|w| w.as_ref()).collect());
-        let mut guard = cache.0.write().unwrap_or_else(PoisonError::into_inner);
+        // The missing words with their set bits, on the pool if there are at least PAR of them.
+        let read = map((missing.len() >= PAR).then(self::pool).flatten(), &missing, |w| {
+            let r = lang.word(w);
+            let b = lang.bits(w, &r);
+            (r, b)
+        });
+        let mut guard = cache.words.write().unwrap_or_else(PoisonError::into_inner);
         guard.reserve(missing.len());
         for (w, (e, bits)) in missing.iter().zip(read) {
             guard.insert(w.as_ref().into(), Slot { reading: e, bits });

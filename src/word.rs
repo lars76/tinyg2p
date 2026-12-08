@@ -1,10 +1,11 @@
-//! The reading of one word, from the raw string to its phones. Language::word lists the steps. The reading is the
+//! The reading of one word, from the raw string to its phones. Language::reading lists the steps. The reading is the
 //! labels in order, with ˈ before the onset of the stressed syllable if the language has lexical stress (features.rs
 //! Stress).
 
 use crate::compounds::Compounds;
 use crate::context::{Action, Context, Gap, Prev};
-use crate::crf::Crf;
+use crate::crf::{Crf, Reading};
+use crate::dist::{Dist, Fast, Mode, Spread};
 use crate::features::Stress;
 use crate::text::{CAPS, Packed, is_edge_apostrophe, is_hyphen, is_letter, joiner};
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -66,7 +67,6 @@ pub struct Language {
     /// An exception key of letters in mixed case with a capital after its first letter, in capitals, to that key (AFD
     /// to AfD), for a line in capitals.
     pub mixed: FxHashMap<String, String>,
-    /// The context rules (context.rs).
     pub context: Context,
     pub crf: Crf,
     pub compounds: Option<Compounds>,
@@ -180,14 +180,23 @@ impl Language {
             })
     }
 
-    /// Read one word. raw is a cache key (text.rs Token::key), so it may carry dots and marks. The steps run in code
-    /// order, and the first that applies returns.
+    /// Read one word. raw is a cache key (text.rs Token::key), so it may carry dots and marks.
     pub fn word(&self, raw: &str) -> Packed {
+        self.reading(&Fast, raw)
+    }
+
+    /// The n most probable readings of a word as word reads it, with their probabilities (dist.rs).
+    pub fn spread(&self, raw: &str, n: usize) -> Dist {
+        self.reading(&Spread(n), raw)
+    }
+
+    /// Read one word in mode m (dist.rs). The steps run in code order, and the first that applies returns.
+    fn reading<M: Mode>(&self, m: &M, raw: &str) -> M::R {
         // Drop joiners and the mark of a joined ending (joined). Another mark stays, so the exception list does not
         // match through it, and the CRF skips it (Haus:tür).
         let drop = |&(j, c): &(usize, char)| joiner(c) || self.joined(raw, j);
         if raw.char_indices().any(|x| drop(&x)) {
-            return self.word(&raw.char_indices().filter(|x| !drop(x)).map(|x| x.1).collect::<String>());
+            return self.reading(m, &raw.char_indices().filter(|x| !drop(x)).map(|x| x.1).collect::<String>());
         }
         // A chain by its entry (z.B., e.g., E.g., on a line in capitals in any case, text.rs chains).
         let chain: String = raw.strip_prefix(CAPS).unwrap_or(raw).chars().filter(|c| !c.is_whitespace()).collect();
@@ -198,10 +207,10 @@ impl Language {
             .or_else(|| lower_first(&chain).and_then(|c| self.chain_keys.get(&c)))
             .or_else(|| line.and_then(|c| self.chain_caps.get(&c)))
         {
-            return self.exceptions[x].clone();
+            return m.sure(self.exceptions[x].clone());
         }
         if let Some(w) = raw.strip_prefix(CAPS) {
-            return self.caps_line(w);
+            return self.caps_line(m, w);
         }
         let edge = |c: &char| is_edge_apostrophe(*c) || is_hyphen(*c);
         // A unit symbol, its key after whitespace, /, · or °.
@@ -221,21 +230,23 @@ impl Language {
                         .to_lowercase()
                         .chars()
                         .any(|c| self.crf.spelling.vowel_letters.contains(&c));
-                return if symbol { Packed::new(&[]) } else { self.word(w) };
+                return if symbol { m.sure(Packed::new(&[])) } else { self.reading(m, w) };
             }
             // One letter reads its entry, after whitespace first with its dot (1990 p. 45), else empty.
             let dotted = c.is_whitespace().then(|| self.straight(w));
             let keys = [written.clone(), written.to_lowercase()];
-            return dotted
-                .iter()
-                .chain(&keys)
-                .find_map(|k| self.exceptions.get(k))
-                .cloned()
-                .unwrap_or_else(|| Packed::new(&[]));
+            return m.sure(
+                dotted
+                    .iter()
+                    .chain(&keys)
+                    .find_map(|k| self.exceptions.get(k))
+                    .cloned()
+                    .unwrap_or_else(|| Packed::new(&[])),
+            );
         }
         let (lead, trail) = (raw.chars().next().filter(edge), raw.chars().next_back().filter(edge));
         if lead.is_some() || trail.is_some() {
-            return self.edged(raw, lead, trail);
+            return self.edged(m, raw, lead, trail);
         }
         let core = raw.strip_prefix('.').unwrap_or(raw);
         let (word, after) = core.split_once('.').unwrap_or((core, ""));
@@ -244,14 +255,14 @@ impl Language {
         let (chained, dotted) = ((raw.starts_with('.') || !after.is_empty()) && n <= 2, core.len() > word.len());
         // In a dotted chain (z.B., U.S.) one letter reads empty, two letters only by the exception list.
         if chained && n < 2 {
-            return Packed::new(&[]);
+            return m.sure(Packed::new(&[]));
         }
         // The exception list with a trailing dot (usw., M.).
         if dotted && after.is_empty() {
             let key = format!("{written}.");
             let lower = lower_first(&key).filter(|_| n > 1);
             if let Some(x) = self.exceptions.get(&key).or_else(|| lower.and_then(|k| self.exceptions.get(&k))) {
-                return x.clone();
+                return m.sure(x.clone());
             }
         }
         // A single capital before a dot by its letter name (Robert A. Heinlein, José Y. Pérez), not by the entry of its
@@ -261,27 +272,27 @@ impl Language {
             && written.chars().all(char::is_uppercase)
             && let Some(x) = self.spell(&written, 1)
         {
-            return x;
+            return m.sure(x);
         }
         let normal = self.transliterate(&written);
         let lower = normal.to_lowercase();
         // The exception list as written, lower-cased and transliterated.
         for key in [&written, &written.to_lowercase(), &normal, &lower] {
             if let Some(x) = self.exceptions.get(key) {
-                return x.clone();
+                return m.sure(x.clone());
             }
         }
         // The dotted entry of a word written without its dots (zB, bzw).
         if !dotted && let Some(k) = self.dotless.get(&written) {
-            return self.exceptions[k].clone();
+            return m.sure(self.exceptions[k].clone());
         }
         if self.numeral(&written) {
-            return Packed::new(&[]);
+            return m.sure(Packed::new(&[]));
         }
         if let Some(w) = self.collapse(&written) {
-            return self.word(&w);
+            return self.reading(m, &w);
         }
-        if !chained && let Some(x) = self.ending(&written) {
+        if !chained && let Some(x) = self.ending(m, &written) {
             return x;
         }
         let vowel = lower.chars().any(|c| self.crf.spelling.vowel_letters.contains(&c));
@@ -294,23 +305,23 @@ impl Language {
             && capital(written.chars().next_back())
             && let Some(x) = self.spell(&written.to_uppercase(), 2)
         {
-            return x;
+            return m.sure(x);
         }
         // A chain piece not held, or a dotted word without a vowel letter that is not all capitals (bzw., Dr.).
         if chained || dotted && !vowel && !capitals {
-            return Packed::new(&[]);
+            return m.sure(Packed::new(&[]));
         }
         // One letter by its name, an abbreviation by the names of its letters, then a clitic split.
         if n == 1 {
             let upper = written.to_uppercase();
             if let Some(x) = self.spell(&upper, 1).filter(|_| upper.chars().count() == 1) {
-                return x;
+                return m.sure(x);
             }
         }
         if let Some(x) = self.spell(&written, 2) {
-            return x;
+            return m.sure(x);
         }
-        if let Some(x) = self.clitic(&normal) {
+        if let Some(x) = self.clitic(m, &normal) {
             return x;
         }
         // A run of capitals after a lower-case letter is split off as a hyphen part, written U+2011 (BundID-Konto,
@@ -333,11 +344,14 @@ impl Language {
                         || self.endings.iter().any(|e| e.0 == self.straight(&rest))
                 }
         }) {
-            return self.word(&format!(
-                "{}\u{2011}{}",
-                letters[..i].iter().collect::<String>(),
-                letters[i..].iter().collect::<String>()
-            ));
+            return self.reading(
+                m,
+                &format!(
+                    "{}\u{2011}{}",
+                    letters[..i].iter().collect::<String>(),
+                    letters[i..].iter().collect::<String>()
+                ),
+            );
         }
         // A hyphen word is read part by part if a part is an abbreviation (SPD-Politiker, X-Men, AfD-Chef, USB-C), a
         // single capital the exception list does not hold (Vitamin-D-Mangel, but Dial-A-Song), with
@@ -373,30 +387,42 @@ impl Language {
             listed_caps(p)
                 || held(p)
                 || named(i, p).is_some()
-                || i == parts.len() - 1 && p.chars().take(2).all(char::is_uppercase) && self.ending(p).is_some()
+                || i == parts.len() - 1 && p.chars().take(2).all(char::is_uppercase) && self.ending(&Fast, p).is_some()
         };
         if parts.len() > 1 && parts.iter().enumerate().any(|(i, p)| edge_part(i, p)) {
             // The longest run of leading parts held as one word reads by that entry (E-Mail of E-Mail-Adresse).
             let (k, mut read) = (2..parts.len())
                 .rev()
-                .find_map(|k| self.entry(&parts[..k].join("-")).map(|x| (k, vec![x.clone()])))
+                .find_map(|k| self.entry(&parts[..k].join("-")).map(|x| (k, vec![m.sure(x.clone())])))
                 .unwrap_or((0, vec![]));
             read.extend(parts[k..].iter().enumerate().map(|(j, p)| {
                 named(k + j, p)
                     .filter(|_| p.chars().count() == 1)
                     .or_else(|| self.exceptions.get(*p).cloned())
                     .or_else(|| self.spell(p, 1))
-                    .unwrap_or_else(|| self.word(p))
+                    .map_or_else(|| self.reading(m, p), |x| m.sure(x))
             }));
-            if read.iter().all(|r| !r.is_empty()) {
+            if read.iter().all(|r| !m.pick(r).is_empty()) {
                 let letter =
                     self.stress_letter && k == 0 && parts[0].chars().count() == 1 && named(0, parts[0]).is_some();
-                return self.join_with(&read, letter || self.compounds.as_ref().is_some_and(|c| c.stress_first));
+                let first = letter || self.compounds.as_ref().is_some_and(|c| c.stress_first);
+                if let Some(x) = m.push(&read, |x| Some(self.join_with(x, first))) {
+                    return x;
+                }
             }
         }
         // Else the CRF and the segmenter read the lower-cased word, respelled first (^ marks the start of a word or
         // hyphen part, $ its end).
         let single = self.respell.iter().fold(written.to_lowercase(), |w, (a, b)| {
+            // A rule that matches nowhere leaves w as it is, without a copy.
+            let hit = match (a.strip_prefix('^'), a.strip_suffix('$')) {
+                (Some(start), _) => w.split('-').any(|p| p.starts_with(start)),
+                (_, Some(end)) => w.split('-').any(|p| p.ends_with(end)),
+                _ => w.contains(a.as_str()),
+            };
+            if !hit {
+                return w;
+            }
             match (a.strip_prefix('^'), a.strip_suffix('$')) {
                 (Some(start), _) => w
                     .split('-')
@@ -412,16 +438,21 @@ impl Language {
             }
         });
         let chars: Vec<char> = self.transliterate(&single).chars().collect();
-        let reading = self.crf_read(&chars);
+        let reading = m.crf(self, &chars);
         let voiced = || {
             !chars.is_empty()
                 && chars.iter().all(|c| self.crf.index.contains_key(c))
-                && self.crf.best(&chars).labels.iter().any(|l| l.first().is_some_and(|p| self.crf.spelling.vowel(p)))
+                && self
+                    .crf
+                    .best_labels(&chars)
+                    .labels
+                    .iter()
+                    .any(|l| l.first().is_some_and(|p| self.crf.spelling.vowel(p)))
         };
         // A symbol reads empty: two or more letters, no vowel letter, not all capitals, no letter read as a vowel (mm,
         // pH, pt-BR pdf with an inserted i).
         if n > 1 && !vowel && !capitals && !voiced() {
-            return Packed::new(&[]);
+            return m.sure(Packed::new(&[]));
         }
         // With read_apart a hyphen word whose parts have two or more letters takes the phones of its parts, each read
         // alone, and the ˈ of the part the whole reading stresses, else that of join (app-store æpˈstɔɹ). A word split
@@ -431,43 +462,44 @@ impl Language {
             && parts.len() > 1
             && parts.iter().all(|p| p.chars().count() > 1)
         {
-            let read: Vec<Packed> = single
-                .split('-')
-                .map(|p| Packed::new(&self.crf_read(&self.transliterate(p).chars().collect::<Vec<_>>())))
-                .collect();
-            let vowels = |r: &[&str]| r.iter().filter(|p| self.crf.spelling.vowel(p)).count();
-            let whole: Vec<&str> = reading.iter().map(String::as_str).collect();
-            let sizes: Vec<usize> = read.iter().map(|r| vowels(&r.phones())).collect();
-            let at = whole
-                .iter()
-                .position(|p| *p == STRESS)
-                .map(|i| vowels(&whole[..i]))
-                .filter(|_| sizes.iter().sum::<usize>() == vowels(&whole));
-            let keep = at
-                .and_then(|v| {
-                    sizes
-                        .iter()
-                        .scan(0, |s, n| {
-                            *s += n;
-                            Some(*s)
-                        })
-                        .position(|s| v < s)
+            let mut all = vec![reading];
+            all.extend(single.split('-').map(|p| m.crf(self, &self.transliterate(p).chars().collect::<Vec<_>>())));
+            let joined = m.push(&all, |x| {
+                let (whole, read) = (x[0].phones(), &x[1..]);
+                let vowels = |r: &[&str]| r.iter().filter(|p| self.crf.spelling.vowel(p)).count();
+                let sizes: Vec<usize> = read.iter().map(|r| vowels(&r.phones())).collect();
+                let at = whole
+                    .iter()
+                    .position(|p| *p == STRESS)
+                    .map(|i| vowels(&whole[..i]))
+                    .filter(|_| sizes.iter().sum::<usize>() == vowels(&whole));
+                let keep = at
+                    .and_then(|v| {
+                        sizes
+                            .iter()
+                            .scan(0, |s, n| {
+                                *s += n;
+                                Some(*s)
+                            })
+                            .position(|s| v < s)
+                    })
+                    .filter(|&k| read[k].phones().contains(&STRESS));
+                Some(match keep {
+                    Some(k) => self.join_at(read, Some(k)),
+                    None => self.join(read),
                 })
-                .filter(|&k| read[k].phones().contains(&STRESS));
-            return match keep {
-                Some(k) => self.join_at(&read, Some(k)),
-                None => self.join(&read),
-            };
+            });
+            return joined.unwrap_or_else(|| m.sure(Packed::new(&[])));
         }
-        Packed::new(&reading)
+        reading
     }
 
     /// Read a raw word whose first or last character, lead or trail, is an apostrophe or a hyphen (text.rs Token::key).
     /// A raw word of nothing but such characters reads empty.
-    fn edged(&self, raw: &str, lead: Option<char>, trail: Option<char>) -> Packed {
+    fn edged<M: Mode>(&self, m: &M, raw: &str, lead: Option<char>, trail: Option<char>) -> M::R {
         let (a, b) = (lead.map_or(0, char::len_utf8), raw.len() - trail.map_or(0, char::len_utf8));
         if a >= b {
-            return Packed::new(&[]);
+            return m.sure(Packed::new(&[]));
         }
         // The exception list with the word up to its first dot, without a leading dot, as written and lower-cased
         // ('em, 'n').
@@ -475,7 +507,7 @@ impl Language {
         let written = self.straight(core.split_once('.').map_or(core, |x| x.0));
         let lower = written.to_lowercase();
         if let Some(x) = self.entry(&written) {
-            return x.clone();
+            return m.sure(x.clone());
         }
         let hyphen = |c: Option<char>| c.is_some_and(is_hyphen);
         // A word that ends in an apostrophe and is a clitic reads as that clitic (qu' before a quote mark).
@@ -483,7 +515,7 @@ impl Language {
             && !hyphen(trail)
             && let Some(c) = self.clitics.get(&lower)
         {
-            return c.clone();
+            return m.sure(c.clone());
         }
         // A single letter beside an apostrophe, or two lower-case letters without a vowel letter after one, is a
         // clitic piece or a word in quotes. It reads by its entry (‘A), else by its name if it is a single capital
@@ -501,28 +533,28 @@ impl Language {
         let piece = (core.len() == 1 || clitic_piece) && !chain;
         if !hyphen(lead) && !hyphen(trail) && piece {
             if let Some(x) = self.entry(&key) {
-                return x.clone();
+                return m.sure(x.clone());
             }
             if let Some(x) = self
                 .spell(&if trail.is_some() { key.to_uppercase() } else { key.clone() }, 1)
                 .filter(|_| lead.is_some() && core.len() == 1)
             {
-                return x;
+                return m.sure(x);
             }
-            return Packed::new(&self.crf_read(&core));
+            return m.crf(self, &core);
         }
         // A hyphen part that spell accepts reads by its letter names, even a single capital (F of F-16).
         if (hyphen(lead) || hyphen(trail))
             && let Some(x) = self.spell(inner.split('.').next().unwrap_or(inner), 1)
         {
-            return x;
+            return m.sure(x);
         }
-        self.word(inner)
+        self.reading(m, inner)
     }
 
     /// Read a word in capitals on a line in capitals (text.rs mark_capitals) as an ordinary word: put it in the case
     /// the exception list holds and read that with word.
-    fn caps_line(&self, w: &str) -> Packed {
+    fn caps_line<M: Mode>(&self, m: &M, w: &str) -> M::R {
         let bare = self.straight(w.trim_matches(|c: char| !c.is_alphanumeric()));
         let lower = bare.to_lowercase();
         let word = self.exceptions.contains_key(&lower) || self.short_words.contains(&lower);
@@ -534,7 +566,7 @@ impl Language {
                 .iter()
                 .any(|e| bare.strip_suffix(&e.to_uppercase()).is_some_and(|b| self.roman(&format!("{b}{e}"))));
         if self.numeral(&bare) || ordinal {
-            return Packed::new(&[]);
+            return m.sure(Packed::new(&[]));
         }
         let held = |k: &str| self.exceptions.contains_key(k);
         let title =
@@ -544,10 +576,10 @@ impl Language {
         // frequent (NO.).
         if w.ends_with('.') && !word {
             if let Some(k) = self.dotted_caps.get(&w.to_uppercase()) {
-                return self.exceptions[k].clone();
+                return m.sure(self.exceptions[k].clone());
             }
             if !bare.contains(is_hyphen) && held(&title(&lower)) {
-                return self.word(&format!("{}.", title(&lower)));
+                return self.reading(m, &format!("{}.", title(&lower)));
             }
         }
         // A hyphen word whose leading parts (two or more, up to the first dot) the exception list holds as written,
@@ -564,7 +596,7 @@ impl Language {
                 .rev()
                 .find_map(|k| forms.iter().find(|f| held(&lead(f, k))).filter(|f| *f != key || !held(&lead(&lower, k))))
             {
-                return self.word(&format!("{f}{dot}"));
+                return self.reading(m, &format!("{f}{dot}"));
             }
         }
         // form writes the first run of letters of a piece in the case the exception list holds: as written if only that
@@ -604,7 +636,7 @@ impl Language {
             }
             form(&mut out, &part[at..]);
         }
-        self.word(&out)
+        self.reading(m, &out)
     }
 
     /// w with each run of four or more equal letters, and a run of three equal lower-case letters at its end,
@@ -652,7 +684,7 @@ impl Language {
     /// The reading of a word of capitals with an ending of the endings table (UK's juːˈkeɪz, LLMs ɛlɛlˈɛmz), or of a
     /// word with an ending with an apostrophe (Israel's ˈɪzɹiəlz, Putin's ˈpuːtənz), or None. The ending takes the
     /// form listed for the last phone of the host, else its default.
-    fn ending(&self, written: &str) -> Option<Packed> {
+    fn ending<M: Mode>(&self, m: &M, written: &str) -> Option<M::R> {
         let (cut, letters, forms) = self.endings.iter().find_map(|(e, forms)| {
             let cut = written.len().checked_sub(e.len())?;
             if cut == 0 || !written.is_char_boundary(cut) {
@@ -674,43 +706,48 @@ impl Language {
         // Another host, only before an ending with an apostrophe, reads by its entry as written, else lower-cased,
         // else as a word, and only when that reading is stressed (not a weak form: a's, can's, it's).
         let h = if host.chars().all(char::is_uppercase) {
-            self.exceptions.get(host).cloned().or_else(|| self.spell(host, 1))?
+            m.sure(self.exceptions.get(host).cloned().or_else(|| self.spell(host, 1))?)
         } else if !letters {
-            Some(self.entry(host).cloned().unwrap_or_else(|| self.word(host)))
-                .filter(|h| h.phones().contains(&STRESS))?
+            Some(self.entry(host).cloned().map_or_else(|| self.reading(m, host), |x| m.sure(x)))
+                .filter(|h| m.pick(h).phones().contains(&STRESS))?
         } else {
             return None;
         };
-        let last = h.phones().into_iter().rev().find(|p| *p != STRESS)?.to_string();
-        let form = forms
-            .iter()
-            .find(|(_, after)| after.contains(&last))
-            .or_else(|| forms.iter().find(|(_, after)| after.is_empty()))?;
-        Some(self.join(&[h, form.0.clone()]))
+        m.push(&[h], |x| {
+            let last = x[0].phones().into_iter().rev().find(|p| *p != STRESS)?.to_string();
+            let form = forms
+                .iter()
+                .find(|(_, after)| after.contains(&last))
+                .or_else(|| forms.iter().find(|(_, after)| after.is_empty()))?;
+            Some(self.join(&[x[0].clone(), form.0.clone()]))
+        })
     }
 
     /// The reading of a word with a clitic, or None. normal is the transliterated word, the clitic is matched in
     /// lower case. Host and rest are read with word, so they keep their exception entries and letter names.
-    fn clitic(&self, normal: &str) -> Option<Packed> {
+    fn clitic<M: Mode>(&self, m: &M, normal: &str) -> Option<M::R> {
         // A proclitic up to the first apostrophe, then the reading of the rest (qu'un k ɛ̃).
         if let Some(i) = normal.find('\'').filter(|&i| i + 1 < normal.len())
             && let Some(c) = self.clitics.get(&normal[..=i].to_lowercase())
         {
-            let rest = self.word(&normal[i + 1..]);
-            if rest.phones().first() != Some(&STRESS) {
-                return (!rest.is_empty()).then(|| self.join(&[c.clone(), rest]));
-            }
-            let mut flat: Vec<String> =
-                c.phones().into_iter().chain(rest.phones()[1..].iter().copied()).map(String::from).collect();
-            let at = (c.phones().len()..flat.len()).find(|&q| self.crf.spelling.vowel(&flat[q]))?;
-            flat.insert(onset(&flat, at, 0, &self.stress_onsets, &self.crf.spelling.vowel_phones), STRESS.to_string());
-            return Some(Packed::new(&flat));
+            return m.push(&[self.reading(m, &normal[i + 1..])], |x| {
+                let rest = &x[0];
+                if rest.phones().first() != Some(&STRESS) {
+                    return (!rest.is_empty()).then(|| self.join(&[c.clone(), rest.clone()]));
+                }
+                let mut flat: Vec<String> =
+                    c.phones().into_iter().chain(rest.phones()[1..].iter().copied()).map(String::from).collect();
+                let at = (c.phones().len()..flat.len()).find(|&q| self.crf.spelling.vowel(&flat[q]))?;
+                let vowels = &self.crf.spelling.vowel_phones;
+                flat.insert(onset(&flat, at, 0, &self.stress_onsets, vowels), STRESS.to_string());
+                Some(Packed::new(&flat))
+            });
         }
         // A hyphen word that is an enclitic without its hyphen (va t-il t i l).
         if normal.contains('-')
             && let Some(c) = self.clitics.get(&format!("-{}", normal.to_lowercase()))
         {
-            return Some(c.clone());
+            return Some(m.sure(c.clone()));
         }
         // Else the host before the longest suffix from a hyphen that is an enclitic, then the clitic. None if the host
         // reads empty.
@@ -718,22 +755,25 @@ impl Language {
             .match_indices('-')
             .filter(|&(i, _)| i > 0)
             .find_map(|(i, _)| self.clitics.get(&normal[i..].to_lowercase()).map(|c| (i, c)))?;
-        let (key, host) = (&normal[..i], self.word(&normal[..i]));
-        if host.is_empty() {
+        let (key, host) = (&normal[..i], self.reading(m, &normal[..i]));
+        if m.pick(&host).is_empty() {
             return None;
         }
         // The host takes its form when a context rule of the hyphen gap fires (est-il ɛ t i l).
-        let host = match self.context.decide(
-            Prev::Other,
-            self.bits(key, &host).0,
-            Some(self.bits(&normal[i + 1..], c).1),
-            false,
-            Gap::Hyphen,
-        ) {
-            Some(Action::Form(k)) => self.take(key, &host, k).apply(&host),
-            _ => host,
-        };
-        Some(self.join(&[host, c.clone()]))
+        m.push(&[host], |x| {
+            let host = &x[0];
+            let host = match self.context.decide(
+                Prev::Other,
+                self.bits(key, host).0,
+                Some(self.bits(&normal[i + 1..], c).1),
+                false,
+                Gap::Hyphen,
+            ) {
+                Some(Action::Form(k)) => self.take(key, host, k).apply(host),
+                _ => host.clone(),
+            };
+            Some(self.join(&[host, c.clone()]))
+        })
     }
 
     /// Join the readings of the parts of one word. One ˈ is kept: that of the first stressed part where the compound
@@ -834,11 +874,20 @@ impl Language {
 
     /// Read a lower-cased word with the CRF, and with the segmenter if its log probability is below ln gate. A word
     /// with a letter outside the alphabet reads empty.
-    fn crf_read(&self, w: &[char]) -> Vec<String> {
+    pub fn crf_read(&self, w: &[char]) -> Vec<String> {
         if w.is_empty() || !w.iter().all(|c| self.crf.index.contains_key(c)) {
             return vec![];
         }
-        let r = self.crf.best(w);
+        // Only the segmenter gate reads the log probability, so without a segmenter the forward pass is left out.
+        if self.compounds.is_none() {
+            return self.crf_pick(w, &self.crf.best_labels(w), |piece| self.crf.best_labels(piece));
+        }
+        self.crf_pick(w, &self.crf.best(w), |piece| self.crf.best(piece))
+    }
+
+    /// The reading of crf_read for w, a word of the alphabet, given r, the best reading of w, and best, which gives the
+    /// best reading of a piece (dist.rs gives them from its own CRF results).
+    pub fn crf_pick<'a>(&'a self, w: &[char], r: &Reading<'a>, best: impl Fn(&[char]) -> Reading<'a>) -> Vec<String> {
         let spelling = &self.crf.spelling;
         let mark = spelling.stress == Stress::Lexical;
         if let Some(c) = self.compounds.as_ref().filter(|c| r.log_prob < c.log_gate)
@@ -852,7 +901,7 @@ impl Language {
                     labels.push(&[][..]);
                 }
                 for piece in part {
-                    let p = self.crf.best(piece);
+                    let p = best(piece);
                     log_prob += p.log_prob;
                     stressed.extend(p.stress.map(|q| labels.len() + q));
                     labels.extend(p.labels);

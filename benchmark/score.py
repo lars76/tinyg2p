@@ -4,7 +4,7 @@ An output holds one reading per bench word, or one line per bench sentence that 
 phones. A word without a reading of its own, or joined to a number, takes its reading from iso, the words read alone.
 Reading and gold are both mapped into the bench notation where they differ only by convention. score returns the
 number of words and the words read wrong per 100, on phones plus stress and on phones only. strict is the stricter
-score of tinyg2p itself, without the mapping, used by build.py bench and the tests.
+score of tinyg2p itself, without the mapping, used by build.py bench and its tests.
 """
 
 import re, unicodedata
@@ -66,7 +66,7 @@ def stressed(x):
 
 
 def strict(tag, read):
-    """The strict score of the bench of tag, which build.py bench prints and README.md states: a reading is right only
+    """The strict score of the bench of tag, which build.py bench prints: a reading is right only
     when it equals the gold reading with ˈ on the same vowel.
 
     read(s) gives the words of sentence s in order as (text, ipa). A bench word takes the first word at or after the

@@ -1,13 +1,13 @@
-//! Model file loader: parses `<L>.model.json.gz` text (after gunzip) into a Language, once per Core. Unknown fields
+//! Model file loader: parses `<L>.model.json.gz` text (after gunzip) into a Language, once per Reader. Unknown fields
 //! are refused, and so is a file that fails a check in language or context. Not checked: duplicate labels of a
 //! letter. A transition with an unknown label or letter is ignored.
 
 use crate::compounds::Compounds;
 use crate::context::{Action, Context, Gap, Rule, VOWEL};
-use crate::crf::{Crf, Letter, Transition};
+use crate::crf::{Crf, KeyMap, Letter, Transition};
 use crate::features::{Form, Spelling, Stress, Symbols, name_code};
 use crate::text::Packed;
-use crate::word::{Ending, Language};
+use crate::word::{Ending, Language, STRESS};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 use unicode_script::{Script, UnicodeScript};
@@ -69,7 +69,6 @@ struct File {
     joined_middles: Vec<String>,
     #[serde(default)]
     short_words: FxHashSet<String>,
-    /// The context rules (context.rs).
     context: Option<ContextFile>,
     #[serde(default)]
     transliteration: FxHashMap<char, String>,
@@ -171,8 +170,8 @@ fn packed(s: &str) -> Packed {
 
 /// Turn the compound section into the log scores of Compounds.
 pub(crate) fn compounds(c: CompoundFile) -> Result<Compounds, String> {
-    let a = (1.0 - c.p_whole).ln();
-    let b = (1.0 - c.p_new).ln();
+    let a = libm::log(1.0 - c.p_whole);
+    let b = libm::log(1.0 - c.p_new);
     let score = c.parts.into_iter().map(|(u, v)| (u.chars().collect(), v + a + b)).collect();
     let totals = c.bigram.iter().map(|(&h, v)| (h, (v.values().sum(), v.len() as i64))).collect();
     let symbols = c.bigram.get(&'*').map(|x| x.len()).ok_or("compound bigram")? as f64 + 1.0;
@@ -183,9 +182,9 @@ pub(crate) fn compounds(c: CompoundFile) -> Result<Compounds, String> {
         stress_first: c.stress_first,
         min_hyphen_part: c.min_hyphen_part,
         min_new: c.min_new,
-        log_whole: c.p_whole.ln(),
-        log_new: c.p_new.ln() + a,
-        log_gate: c.gate.ln(),
+        log_whole: libm::log(c.p_whole),
+        log_new: libm::log(c.p_new) + a,
+        log_gate: libm::log(c.gate),
         suffixes: c.suffixes.iter().map(|x| x.chars().collect()).collect(),
         counts: c.bigram,
         totals,
@@ -375,7 +374,7 @@ pub fn language(text: &str) -> Result<Language, String> {
     files.iter().flat_map(|l| l.rows.keys()).chain(f.stress_weights.iter().map(|x| &x.0)).for_each(|k| symbols.add(k));
     let (mut letters, mut raw) = (vec![], vec![]);
     for l in files {
-        let (mut rows, mut w) = (FxHashMap::default(), vec![]);
+        let (mut rows, mut w) = (KeyMap::default(), vec![]);
         for (k, r) in &l.rows {
             let from = w.len();
             for (a, &v) in r {
@@ -415,7 +414,7 @@ pub fn language(text: &str) -> Result<Language, String> {
                 }
             }
             let max = score.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-            let exp_score = score.iter().map(|v| (v - max).exp()).collect();
+            let exp_score = score.iter().map(|v| libm::exp(v - max)).collect();
             transitions.push(Transition { score, exp_score, max });
         }
     }
@@ -482,7 +481,7 @@ pub fn language(text: &str) -> Result<Language, String> {
             .exceptions
             .into_iter()
             .map(|(k, v)| {
-                (k, packed(&v.split_whitespace().filter(|p| mark || *p != "ˈ").collect::<Vec<_>>().join(" ")))
+                (k, packed(&v.split_whitespace().filter(|p| mark || *p != STRESS).collect::<Vec<_>>().join(" ")))
             })
             .collect(),
         letter_names: f

@@ -1,9 +1,10 @@
-import functools, gzip, json, os, pickle, random, sys, unicodedata
+import functools, gzip, json, os, pickle, random, sys, time, unicodedata
 import pytest
 from tinyg2p import G2P, Word
-from tinyg2p._core import Core
+from tinyg2p._core import MAX_K, Core
 
-LANGS = ["de-DE", "en-US", "es-ES", "fr-FR", "it-IT", "ko-KR", "pt-BR"]
+MODELS = os.path.join(os.path.dirname(__file__), "..", "tinyg2p", "models")
+LANGS = sorted(f.removesuffix(".model.json.gz") for f in os.listdir(MODELS))
 reader = functools.cache(G2P)
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "benchmark"))
 import run, score
@@ -26,7 +27,7 @@ def rebuild(s, words):
     return "".join(out) + s[at:]
 
 
-@pytest.mark.parametrize("lang, text, want", [pytest.param(*r.replace("\\r", "\r").replace("\\n", "\n").split("\t"), id=f"line {i}") for i, r in enumerate(lines("cases.tsv"), 1) if r and not r.startswith("#")])
+@pytest.mark.parametrize("lang, text, want", [pytest.param(*r.replace("\\r", "\r").replace("\\n", "\n").split("\t"), id=f"{f} line {i}") for f in ("cases.tsv", "context_cases.tsv") for i, r in enumerate(lines(f), 1) if r and not r.startswith("#")])
 def test_case(lang, text, want):
     assert reader(lang).ipa(text) == want
 
@@ -48,6 +49,75 @@ def test_bench(lang):
     assert pickle.loads(pickle.dumps(g)).ipa(sents[0]) == got[0]
 
 
+@pytest.mark.parametrize("lang", LANGS)
+def test_read_k(lang):
+    g, sents = reader(lang), [s for s, _ in score.bench(lang)][:100]
+    for s in sents:
+        one = {k: g.read(s, k) for k in (1, 3, 5)}
+        for k, words in one.items():
+            assert [w[:4] for w in words] == [w[:4] for w in one[1]]
+            for w, w1 in zip(words, one[1]):
+                assert 0 < w.p <= 1 and w.p >= w1.p - 1e-12
+                assert w.p + sum(a.p for a in w.alternatives) <= 1 + 1e-9
+                assert len(w.alternatives) <= k - 1
+                assert len({w.ipa, *(a.ipa for a in w.alternatives)}) == len(w.alternatives) + 1
+                for a in w.alternatives:
+                    assert (a.start, a.end, a.alternatives) == (w.start, w.end, ()) and "".join(a.phones) == a.ipa
+                    assert 0 < a.p <= 1
+
+
+@pytest.mark.parametrize("lang, text, k, want", [r.split("\t") for r in lines("read_cases.tsv") if r and not r.startswith("#")])
+def test_read_case(lang, text, k, want):
+    w = reader(lang).read(text, int(k))[0]
+    assert " ".join([w.ipa] + [a.ipa for a in w.alternatives]) == want
+    assert (w.p == 1.0) == (w.alternatives == ())
+
+
+@pytest.mark.parametrize("lang, word", [("fr-FR", "amis"), ("it-IT", "pizza"), ("es-ES", "chico")])
+def test_read_all(lang, word):
+    # With k = MAX_K the readings of a short word the model reads hold all of its probability but a tail below 1e-6.
+    w = G2P(lang).read(word, MAX_K)[0]
+    assert w.p + sum(a.p for a in w.alternatives) == pytest.approx(1.0, abs=1e-6)
+
+
+def test_read_p_at_most_1():
+    # Adding up the paths to one reading rounds past 1 here (1.000000000000003) without the clamp in Dist::new.
+    assert G2P("fr-FR").read("bon ami", MAX_K)[0].p <= 1
+
+
+def test_read_k_out_of_range():
+    # A k beyond MAX_K raises, also one beyond 64 bits, instead of allocating its tables.
+    for k in 0, -1, 1.5, MAX_K + 1, 10**9, 2**70:
+        with pytest.raises(ValueError, match=f"^k must be an integer from 1 to {MAX_K}$"):
+            reader("de-DE").read("Haus", k)
+    assert reader("de-DE").read("Haus", MAX_K)
+    assert Word(0, 1, "a", ("a",)) == (0, 1, "a", ("a",), 1.0, ())
+
+
+def test_long_tag_name():
+    # A name after < longer than the 512 characters the tag check looks at, which used to panic.
+    for lang in LANGS:
+        assert reader(lang).ipa("<" + "a" * 600).startswith("<")
+
+
+def test_ipa_after_read_is_cached():
+    # read stores each word's pick where ipa looks, so ipa after read reads no word again.
+    # Cached it takes about 0.3 of the cold time. The fastest of 5 runs keeps a busy machine from failing the test.
+    s = " ".join(s for s, _ in score.bench("de-DE"))
+    cold, warm = [], []
+    for _ in range(5):
+        g = G2P("de-DE")
+        t = time.perf_counter()
+        ipa = g.ipa(s)
+        cold.append(time.perf_counter() - t)
+        g = G2P("de-DE")
+        g.read(s, 3)
+        t = time.perf_counter()
+        assert g.ipa(s) == ipa
+        warm.append(time.perf_counter() - t)
+    assert min(warm) < min(cold) / 2
+
+
 def test_readme():
     out = {t: [] for t in run.TAGS}
     for t in run.TAGS:
@@ -66,12 +136,6 @@ def test_random_text(lang):
         assert g.ipa(s) == rebuild(s, g.read(s))
     s = "a\ud800 the"
     assert g.ipa(s) == rebuild(s, g.read(s)) and g.read(s) == g.read("a\ufffd the")
-
-
-def test_long_tag_name():
-    # A name after < longer than the 512 characters the tag check looks at, which used to panic.
-    for lang in LANGS:
-        assert reader(lang).ipa("<" + "a" * 600).startswith("<")
 
 
 @pytest.mark.skipif(not hasattr(os, "fork"), reason="no fork")
@@ -111,17 +175,11 @@ def test_unknown_language(lang):
 
 @pytest.mark.parametrize("lang, text, spans", [r.split("\t") for r in lines("spans.tsv") if r and not r.startswith("#")])
 def test_spans(lang, text, spans):
-    assert " ".join(f"{w.start}-{w.end}" for w in G2P(lang).read(text)) == spans
-
-
-@pytest.mark.parametrize("lang, text, want", [r.split("\t") for r in lines("context_cases.tsv") if r and not r.startswith("#")])
-def test_context_case(lang, text, want):
-    assert reader(lang).ipa(text) == want
+    assert " ".join(f"{w.start}-{w.end}" for w in reader(lang).read(text)) == spans
 
 
 def es_model(*weights):
-    path = os.path.join(os.path.dirname(__file__), "..", "tinyg2p", "models", "es-ES.model.json.gz")
-    m = json.loads(gzip.open(path, "rt", encoding="utf-8").read())
+    m = json.loads(gzip.open(os.path.join(MODELS, "es-ES.model.json.gz"), "rt", encoding="utf-8").read())
     m["stress_weights"] += [list(w) for w in weights]
     core = Core(json.dumps(m, ensure_ascii=False).encode())
     return lambda w: core.read(w, Word)[0].ipa

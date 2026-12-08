@@ -1,103 +1,124 @@
-//! The inference extension tinyg2p._core. It holds one class, Core, which reads words and texts with one loaded model.
-//! The reading flow is load.rs (model file to Language), word.rs (one word: exceptions, letter names, clitics, CRF,
-//! compound split, stress mark), crf.rs and features.rs (the CRF and its keys), compounds.rs (the compound segmenter),
-//! context.rs (the context rules between words) and text.rs (word scan, cache, context walk, threads).
+//! Fast, small and accurate grapheme-to-phoneme conversion: text to IPA, for German, English, French, Spanish,
+//! Italian, Brazilian Portuguese and Korean. A [`Reader`] holds one language model.
+//!
+//! With the feature `models`, the shipped models are in the crate:
+//!
+//! ```
+//! # #[cfg(feature = "models")] {
+//! let g2p = tinyg2p::Reader::language("de-DE").unwrap();
+//! assert_eq!(g2p.ipa("Das Krankenhaus ist groß."), "das ˈkʁaŋkənhaʊs ɪst ˈɡʁoːs.");
+//! // Each word with up to k readings, the one ipa gives first, and their probabilities.
+//! let words = g2p.read("Das Klangvolumen", 3).unwrap();
+//! assert_eq!(words[1].reading.ipa(), "ˈklaŋvoluːmən");
+//! let others: Vec<&str> = words[1].alternatives.iter().map(|r| r.ipa()).collect();
+//! assert_eq!(others, ["klaŋvoˈluːmən", "ˈklaŋfoluːmən"]);
+//! # }
+//! ```
+//!
+//! Without it, [`Reader::new`] takes the bytes of a model file, gunzipped (`tinyg2p/models/*.model.json.gz` in the
+//! repository).
 
 mod compounds;
 mod context;
 mod crf;
+mod dist;
 mod features;
 mod load;
+#[cfg(feature = "python")]
+mod python;
 mod text;
 mod word;
 
-use pyo3::exceptions::PyValueError;
-use pyo3::prelude::*;
-use pyo3::types::{PyAny, PyList, PyString, PyTuple};
 use std::sync::Arc;
 use text::Cache;
+pub use text::{Reading, Word};
 use word::Language;
 
-/// A reader for one language model.
-///
-/// Core(model) parses model, the UTF-8 bytes of a `<L>.model.json.gz` file after gunzip, and raises ValueError if the
-/// file is malformed. A Core caches every word that read and ipa have read, and records the process id it was made
-/// in. After a fork the Python wrapper calls fork() to get a Core with the same model and an empty cache.
-#[pyclass(frozen, module = "tinyg2p._core")]
-struct Core {
+/// A reader for one language model. It caches every word that read and ipa have read.
+pub struct Reader {
     lang: Arc<Language>,
-    pid: u32,
     cache: Cache,
 }
 
-impl Drop for Core {
-    fn drop(&mut self) {
-        // A Core dropped in a forked child holds the cache the parent filled. Cache::forget leaves those entries
-        // allocated instead of freeing them.
-        if self.pid != std::process::id() {
-            self.cache.forget();
-        }
-    }
-}
-
-#[pymethods]
-impl Core {
-    #[new]
-    fn new(model: &[u8]) -> PyResult<Self> {
-        let lang = std::str::from_utf8(model)
-            .map_err(|e| e.to_string())
-            .and_then(load::language)
-            .map_err(PyValueError::new_err)?;
-        Ok(Core { lang: Arc::new(lang), pid: std::process::id(), cache: Cache::default() })
+impl Reader {
+    /// Parse model, the UTF-8 bytes of a `<L>.model.json.gz` file after gunzip. The error says what is malformed.
+    pub fn new(model: &[u8]) -> Result<Reader, Error> {
+        let lang = std::str::from_utf8(model).map_err(|e| e.to_string()).and_then(load::language).map_err(Error)?;
+        Ok(Reader { lang: Arc::new(lang), cache: Cache::default() })
     }
 
-    /// Return a new Core that shares this model and starts with an empty cache in the current process.
-    ///
-    /// G2P calls it on the first use after a fork, so the child never uses the cache or threads of the parent.
-    fn fork(&self) -> Core {
-        Core { lang: self.lang.clone(), pid: std::process::id(), cache: Cache::default() }
+    /// The reader of the shipped model of lang, one of LANGUAGES.
+    #[cfg(feature = "models")]
+    pub fn language(lang: &str) -> Result<Reader, Error> {
+        use std::io::Read;
+        let i = LANGUAGES
+            .iter()
+            .position(|&x| x == lang)
+            .ok_or_else(|| Error(format!("unknown language {lang:?}, expected one of {}", LANGUAGES.join(", "))))?;
+        let mut model = vec![];
+        flate2::read::GzDecoder::new(MODELS[i]).read_to_end(&mut model).map_err(|e| Error(e.to_string()))?;
+        Reader::new(&model)
     }
 
-    /// Return a list of cls(start, end, ipa, phones), a tuple subclass, for each word of s that has a reading.
-    ///
-    /// start and end are character offsets into s, ipa is the phone string and phones the same as a tuple. New words
-    /// are read on all cores if there are at least 64 of them. ipa and phones are the reading the word takes before
-    /// its next word (context.rs), so a liaison form in French les amis.
-    fn read<'py>(&self, py: Python<'py>, s: &str, cls: Bound<'py, PyAny>) -> PyResult<Bound<'py, PyList>> {
-        let new = py.get_type::<PyTuple>().getattr("__new__")?;
-        let (tokens, ids, have, alt) = text::resolve(py, &self.cache, &self.lang, s);
-        let out = PyList::empty(py);
-        let mut made: Vec<Option<(Bound<'py, PyString>, Bound<'py, PyTuple>)>> = vec![None; have.len()];
-        let mut alt = alt.into_iter().peekable();
-        for (k, (t, &i)) in tokens.iter().zip(&ids).enumerate() {
-            let e = &have[i as usize];
-            if let Some((_, x)) = alt.next_if(|x| x.0 == k) {
-                out.append(new.call1((
-                    &cls,
-                    (t.char_start, t.char_end, PyString::new(py, x.ipa()), PyTuple::new(py, x.phones())?),
-                ))?)?;
-            } else if !e.is_empty() {
-                if made[i as usize].is_none() {
-                    made[i as usize] = Some((PyString::new(py, e.ipa()), PyTuple::new(py, e.phones())?));
-                }
-                let (ipa, phones) = made[i as usize].as_ref().unwrap();
-                out.append(new.call1((&cls, (t.char_start, t.char_end, ipa, phones)))?)?;
-            }
-        }
-        Ok(out)
+    /// A reader on the same model with an empty cache.
+    pub fn fork(&self) -> Reader {
+        Reader { lang: self.lang.clone(), cache: Cache::default() }
     }
 
-    /// Return s with each word that has a reading replaced by its phone string in context, as in read. Everything
-    /// else stays as it was.
+    /// Empty the cache without freeing it, for a reader inherited through fork (text.rs Cache::forget).
+    #[doc(hidden)]
+    pub fn forget(&mut self) {
+        self.cache.forget();
+    }
+
+    /// s with each word that has a reading replaced by its phone string in context. Everything else stays as it was.
     ///
     /// A text of 1 MiB or more is read in pieces on all cores, cut at blank lines and sentence ends, so the result is
     /// the same as in one piece.
-    fn ipa(&self, py: Python<'_>, s: &str) -> String {
-        py.detach(|| text::ipa(&self.cache, &self.lang, s).concat())
+    pub fn ipa(&self, s: &str) -> String {
+        text::ipa(&self.cache, &self.lang, s).concat()
+    }
+
+    /// The words of s that have a reading, each with its reading in context (the reading ipa gives) and at most k - 1
+    /// other readings, with their probabilities. A k of 0 or above [`MAX_K`] is an error. New words are read on
+    /// all cores if there are at least 64 of them.
+    pub fn read(&self, s: &str, k: usize) -> Result<Vec<Word>, Error> {
+        self.read_number(s, k as f64)
+    }
+
+    /// read with k as Python and JS pass it, a number of any size. The one check of k for the three APIs.
+    #[doc(hidden)]
+    pub fn read_number(&self, s: &str, k: f64) -> Result<Vec<Word>, Error> {
+        if k.fract() != 0.0 || !(1.0..=MAX_K as f64).contains(&k) {
+            return Err(Error(format!("k must be an integer from 1 to {MAX_K}")));
+        }
+        Ok(text::read_words(&self.cache, &self.lang, s, k as usize))
     }
 }
 
-#[pymodule]
-fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_class::<Core>()
+/// The largest k of read. The cost of a word grows about with the square of k.
+pub const MAX_K: usize = 100;
+
+/// A model that cannot be read, an unknown language or a k out of range. The message says what is wrong.
+#[derive(Debug)]
+pub struct Error(String);
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
 }
+
+impl std::error::Error for Error {}
+
+// The shipped models, each tag written once. MODELS[i] is the model of LANGUAGES[i].
+macro_rules! models {
+    ($($tag:literal),*) => {
+        #[cfg(feature = "models")]
+        const MODELS: &[&[u8]] = &[$(include_bytes!(concat!("../tinyg2p/models/", $tag, ".model.json.gz"))),*];
+        /// The language tags of the shipped models.
+        #[cfg(feature = "models")]
+        pub const LANGUAGES: [&str; MODELS.len()] = [$($tag),*];
+    };
+}
+models!["de-DE", "en-US", "es-ES", "fr-FR", "it-IT", "ko-KR", "pt-BR"];

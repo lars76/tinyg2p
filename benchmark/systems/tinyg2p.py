@@ -12,14 +12,14 @@ if __name__ == "__main__":
     import run
     sys.exit(run.serve())
 
-import functools
+import functools, run
 from tinyg2p import G2P
 
 NAME = "tinyg2p"
-TAGS = "de-DE", "en-US", "fr-FR", "es-ES", "it-IT", "pt-BR", "ko-KR"
+TAGS = run.TAGS
 reader = functools.cache(G2P)
 
 
 def read_sentence(text, tag):
-    return " ".join(w.ipa for w in reader(tag).read(text))
+    return reader(tag).ipa(text)
 
