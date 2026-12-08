@@ -1,18 +1,22 @@
 # tinyg2p
 
-Fast, small and accurate multilingual grapheme-to-phoneme conversion: text to IPA. A compiled Rust core with no Python
-dependencies. Each language is one conditional random field over the letters of a word. It picks the stressed vowel and
-the phones of every letter in one joint decision. It is more accurate than the other systems we tested.
+Fast, small and accurate text to IPA, for Python, JavaScript and Rust. Each language is one small statistical model (a
+conditional random field) that picks the speech sounds (phones) and the stressed syllable of a word together. Try it in
+the browser: [lars76.github.io/tinyg2p](https://lars76.github.io/tinyg2p/).
 
 ## Install
 
 ```sh
 pip install tinyg2p
+npm install tinyg2p
+cargo add tinyg2p --features models
 ```
 
-Python 3.10 or newer, also the free-threaded builds 3.14t and newer. Wheels exist for Linux (x86_64 and aarch64, glibc
-and musl), macOS (Apple silicon, Intel) and Windows (x64, arm64). On other platforms pip builds from source, which needs
-a Rust toolchain 1.88 or newer.
+- Python 3.10 or newer, with wheels for Linux, macOS and Windows.
+- npm: browsers and Node 20.19 or newer, through WebAssembly. Vite 8 and webpack 5 bundle it as is. Older Vite needs
+  `optimizeDeps: { exclude: ["tinyg2p"] }`. With esbuild or Rollup, copy `node_modules/tinyg2p/pkg` and `models` next
+  to the bundle.
+- Rust 1.88 or newer. The feature `models` puts the models into the binary (0.8 MB).
 
 ## Use
 
@@ -34,21 +38,46 @@ G2P("pt-BR").ipa("A cidade de São Paulo tem muitos advogados.")
 G2P("ko-KR").ipa("내일 학교에 갈 수 있어요.")
 # 'nɛil hakk͈joe kal s͈u is͈ʌjo.'
 
-G2P("de-DE").read("Das Krankenhaus ist groß.")
-# [Word(start=0, end=3, ipa='das', phones=('d', 'a', 's')),
-#  Word(start=4, end=15, ipa='ˈkʁaŋkənhaʊs', phones=('ˈ', 'k', 'ʁ', ...)), ...]
+G2P("en-US").read("I read it.", k=3)[1]
+# Word(start=2, end=6, ipa='ˈɹiːd', phones=('ˈ', 'ɹ', 'iː', 'd'), p=0.890..., alternatives=(
+#   Word(start=2, end=6, ipa='ˈɹɛd', phones=('ˈ', 'ɹ', 'ɛ', 'd'), p=0.073..., alternatives=()),
+#   Word(start=2, end=6, ipa='ˈɹiːæd', phones=('ˈ', 'ɹ', 'iː', 'æ', 'd'), p=0.016..., alternatives=())))
 ```
 
-`ipa` returns the text with each word replaced by its phones. `ˈ` marks the stressed syllable. Numbers, punctuation
-and words that cannot be read stay as written. French and Korean output has no `ˈ`: French stress falls on the last
-vowel of a phrase, and Korean has no word stress. A word can change before the next one when no punctuation separates
-them (les enfants `lez ɑ̃fɑ̃`, 갈 수 `kal s͈u`).
+```js
+import { G2P } from "tinyg2p";
 
-`read` returns one `Word` per word read. It holds the character offsets in the text (`start`, `end`) and the phones as a
-tuple (`phones`), one item per sound. `ˈ` is an item of its own. A German or English diphthong is one item (`aɪ`), in
-the other languages it is a vowel and a glide (`a`, `j`). `tʃ` and `dʒ` are one item, and so are `ts` in German and
-Italian and a Korean tense or aspirated consonant (`t͈ɕ`, `kʰ`). In French `tʃ` is two items (`t`, `ʃ`). A long
-consonant is two items (`t` `t` in Italian fatto).
+const g2p = await G2P.load("en-US");
+g2p.ipa("The CEO bought an old guitar in the USA.");
+// 'ðə siːiːˈoʊ ˈbɔt ən ˈoʊld ɡɪˈtɑɹ ɪn ðə juːɛsˈeɪ.'
+g2p.read("I read it.", 3);
+// [{start: 0, end: 1, ipa: 'aɪ', phones: ['aɪ'], p: 1, alternatives: []},
+//  {start: 2, end: 6, ipa: 'ˈɹiːd', ..., p: 0.890..., alternatives: [{ipa: 'ˈɹɛd', ...}, {ipa: 'ˈɹiːæd', ...}]}, ...]
+```
+
+```rust
+let g2p = tinyg2p::Reader::language("en-US")?;
+g2p.ipa("The CEO bought an old guitar in the USA.");
+// "ðə siːiːˈoʊ ˈbɔt ən ˈoʊld ɡɪˈtɑɹ ɪn ðə juːɛsˈeɪ."
+let word = &g2p.read("I read it.", 3)?[1];
+println!("{} {:.3}", word.reading.ipa(), word.reading.p);
+for a in &word.alternatives {
+    println!("{} {:.3}", a.ipa(), a.p);
+}
+// ˈɹiːd 0.891
+// ˈɹɛd 0.074
+// ˈɹiːæd 0.016
+```
+
+- `ipa` replaces each word with its phones. `ˈ` marks the stressed syllable (none in French and Korean). Numbers,
+  punctuation and words it cannot read, such as words in another script, stay as written. A word can depend on the
+  next one (les enfants `lez ɑ̃fɑ̃`).
+- `read` gives one `Word` per word. `phones` has one item per sound, plus `ˈ`.
+- `p` is the model's probability of the reading, 1.0 for exception words and abbreviations read letter by letter
+  (USA). `read(s, k)` adds up to k - 1 alternatives, most probable first, for k from 1 to 100. The first reading is
+  always the one `ipa` gives.
+- `start` and `end` count characters in Python, UTF-16 units in JavaScript (as `text.slice` does) and bytes in Rust (as
+  `&text[start..end]` does).
 
 ## Languages
 
@@ -57,63 +86,58 @@ consonant is two items (`t` `t` in Italian fatto).
 | `de-DE` | Standard German | 277 kB | 2,631 | 16 ms |
 | `en-US` | General American | 291 kB | 2,330 | 16 ms |
 | `fr-FR` | Parisian standard | 65 kB | 1,542 | 4.0 ms |
-| `es-ES` | Castilian Spanish | 17 kB | 1,209 | 1.4 ms |
+| `es-ES` | Castilian Spanish | 17 kB | 1,210 | 1.4 ms |
 | `it-IT` | Standard Italian (DiPI, modern) | 59 kB | 2,328 | 3.4 ms |
 | `pt-BR` | Brazilian Portuguese (São Paulo and Rio news speech) | 28 kB | 645 | 1.8 ms |
 | `ko-KR` | Standard Korean (표준 발음법) | 44 kB | 130 | 3.5 ms |
 
-Load is the time of the first `G2P(lang)` in a new process, the median of 25 runs on an AMD Ryzen 9 8945HS.
+Exception words are read from a list instead of the model. Load is the time of the first `G2P(lang)` in a new Python
+process, the median of 25 runs on an AMD Ryzen 9 8945HS.
 
 ## Accuracy
 
-Words read wrong per 100 bench words, the best per language in bold. A word is wrong when its phones or its stressed
-syllable differ from the gold reading. Some systems mark stress on fewer than a quarter of the words. For them only the
-phones are scored: DeepPhonemizer in English, gruut in German, Spanish and Portuguese, epitran in German, Spanish,
-Italian and Portuguese, CharsiuG2P in Spanish, Italian and Portuguese, and all systems in French and Korean.
-Differences of notation, and a French liaison or schwa that the gold leaves out, are not counted (`judge` in
-`benchmark/score.py`).
+Words read wrong per 100 words of the bench (described below), the best per language in bold. A word is wrong when its
+phones or its stressed syllable differ from the reference reading. Only the phones are scored in French and Korean,
+which mark no stress, and in cells marked *, where the other system marks stress on under a quarter of the words.
+Differences of notation are not counted (`judge` in `benchmark/score.py`). An empty cell means the system does not
+support the language.
 
 | | de-DE | en-US | fr-FR | es-ES | it-IT | pt-BR | ko-KR |
 |---|---|---|---|---|---|---|---|
 | tinyg2p | **2.24** | **1.35** | **1.16** | **0.97** | **1.84** | **1.70** | **0.69** |
-| DeepPhonemizer |  | 3.46 |  |  |  |  |  |
+| DeepPhonemizer |  | 3.46* |  |  |  |  |  |
 | g2pK2 |  |  |  |  |  |  | 4.18 |
 | g2p_en |  | 5.30 |  |  |  |  |  |
 | misaki |  | 3.99 |  |  |  |  | 7.36 |
 | g2pK2 (word by word) |  |  |  |  |  |  | 6.91 |
 | KoG2P |  |  |  |  |  |  | 8.98 |
 | espeak-ng | 14.44 | 6.78 | 4.65 | 1.74 | 6.19 | 16.45 | 13.49 |
-| gruut | 25.21 | 6.12 | 4.40 | 1.90 | 26.26 | 21.80 |  |
-| CharsiuG2P | 33.43 | 12.79 | 7.02 | 11.00 | 8.61 | 23.89 | 14.30 |
-| epitran | 38.72 |  | 32.86 | 10.95 | 25.13 | 75.80 | 19.53 |
+| gruut | 25.21* | 6.12 | 4.40 | 1.90* | 26.26 | 21.80* |  |
+| CharsiuG2P | 33.43 | 12.79 | 7.02 | 11.00* | 8.61* | 23.89* | 14.30 |
+| epitran | 38.72* |  | 32.86 | 10.95* | 25.13* | 75.80* | 19.53 |
 
-The bench has 502 sentences per language. 250 are drawn at random from the Leipzig Corpora Collection (CC BY 4.0): news
-in German, French, Spanish, Italian and Brazilian Portuguese, Wikipedia in English. The other 252 are 21 from each of 12
-Wikipedia articles of that language (CC BY-SA 4.0): diabetes, photosynthesis, compiler, contract, bread, volcano, jazz,
-black hole, vaccine, inflation, operating system, hospital. The Korean bench is 251 sentences of Leipzig news and 251 of
-Leipzig Wikipedia. Its gold, like tinyg2p, reads words that stand together without punctuation as one phrase. The other
-systems ran with the versions locked in `benchmark/systems/` and with the espeak-ng library of the system. The bench
-and its scripts are in [`benchmark/`](https://github.com/lars76/tinyg2p/tree/main/benchmark), where you can also score
-your own system.
+The bench has 502 sentences per language: 250 random sentences of the Leipzig Corpora Collection (CC BY 4.0) and 21
+from each of 12 Wikipedia articles on varied topics (CC BY-SA 4.0). Korean uses 502 Leipzig sentences. The bench,
+its scripts and the versions of the other systems are in
+[`benchmark/`](https://github.com/lars76/tinyg2p/tree/main/benchmark), where you can score your own system.
 
 ## Speed
 
-Bench words per second on one thread, model loaded, empty cache, the fastest per language in bold. DeepPhonemizer,
-CharsiuG2P, epitran, KoG2P and g2pK2 (word by word) read each word alone, the others one sentence per call. tinyg2p
-caches every word it has read and uses all cores on long texts. A call empties the cache first when it holds more than
-500,000 words. One call reads the English bench repeated to 20 million words in 1.6 s, most of them cache hits.
-Measured on an AMD Ryzen 9 8945HS.
+`ipa` on the bench in words per second, one thread, model loaded, empty cache, the fastest in bold. `read` takes 1.3
+to 1.6 times as long, as it also computes p, and `read(s, 3)` 2.2 to 3.5 times. One `ipa` call on the English bench
+repeated to 20 million words takes 1.9 s on all cores, most of them cache hits. The npm package is about 1.4 times
+slower than the Python one. Measured on an AMD Ryzen 9 8945HS.
 
 | | de-DE | en-US | fr-FR | es-ES | it-IT | pt-BR | ko-KR |
 |---|---|---|---|---|---|---|---|
-| tinyg2p | 110k | **178k** | **192k** | 248k | 216k | **205k** | 142k |
+| tinyg2p | 116k | **247k** | **258k** | 352k | **301k** | **286k** | 170k |
 | DeepPhonemizer |  | 4k |  |  |  |  |  |
 | g2pK2 |  |  |  |  |  |  | 2k |
 | g2p_en |  | 11k |  |  |  |  |  |
 | misaki |  | 10k |  |  |  |  | 2k |
 | g2pK2 (word by word) |  |  |  |  |  |  | 143 |
 | KoG2P |  |  |  |  |  |  | 8k |
-| espeak-ng | **171k** | 134k | 181k | **444k** | **239k** | 177k | **356k** |
+| espeak-ng | **171k** | 134k | 181k | **444k** | 239k | 177k | **356k** |
 | gruut | 25 | 126 | 154 | 26 | 183 | 169 |  |
 | CharsiuG2P | 19 | 24 | 25 | 30 | 25 | 22 | 11 |
 | epitran | 26k |  | 33k | 123k | 89k | 59k | 23k |
