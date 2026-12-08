@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="tinyg2p reads text as IPA in your browser, with the probability and alternatives of each word.">
+<title>tinyg2p: text to IPA</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --box: #ffffff; --sunk: #fafaf9; --line: #e3e3df; --text: #1b1b1b; --muted: #6b6b6b;
+    --accent: #2563eb; --hl: rgba(37, 99, 235, 0.12); --err: #c22c2c; --shadow: rgba(0, 0, 0, 0.06);
+    /* Code colours: keyword, string, number, function. */
+    --kw: #cf222e; --str: #0a3069; --num: #0550ae; --fn: #8250df;
+    /* The underline of a word the model is unsure of. */
+    --low: #b07400;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141414; --box: #1c1c1c; --sunk: #202020; --line: #333333; --text: #ededed; --muted: #9a9a9a;
+      --accent: #5b9bff; --hl: rgba(91, 155, 255, 0.2); --err: #ff7b72; --shadow: rgba(0, 0, 0, 0.4);
+      --kw: #ff7b72; --str: #a5d6ff; --num: #79c0ff; --fn: #d2a8ff; --low: #d08a00;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI",
+    Roboto, "Noto Sans", sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 24px 56px; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+  h1 { font-size: 24px; letter-spacing: -0.01em; margin: 0; }
+  .sub { color: var(--muted); margin: 2px 0 0; }
+  .gh { font-size: 14px; color: var(--text); text-decoration: none; padding: 5px 12px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--box); }
+  .gh:hover { border-color: var(--muted); }
+  /* IPA needs a font with the IPA Extensions and combining marks: SIL fonts first, then wide system fonts. */
+  .ipa { font-family: "Charis SIL", "Charis", "Doulos SIL", "Gentium Plus", "Noto Serif", "Segoe UI",
+    "Lucida Sans Unicode", "DejaVu Sans", serif; }
+  /* One card holds the toolbar, the text and its reading, side by side on wide screens. */
+  .box { background: var(--box); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    box-shadow: 0 1px 3px var(--shadow); }
+  .bar { display: flex; gap: 12px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  select, textarea, button { font: inherit; color: var(--text); background: transparent; border: 0; }
+  select { appearance: none; font-weight: 600; padding: 6px 28px 6px 10px; border-radius: 8px; cursor: pointer;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center; }
+  @media (hover: hover) { select:hover, button:hover { background-color: var(--hl); } }
+  select option { background: var(--box); color: var(--text); }
+  button { font-size: 14px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); cursor: pointer; }
+  select:focus-visible, button:focus-visible, .gh:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #status { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 8px; }
+  #status:not(:empty)::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line);
+    border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #retry { display: none; padding: 2px 10px; }
+  /* After a failed load: the status is an error and Retry shows. */
+  .bar.failed #status { color: var(--err); }
+  .bar.failed #status::before { display: none; }
+  .bar.failed #retry { display: inline-block; }
+  /* minmax(0, 1fr): a long word wraps instead of widening its pane. */
+  .panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 220px; }
+  textarea { display: block; width: 100%; min-height: 160px; padding: 16px 18px; resize: none; font-size: 19px;
+    line-height: 1.6; outline: none; }
+  textarea:focus-visible { box-shadow: inset 0 -2px var(--accent); }
+  textarea::placeholder { color: var(--muted); }
+  .out { display: flex; flex-direction: column; background: var(--sunk); border-left: 1px solid var(--line); }
+  #output { flex: 1; padding: 12px 18px; font-size: 26px; line-height: 1.85; white-space: pre-wrap; }
+  #output:empty::before { content: "The reading appears here."; color: var(--muted); font-size: 19px;
+    font-family: system-ui, sans-serif; }
+  /* A word moves to the next line whole. Without this a line may break inside it before a stress mark. Only a word
+     wider than the line is broken. */
+  #output .w { display: inline-block; max-width: 100%; overflow-wrap: anywhere; line-height: 1.3; border-radius: 4px;
+    cursor: default; }
+  #output .w:hover, #output .w.open { background: var(--hl); }
+  #output .w:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  /* A word the model is unsure of (p below LOW), and a word whose reading was picked in its card. */
+  #output .w.low { text-decoration: underline wavy var(--low); text-underline-offset: 5px; text-decoration-thickness: 1.5px; }
+  #output .w.picked { text-decoration: underline dotted var(--accent); text-underline-offset: 5px; }
+  .foot { display: flex; justify-content: flex-end; padding: 4px 8px 8px; }
+  /* The copy icons, a check mark for a moment after copying. */
+  .copy { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
+    color: var(--muted); }
+  .copy svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round;
+    stroke-linejoin: round; }
+  .copy .i-done, .copy.done .i-copy { display: none; }
+  .copy.done .i-done { display: block; }
+  .copy.done { color: var(--accent); }
+  .copy.fail { color: var(--err); }
+  /* The card of the hovered word. */
+  #card { position: fixed; z-index: 5; display: none; width: max-content; max-width: min(480px, calc(100vw - 16px));
+    min-width: 180px; padding: 10px 8px 8px; background: var(--box); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 10px 30px var(--shadow), 0 2px 6px var(--shadow); font-size: 14px; }
+  #card .word { font-size: 15px; font-weight: 600; padding: 0 8px 8px; margin-bottom: 4px;
+    border-bottom: 1px solid var(--line); }
+  #card table { border-collapse: collapse; width: 100%; }
+  #card tr { cursor: pointer; }
+  #card td { padding: 3px 8px; font-size: 19px; color: var(--muted); }
+  @media (hover: hover) { #card tr:hover td { color: var(--text); } }
+  #card td.p { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; padding-left: 20px; }
+  #card tr.shown td { color: var(--text); background: var(--hl); }
+  #card tr.shown td.p { font-weight: 600; }
+  #card tr.shown td:first-child { border-radius: 6px 0 0 6px; }
+  #card tr.shown td:last-child { border-radius: 0 6px 6px 0; }
+  h2 { font-size: 15px; margin: 40px 0 10px; }
+  .codebar { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px;
+    border-bottom: 1px solid var(--line); }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { font-size: 13.5px; color: var(--muted); border: 0; }
+  .tabs button[aria-pressed="true"] { color: var(--text); background: var(--hl); font-weight: 600; }
+  pre { margin: 0; padding: 14px 18px; overflow-x: auto;
+    font: 13.5px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+  pre .c { color: var(--muted); }
+  pre .k { color: var(--kw); }
+  pre .s { color: var(--str); }
+  pre .n { color: var(--num); }
+  pre .f { color: var(--fn); }
+  @media (max-width: 720px) {
+    main { padding: 24px 14px 40px; }
+    .panes { grid-template-columns: minmax(0, 1fr); }
+    .out { border-left: 0; border-top: 1px solid var(--line); }
+    textarea { min-height: 120px; }
+    #output { font-size: 23px; }
+    pre { font-size: 12px; padding: 12px 14px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>tinyg2p</h1><p class="sub">Text to IPA with a small statistical model, running in your browser.</p></div>
+    <a class="gh" href="https://github.com/lars76/tinyg2p">GitHub</a>
+  </header>
+  <section class="box" aria-label="Reader">
+    <div class="bar">
+      <select id="lang" aria-label="Language" autocomplete="off"></select>
+      <span id="status" role="status">Loading the model</span>
+      <button id="retry" type="button">Retry</button>
+    </div>
+    <div class="panes">
+      <textarea id="input" spellcheck="false" placeholder="Type or paste text" aria-label="Text"></textarea>
+      <div class="out">
+        <div id="output" class="ipa"></div>
+        <div class="foot">
+          <button class="copy" type="button" data-copy="output" aria-label="Copy" title="Copy">
+            <svg class="i-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+            <svg class="i-done" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <h2>Use it from code</h2>
+  <section class="box" aria-label="Code">
+    <div class="codebar">
+      <div class="tabs" role="group" aria-label="Programming language">
+        <button type="button" data-tab="py" aria-pressed="true">Python</button>
+        <button type="button" data-tab="js" aria-pressed="false">JavaScript</button>
+        <button type="button" data-tab="rs" aria-pressed="false">Rust</button>
+      </div>
+      <button class="copy" type="button" data-copy="code" aria-label="Copy" title="Copy">
+        <svg class="i-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+        <svg class="i-done" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </button>
+    </div>
+    <pre id="code"></pre>
+  </section>
+</main>
+<div id="card" role="tooltip"></div>
+<script type="module">
+import { LANGUAGES } from "./tinyg2p/index.js";
+
+// The readings a card shows: the reading in the output and the next ones.
+const K = 4;
+// A word whose reading has p below LOW is underlined: the model gives its own pick less than even odds.
+const LOW = 0.5;
+// The ms the card stays after the mouse leaves the word and the card.
+const HIDE = 250;
+// The text a language starts with: one sentence in each language, so the readings can be compared.
+const EXAMPLES = {
+  "de-DE": "Die Kinder lesen die Zeitung am Bahnhof.",
+  "en-US": "The children read the newspaper at the station.",
+  "fr-FR": "Les enfants lisent le journal à la gare.",
+  "es-ES": "Los niños leen el periódico en la estación.",
+  "it-IT": "I bambini leggono il giornale alla stazione.",
+  "pt-BR": "As crianças leem o jornal na estação.",
+  "ko-KR": "아이들이 역에서 신문을 읽어요.",
+};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// A probability as a percentage that never hides a small value: 66%, 4%, 0.4%, <0.1%, 99.6%, >99.9%, 100%.
+const pct = (p) => {
+  const x = 100 * p;
+  if (p === 1) return "100%";
+  if (x >= 99.95) return ">99.9%";
+  if (x >= 99.5 || x < 1) return x < 0.1 ? "<0.1%" : x.toFixed(1) + "%";
+  return Math.round(x) + "%";
+};
+
+// The reader runs in worker.js. ask sends it a request and resolves with the words, or rejects with its error.
+const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+const pending = new Map();
+let asked = 0;
+let broken = null;
+worker.onerror = () => {
+  broken = new Error("The worker could not start");
+  for (const [, reject] of pending.values()) reject(broken);
+  pending.clear();
+};
+worker.onmessage = ({ data }) => {
+  const [resolve, reject] = pending.get(data.id);
+  pending.delete(data.id);
+  if (data.error) reject(new Error(data.error));
+  else resolve(data.words);
+};
+const ask = (lang, text) => new Promise((resolve, reject) => {
+  if (broken) return reject(broken);
+  pending.set(++asked, [resolve, reject]);
+  worker.postMessage({ id: asked, lang, text, k: K });
+});
+
+let lang = null, words = [], keys = [], text = "", renders = 0;
+// The reading picked in the card of a word, by the word as written and how many times it came before, so a pick stays
+// while the text around it changes.
+const picks = new Map();
+
+// The code box: per programming language the install command and ipa on the text in the box, then read, each with
+// what it prints as comments. Highlighting: keyword, string, function, number and comment spans.
+const k = (x) => `<span class="k">${x}</span>`, f = (x) => `<span class="f">${x}</span>`;
+const n = (x) => `<span class="n">${x}</span>`, c = (x) => `<span class="c">${esc(x)}</span>`;
+// s as a string literal that Python, JavaScript and Rust all read the same.
+const s = (x) => `<span class="s">"${esc(x.replace(/[\\"]/g, "\\$&").replace(/\n/g, "\\n").replace(/\t/g, "\\t"))}"</span>`;
+// e.readings is what each snippet prints for read: every reading of word i with p to 2 decimals.
+const SNIPPETS = {
+  py: (e) => [[
+    c("$ pip install tinyg2p"),
+    `${k("from")} tinyg2p ${k("import")} G2P`,
+    `g2p = ${f("G2P")}(${s(e.lang)})`,
+    `text = ${s(e.text)}`,
+    `${f("print")}(g2p.${f("ipa")}(text))`, c(`# ${e.ipa}`)], [
+    `w = g2p.${f("read")}(text, k=${n(K)})[${n(e.i)}]`,
+    `${f("print")}(${s(", ")}.${f("join")}(<span class="s">f"{r.ipa} {r.p:.2f}"</span> ${k("for")} r ${k("in")} (w, *w.alternatives)))`,
+    c(`# ${e.readings}`),
+  ]],
+  js: (e) => [[
+    c("$ npm install tinyg2p"),
+    `${k("import")} { G2P } ${k("from")} ${s("tinyg2p")};`,
+    `${k("const")} g2p = ${k("await")} G2P.${f("load")}(${s(e.lang)});`,
+    `${k("const")} text = ${s(e.text)};`,
+    `console.${f("log")}(g2p.${f("ipa")}(text));`, c(`// ${e.ipa}`)], [
+    `${k("const")} w = g2p.${f("read")}(text, ${n(K)})[${n(e.i)}];`,
+    `console.${f("log")}([w, ...w.alternatives].${f("map")}((r) => <span class="s">\`\${r.ipa} \${r.p.toFixed(2)}\`</span>).${f("join")}(${s(", ")}));`,
+    c(`// ${e.readings}`),
+  ]],
+  rs: (e) => [[
+    c("$ cargo add tinyg2p --features models"),
+    `${k("let")} g2p = tinyg2p::Reader::${f("language")}(${s(e.lang)})?;`,
+    `${k("let")} text = ${s(e.text)};`,
+    `${f("println!")}(${s("{}")}, g2p.${f("ipa")}(text));`, c(`// ${e.ipa}`)], [
+    `${k("let")} w = &amp;g2p.${f("read")}(text, ${n(K)})?[${n(e.i)}];`,
+    `${f("print!")}(${s("{} {:.2}")}, w.reading.${f("ipa")}(), w.reading.p);`,
+    `${k("for")} a ${k("in")} &amp;w.alternatives {`,
+    `    ${f("print!")}(${s(", {} {:.2}")}, a.${f("ipa")}(), a.p);`,
+    `}`,
+    `${f("println!")}();`,
+    c(`// ${e.readings}`),
+  ]],
+};
+let tab = "py";
+// read shows the word with alternatives that has the lowest p, the first of them on a tie. The printed ipa is cut after
+// its first line or 60 characters.
+function showCode() {
+  if (!lang) return;
+  let i = 0;
+  words.forEach((x, j) => { if (x.alternatives.length && (!words[i].alternatives.length || x.p < words[i].p)) i = j; });
+  const w = words[i];
+  let ipa = "", at = 0;
+  for (const x of words) {
+    ipa += text.slice(at, x.start) + x.ipa;
+    at = x.end;
+  }
+  ipa += text.slice(at);
+  // U+2028 and U+2029 end a line too, also a JavaScript comment.
+  const line = ipa.split(/[\n\u2028\u2029]/)[0].slice(0, 60);
+  const e = { lang, text, ipa: line === ipa ? ipa : line + "...", i,
+    readings: w ? [w, ...w.alternatives].map((x) => `${x.ipa} ${x.p.toFixed(2)}`).join(", ") : "" };
+  const [head, read] = SNIPPETS[tab](e);
+  // Without words there is nothing for read to show.
+  $("code").innerHTML = (w ? [...head, ...read] : head).join("\n");
+}
+for (const b of document.querySelectorAll(".tabs button")) {
+  b.addEventListener("click", () => {
+    tab = b.dataset.tab;
+    for (const x of document.querySelectorAll(".tabs button")) x.setAttribute("aria-pressed", String(x === b));
+    showCode();
+  });
+}
+
+async function selectLanguage() {
+  const chosen = $("lang").value;
+  $("status").textContent = "Loading the model";
+  document.querySelector(".bar").classList.remove("failed");
+  try {
+    await ask(chosen);
+  } catch (e) {
+    // The worker forgets a failed load, so Retry or choosing the language again loads it anew.
+    console.error(e);
+    if ($("lang").value === chosen) {
+      $("status").textContent = broken ? "The demo could not start in this browser." : "The model could not be loaded.";
+      document.querySelector(".bar").classList.add("failed");
+      // Nothing stays in the language chosen before.
+      lang = null;
+      words = [];
+      hideCard();
+      $("output").textContent = $("code").textContent = "";
+    }
+    return;
+  }
+  // Another language was chosen while this one loaded.
+  if ($("lang").value !== chosen) return;
+  if (lang !== chosen) picks.clear();
+  lang = chosen;
+  $("status").textContent = "";
+  if (untyped($("input").value)) $("input").value = example = EXAMPLES[lang] ?? "";
+  render();
+}
+
+// Text the user did not type: blank or the example the page put in last. A language change replaces it with the new
+// example.
+let example = "";
+const untyped = (t) => !t.trim() || t === example;
+// The language and the typed text are kept in the URL after #, so a reload or a shared link shows the same. The browser
+// does not send this part to the server. Text longer than MAX_URL_TEXT is left out, as chat apps break long links.
+const MAX_URL_TEXT = 2000;
+function saveState() {
+  const p = new URLSearchParams({ lang });
+  if (!untyped(text) && text.length <= MAX_URL_TEXT) p.set("text", text);
+  // Safari throws after 100 calls in 10 or 30 s. The URL then lags behind until the next call that passes.
+  try {
+    history.replaceState(null, "", `#${p}`);
+  } catch {}
+}
+
+async function render() {
+  if (!lang) return;
+  const n = ++renders, t = $("input").value, w = await ask(lang, t);
+  // A later render started while this one read, so its words are newer.
+  if (n !== renders) return;
+  hideCard();
+  text = t;
+  words = w;
+  saveState();
+  const seen = new Map();
+  keys = words.map((w) => {
+    const s = text.slice(w.start, w.end), n = seen.get(s) ?? 0;
+    seen.set(s, n + 1);
+    return `${s} ${n}`;
+  });
+  let h = "", at = 0;
+  // One word at a time can take focus (tabindex 0), the arrow keys move it (roving tabindex), so Tab passes the output
+  // in one step however long the text.
+  words.forEach((w, i) => {
+    const x = shown(i), cls = x !== w ? "w picked" : w.p < LOW ? "w low" : "w";
+    h += esc(text.slice(at, w.start)) + `<span class="${cls}" data-i="${i}" tabindex="${i ? -1 : 0}">${esc(x.ipa)}</span>`;
+    at = w.end;
+  });
+  $("output").innerHTML = h + esc(text.slice(at));
+  showCode();
+}
+
+// The readings of word i, the reading of the model first.
+const readings = (i) => [words[i], ...words[i].alternatives];
+// The reading word i shows: the one picked in its card while that is still among its readings, else the first.
+const shown = (i) => readings(i).find((x) => x.ipa === picks.get(keys[i])) ?? words[i];
+
+// Show reading k of word i in the output, the first one again for k = 0.
+function pick(i, k) {
+  const x = readings(i)[k], el = $("output").querySelector(`.w[data-i="${i}"]`);
+  if (!x || !el) return;
+  if (k) picks.set(keys[i], x.ipa);
+  else picks.delete(keys[i]);
+  el.textContent = x.ipa;
+  el.classList.toggle("picked", k > 0);
+  el.classList.toggle("low", k === 0 && words[i].p < LOW);
+  card.innerHTML = cardHtml(i);
+  place(el);
+}
+
+// The card: the word as written, then its readings with their probabilities, the one in the output marked.
+function cardHtml(i) {
+  const s = shown(i);
+  return `<div class="word">${esc(text.slice(words[i].start, words[i].end))}</div><table>`
+    + readings(i).map((x, k) => `<tr data-k="${k}"${x === s ? ' class="shown"' : ""}><td class="ipa">${esc(x.ipa)}</td><td class="p">${pct(x.p)}</td></tr>`).join("")
+    + "</table>";
+}
+
+// The card opens on hover of a word (or a tap on a touch screen), stays while the mouse is over the word or the card,
+// and closes HIDE ms after the mouse leaves both, or on Escape.
+const card = $("card");
+let anchor = null, hideTimer = 0;
+
+function hideCard() {
+  clearTimeout(hideTimer);
+  card.style.display = "none";
+  anchor?.classList.remove("open");
+  anchor?.removeAttribute("aria-describedby");
+  anchor = null;
+}
+const hideSoon = () => {
+  // A tap is followed by a mouseout. The card of a focused word stays until focus moves.
+  if (anchor && anchor === document.activeElement) return;
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(hideCard, HIDE);
+};
+const keep = () => clearTimeout(hideTimer);
+
+function showCard(el) {
+  if (anchor === el) return;
+  hideCard();
+  anchor = el;
+  el.classList.add("open");
+  el.setAttribute("aria-describedby", "card");
+  card.innerHTML = cardHtml(Number(el.dataset.i));
+  card.style.display = "block";
+  place(el);
+}
+
+// Put the card below the word, or above it if it does not fit below, and keep it inside the viewport.
+function place(el) {
+  const r = el.getBoundingClientRect(), c = card.getBoundingClientRect(), m = 8;
+  const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+  let top = r.bottom + 6;
+  if (top + c.height > vh - m && r.top - 6 - c.height >= m) top = r.top - 6 - c.height;
+  top = Math.max(m, Math.min(top, vh - m - c.height));
+  card.style.top = top + "px";
+  card.style.left = Math.max(m, Math.min(r.left, vw - m - c.width)) + "px";
+}
+
+const out = $("output");
+out.addEventListener("mouseover", (e) => {
+  const el = e.target.closest(".w");
+  if (el) { keep(); showCard(el); }
+});
+out.addEventListener("mouseout", (e) => { if (e.target.closest(".w") && !e.relatedTarget?.closest?.("#card")) hideSoon(); });
+// A focused word shows its card, so a tap shows it too. The arrow keys move to the previous or next word.
+out.addEventListener("focusin", (e) => {
+  const el = e.target.closest(".w");
+  if (el) showCard(el);
+});
+out.addEventListener("focusout", (e) => { if (!e.relatedTarget?.closest?.("#output .w")) hideCard(); });
+out.addEventListener("keydown", (e) => {
+  const el = e.target.closest(".w"), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!el || !step) return;
+  const next = out.querySelector(`.w[data-i="${Number(el.dataset.i) + step}"]`);
+  if (!next) return;
+  e.preventDefault();
+  el.tabIndex = -1;
+  next.tabIndex = 0;
+  next.focus();
+});
+card.addEventListener("mouseenter", keep);
+// A click on a line of the card picks that reading. Taking no focus keeps the card of a focused word open.
+card.addEventListener("mousedown", (e) => e.preventDefault());
+card.addEventListener("click", (e) => {
+  const tr = e.target.closest("tr");
+  if (tr && anchor) pick(Number(anchor.dataset.i), Number(tr.dataset.k));
+});
+card.addEventListener("mouseleave", (e) => { if (e.relatedTarget?.closest?.(".w") !== anchor) hideSoon(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideCard(); });
+// Moving the focus can scroll the page, so the card of the focused word moves with it instead of closing.
+window.addEventListener("scroll", () => (anchor && anchor === document.activeElement ? place(anchor) : hideCard()), { passive: true });
+window.addEventListener("resize", hideCard);
+
+let timer = 0;
+$("input").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(render, 60); });
+$("lang").addEventListener("change", selectLanguage);
+$("retry").addEventListener("click", selectLanguage);
+// Copy the reading as shown, or the code without the install command and the output comments. The icon turns into a
+// check mark, or red on failure, and its name says what happened.
+for (const b of document.querySelectorAll(".copy")) b.addEventListener("click", async () => {
+  const name = (s) => { b.title = s; b.setAttribute("aria-label", s); };
+  const t = $(b.dataset.copy).textContent;
+  try {
+    await navigator.clipboard.writeText(b.dataset.copy === "output" ? t
+      : t.split("\n").filter((l) => l && !/^(\$ |# |\/\/)/.test(l)).join("\n") + "\n");
+    b.classList.add("done");
+    name("Copied");
+  } catch {
+    b.classList.add("fail");
+    name("Copy failed");
+  }
+  setTimeout(() => { b.classList.remove("done", "fail"); name("Copy"); }, 1200);
+});
+
+// One option per shipped model, named by the browser: German (Germany), English (United States), ...
+const names = new Intl.DisplayNames(["en"], { type: "language", languageDisplay: "standard" });
+// The start language comes from the URL, else from the first of the browser's languages with a model (en-GB gives
+// en-US), else it is en-US.
+const state = new URLSearchParams(location.hash.slice(1)), base = (t) => t.split("-")[0].toLowerCase();
+const model = (t) => LANGUAGES.find((l) => l === t) ?? LANGUAGES.find((l) => base(l) === base(t));
+const start = [state.get("lang"), ...navigator.languages].map((t) => t && model(t)).find(Boolean) ?? "en-US";
+$("lang").append(...LANGUAGES.map((t) => new Option(names.of(t), t, t === start, t === start)));
+$("input").value = state.get("text") ?? "";
+// A link pasted into this tab changes only the part after #. replaceState does not fire hashchange.
+window.addEventListener("hashchange", () => location.reload());
+await selectLanguage();
+</script>
+</body>
+</html>
