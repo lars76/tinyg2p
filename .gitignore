@@ -7,3 +7,12 @@ tinyg2p/*.so
 benchmark/systems/*.pt
 benchmark/systems/kog2p/
 dist/
+npm/pkg/
+npm/models/
+npm/models.js
+npm/models.d.ts
+npm/README.md
+npm/LICENSE
+npm/*.tgz
+node_modules/
+_site/

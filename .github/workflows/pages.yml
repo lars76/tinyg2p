@@ -1,11 +1,11 @@
 name: pages
 
 # The demo (demo/) with the npm package built from a release tag, at https://lars76.github.io/tinyg2p/, so it reads
-# as the published packages do. workflow_dispatch deploys a chosen ref, for example a fix to the page itself.
+# as the published packages do. wheels.yml calls it after the release is published. workflow_dispatch deploys a chosen
+# ref, for example a fix to the page itself.
 on:
+  workflow_call:
   workflow_dispatch:
-  push:
-    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
 
 permissions:
   contents: read

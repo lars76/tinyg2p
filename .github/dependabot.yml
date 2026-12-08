@@ -14,3 +14,11 @@ updates:
     groups:
       cargo:
         patterns: ["*"]
+  # The npm package's WebAssembly crate, a workspace of its own with its own Cargo.lock.
+  - package-ecosystem: cargo
+    directory: /npm
+    schedule:
+      interval: weekly
+    groups:
+      cargo-npm:
+        patterns: ["*"]
