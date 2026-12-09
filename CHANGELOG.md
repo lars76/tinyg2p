@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.0] - 2026-12-09
 
 Three new languages, a probability and alternative readings for every word, and packages
-for JavaScript and Rust. Python code only breaks if it unpacks `Word` into four names.
+for JavaScript and Rust. Python code only breaks if it uses `Word` as a 4-tuple.
 
 ### Added
 - Italian (`it-IT`), Brazilian Portuguese (`pt-BR`) and Korean (`ko-KR`). On the
@@ -27,8 +27,9 @@ for JavaScript and Rust. Python code only breaks if it unpacks `Word` into four 
 - A [browser demo](https://lars76.github.io/tinyg2p/).
 
 ### Changed
-- `Word` has two new fields, `p` and `alternatives`. Code that unpacks a word into four
-  names (`start, end, ipa, phones = w`) must use the field names or `w[:4]`.
+- `Word` has two new fields, `p` and `alternatives`, so it is a 6-tuple. Code that
+  unpacks a word into four names (`start, end, ipa, phones = w`), compares it with a
+  4-tuple or counts on `len(w) == 4` must use the field names or `w[:4]`.
 - New models for German, English, French and Spanish, mostly better loanwords and foreign
   names, for example German Design `diˈzaɪn` and English Wrocław `ˈvɹɔtswɑf`.
 - `ipa` is up to 30 % faster on new words. `read` is up to 34 % slower in German, because
