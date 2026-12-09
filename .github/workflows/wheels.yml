@@ -28,6 +28,8 @@ jobs:
           if [ "v$n" != "$GITHUB_REF_NAME" ]; then echo "tag $GITHUB_REF_NAME does not match version $n in npm/package.json"; exit 1; fi
           l=$(sed -n '/^name = "tinyg2p"$/{n;s/^version = "\(.*\)"/\1/p}' npm/Cargo.lock)
           if [ "v$l" != "$GITHUB_REF_NAME" ]; then echo "tag $GITHUB_REF_NAME does not match version $l in npm/Cargo.lock"; exit 1; fi
+          # The release job takes its notes from this section.
+          if ! grep -q "^## \[$v\] - " CHANGELOG.md; then echo "CHANGELOG.md has no section ## [$v] - <date>"; exit 1; fi
 
   wheel:
     needs: version
@@ -230,6 +232,30 @@ jobs:
           cargo publish --locked
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+
+  # The GitHub release of the tag: the install lines, then the section of the version in CHANGELOG.md.
+  release:
+    needs: [npm, crates]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then echo "already released"; exit 0; fi
+          v=${GITHUB_REF_NAME#v}
+          {
+            printf '```\npip install tinyg2p==%s\nnpm install tinyg2p@%s\ncargo add tinyg2p@%s --features models\n```\n\n' "$v" "$v" "$v"
+            awk -v v="$v" '/^## \[/ { p = ($2 == "[" v "]"); next } /^\[[^]]+\]: / { p = 0 } p' CHANGELOG.md | sed '/./,$!d'
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
 
   # The demo, deployed only once the packages it is built from are published.
   pages:

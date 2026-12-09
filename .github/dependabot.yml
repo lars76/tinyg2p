@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # New releases wait a week, so a broken or malicious one is likely yanked first.
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]
@@ -11,6 +14,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       cargo:
         patterns: ["*"]
@@ -19,6 +24,8 @@ updates:
     directory: /npm
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       cargo-npm:
         patterns: ["*"]
