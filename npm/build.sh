@@ -9,7 +9,10 @@ if [ "$want" != "$have" ]; then
   echo "wasm-bindgen $have is installed, Cargo.toml needs $want" >&2
   exit 1
 fi
-cargo build --release --locked --target wasm32-unknown-unknown
+# The panic messages in the wasm name source files: keep the folders of this machine out of them.
+root=$(cd .. && pwd)
+RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$root=tinyg2p --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo" \
+  cargo build --release --locked --target wasm32-unknown-unknown
 rm -rf pkg models models.js models.d.ts
 wasm-bindgen --target web --no-typescript --remove-name-section --out-dir pkg \
   target/wasm32-unknown-unknown/release/tinyg2p_wasm.wasm

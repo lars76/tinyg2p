@@ -41,6 +41,7 @@ classifiers = [
 Homepage = "https://lars76.github.io/tinyg2p/"
 Source = "https://github.com/lars76/tinyg2p"
 Issues = "https://github.com/lars76/tinyg2p/issues"
+Changelog = "https://github.com/lars76/tinyg2p/blob/main/CHANGELOG.md"
 
 [tool.maturin]
 module-name = "tinyg2p._core"
