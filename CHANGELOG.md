@@ -1,0 +1,41 @@
+# Changelog
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.2.0] - 2026-12-09
+
+Three new languages, a probability and alternative readings for every word, and packages
+for JavaScript and Rust. Python code only breaks if it unpacks `Word` into four names.
+
+### Added
+- Italian (`it-IT`), Brazilian Portuguese (`pt-BR`) and Korean (`ko-KR`). On the
+  [benchmark](https://github.com/lars76/tinyg2p/tree/main/benchmark) they read 1.84, 1.70
+  and 0.69 of 100 words wrong.
+- `read(s, k)` gives each word up to `k - 1` alternative readings, for `k` from 1 to 100.
+  `Word.p` is the probability of the reading, and `Word.alternatives` holds the others,
+  each with its own `p`. In "I read it.", `read` gives `ˈɹiːd` with p 0.89 and the
+  alternative `ˈɹɛd`.
+- An npm package for browsers and Node, and a Rust crate, both with the same API.
+- A [browser demo](https://lars76.github.io/tinyg2p/).
+
+### Changed
+- `Word` has two new fields, `p` and `alternatives`. Code that unpacks a word into four
+  names (`start, end, ipa, phones = w`) must use the field names or `w[:4]`.
+- New models for German, English, French and Spanish, mostly better loanwords and foreign
+  names, for example German Design `diˈzaɪn` and English Wrocław `ˈvɹɔtswɑf`.
+- `ipa` is up to 30 % faster on new words. `read` is up to 34 % slower in German, because
+  it now computes `p`.
+
+### Fixed
+- `ipa` and `read` no longer crash on `<` followed by a very long word.
+
+## [0.1.0] - 2026-11-29
+
+First release: German, English, French and Spanish.
+
+[Unreleased]: https://github.com/lars76/tinyg2p/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/lars76/tinyg2p/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/lars76/tinyg2p/releases/tag/v0.1.0
