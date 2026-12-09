@@ -5,6 +5,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The README scores tinyg2p the same way as the other systems, from `ipa` of whole
+  sentences. English, French and Spanish read 1.36, 1.20 and 0.98 of 100 words wrong,
+  where the 0.2.0 README gave 1.35, 1.16 and 0.97 from `read` word by word.
+
 ## [0.2.0] - 2026-12-09
 
 Three new languages, a probability and alternative readings for every word, and packages

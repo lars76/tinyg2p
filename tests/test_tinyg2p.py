@@ -119,12 +119,14 @@ def test_ipa_after_read_is_cached():
 
 
 def test_readme():
-    out = {t: [] for t in run.TAGS}
+    # Scored as run.py scores every system: the sentences read whole, the words read alone.
+    cells = []
     for t in run.TAGS:
-        for s, rows in score.bench(t):
-            at = {w.start: w.ipa for w in reader(t).read(s)}
-            out[t] += [at.get(r[0], "") for r in rows]
-    row = run.table({"tinyg2p": [run.errors(t, out[t]) for t in run.TAGS]}, min).splitlines()[-1]
+        groups = score.bench(t)
+        out = [reader(t).ipa(s) for s, _ in groups]
+        iso = [reader(t).ipa(w) for _, rows in groups for _, _, w, _ in rows]
+        cells.append(run.errors(t, out, iso))
+    row = run.table({"tinyg2p": cells}, min).splitlines()[-1]
     assert row in "\n".join(lines("../README.md"))
 
 
