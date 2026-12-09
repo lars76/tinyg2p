@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="tinyg2p reads text as IPA in your browser, with the probability and alternatives of each word.">
 <title>tinyg2p: text to IPA</title>
+<link rel="icon" href="data:,">
 <style>
   :root {
     --bg: #f7f7f5; --box: #ffffff; --sunk: #fafaf9; --line: #e3e3df; --text: #1b1b1b; --muted: #6b6b6b;
@@ -440,16 +441,25 @@ out.addEventListener("mouseover", (e) => {
   if (el) { keep(); showCard(el); }
 });
 out.addEventListener("mouseout", (e) => { if (e.target.closest(".w") && !e.relatedTarget?.closest?.("#card")) hideSoon(); });
-// A focused word shows its card, so a tap shows it too. The arrow keys move to the previous or next word.
+// A focused word shows its card, so a tap shows it too. Left and right move to the previous or next word, up and down
+// pick the reading above or below in its card.
 out.addEventListener("focusin", (e) => {
   const el = e.target.closest(".w");
   if (el) showCard(el);
 });
 out.addEventListener("focusout", (e) => { if (!e.relatedTarget?.closest?.("#output .w")) hideCard(); });
 out.addEventListener("keydown", (e) => {
-  const el = e.target.closest(".w"), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-  if (!el || !step) return;
-  const next = out.querySelector(`.w[data-i="${Number(el.dataset.i) + step}"]`);
+  const el = e.target.closest(".w");
+  if (!el) return;
+  const i = Number(el.dataset.i), up = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (up) {
+    e.preventDefault();
+    pick(i, readings(i).indexOf(shown(i)) + up);
+    return;
+  }
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!step) return;
+  const next = out.querySelector(`.w[data-i="${i + step}"]`);
   if (!next) return;
   e.preventDefault();
   el.tabIndex = -1;
