@@ -40,6 +40,12 @@ pub struct Reader {
     cache: Cache,
 }
 
+impl std::fmt::Debug for Reader {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Reader").finish_non_exhaustive()
+    }
+}
+
 impl Reader {
     /// Parse model, the UTF-8 bytes of a `<L>.model.json.gz` file after gunzip. The error says what is malformed.
     pub fn new(model: &[u8]) -> Result<Reader, Error> {
@@ -81,7 +87,8 @@ impl Reader {
 
     /// The words of s that have a reading, each with its reading in context (the reading ipa gives) and at most k - 1
     /// other readings, with their probabilities. A k of 0 or above [`MAX_K`] is an error. New words are read on
-    /// all cores if there are at least 64 of them.
+    /// all cores if there are at least 64 of them. The cache keeps the readings of one k: a call with another k reads
+    /// every word again, so keep one k per reader.
     pub fn read(&self, s: &str, k: usize) -> Result<Vec<Word>, Error> {
         self.read_number(s, k as f64)
     }

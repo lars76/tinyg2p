@@ -36,11 +36,12 @@ export declare class G2P {
   static fromBytes(bytes: Uint8Array | ArrayBuffer): Promise<G2P>;
   /**
    * The words of text with their readings, each with at most k - 1 alternatives. k, taken as a number, must be an
-   * integer from 1 to MAX_K, else RangeError. A text that is no string is a TypeError.
+   * integer from 1 to MAX_K, else RangeError. A text that is no string is a TypeError. The cache keeps the readings
+   * of one k: a call with another k reads every word again, so keep one k per reader.
    */
   read(text: string, k?: number): Word[];
   /** text with each word replaced by its IPA reading in context. A lone surrogate comes back as U+FFFD. */
   ipa(text: string): string;
-  /** Free the WebAssembly memory of the model and its cache. The reader cannot be used after. */
+  /** Free the WebAssembly memory of the model and its cache. After it, read and ipa throw, and free does nothing. */
   free(): void;
 }

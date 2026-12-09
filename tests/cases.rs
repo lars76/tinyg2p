@@ -64,6 +64,13 @@ fn read_rejects_k_out_of_range() {
 }
 
 #[test]
+fn unknown_language_unwraps_with_a_message() {
+    // unwrap_err needs Reader: Debug.
+    let e = Reader::language("xx").unwrap_err().to_string();
+    assert!(e.starts_with("unknown language \"xx\""), "{e}");
+}
+
+#[test]
 fn read_agrees_with_ipa() {
     let mut g = Readers(HashMap::new());
     for row in rows("context_cases.tsv") {

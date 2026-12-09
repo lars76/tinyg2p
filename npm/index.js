@@ -60,14 +60,20 @@ export class G2P {
   }
 
   read(text, k = 1) {
-    return JSON.parse(this.#model.read(string(text), k));
+    return JSON.parse(this.#live().read(string(text), k));
   }
 
   ipa(text) {
-    return this.#model.ipa(string(text));
+    return this.#live().ipa(string(text));
   }
 
   free() {
-    this.#model.free();
+    this.#model?.free();
+    this.#model = null;
+  }
+
+  #live() {
+    if (!this.#model) throw new Error("this G2P was freed");
+    return this.#model;
   }
 }

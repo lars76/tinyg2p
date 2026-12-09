@@ -64,7 +64,8 @@ class G2P:
     def read(self, s: str, k: int = 1) -> list[Word]:
         """The words of s with their readings, each with at most k - 1 alternatives. Lone surrogates, which UTF-8
         cannot encode, are read as U+FFFD. A k that is no integer from 1 to 100 raises ValueError.
-        p can grow slightly with k: it sums the ways to the same reading among the readings kept."""
+        p can grow slightly with k: it sums the ways to the same reading among the readings kept. The cache keeps
+        the readings of one k: a call with another k reads every word again, so keep one k per reader."""
         try:
             return self._now.read(s, Word, k)
         except UnicodeEncodeError:

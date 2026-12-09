@@ -65,6 +65,9 @@ test("fromBytes takes a model gzipped or not, load rejects an unknown tag, k mus
     const g = await G2P.fromBytes(bytes);
     assert.equal(g.ipa("chico"), "ˈtʃiko");
     g.free();
+    assert.throws(() => g.ipa("chico"), /this G2P was freed/);
+    assert.throws(() => g.read("chico"), /this G2P was freed/);
+    g.free();
   }
   await assert.rejects(G2P.load("tlh"), /unknown language "tlh"/);
   // A name every object inherits is no language.
