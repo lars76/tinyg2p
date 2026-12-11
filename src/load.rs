@@ -110,8 +110,8 @@ struct InitialFile {
 
 /// One rule, each condition a list of set names: prev and target any of them, not_prev none, next all, not_next
 /// none. gap is "space" (the default) or "hyphen", then is "form" (the default), "keep", the name of a form
-/// table to take the form from instead of the table form and liaison, or, for the space gap only, the name of a
-/// pair map.
+/// table to take the form from instead of the table form and liaison, or the name of a pair map (for the hyphen gap
+/// between a host and its enclitic, word.rs clitic).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RuleFile {
@@ -297,9 +297,6 @@ fn context(mut c: ContextFile, index: &FxHashMap<char, usize>) -> Result<Context
             "keep" => Action::Keep,
             x => match pairs.iter().position(|n| n == x) {
                 None => Action::Form(table(x)?),
-                Some(_) if gap == Gap::Hyphen => {
-                    return Err(format!("model context rule: pair map {x} in a hyphen rule"));
-                }
                 Some(k) => Action::Pair(k),
             },
         };

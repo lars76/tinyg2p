@@ -180,6 +180,53 @@ impl Language {
             })
     }
 
+    /// Whether the reading of the cache key raw, if it has one, takes in the dot at its end: the dot of a chain
+    /// (z.B., F.B.I.) or of an exception key with one dot at its end (Dr., usw., sr. as Sr., BZW. on a line in
+    /// capitals). Such a dot ends no sentence by itself (text.rs chunk). A key held without its dot (en Mr) does not
+    /// take it, because a noun such as Lkw also ends sentences.
+    pub(crate) fn takes_dot(&self, raw: &str) -> bool {
+        let Some(w) = raw.strip_suffix('.') else { return false };
+        let w = w.trim_start_matches(|c: char| {
+            c == CAPS || c == '.' || c.is_whitespace() || matches!(c, '/' | '·' | '°') || is_edge_apostrophe(c)
+        });
+        if w.contains('.') {
+            return true;
+        }
+        let key = format!("{}.", self.straight(w));
+        self.exceptions.contains_key(&key)
+            || self.swapped(&key).is_some_and(|k| self.exceptions.contains_key(&k))
+            || raw.starts_with(CAPS) && self.dotted_caps.contains_key(&key.to_uppercase())
+    }
+
+    /// The key k of two or more letters and a dot with the case of its first letter swapped: lower-cased (E.g. to e.g.),
+    /// or upper-cased if k has no vowel letter (sr. to Sr., but not so. to So., which is also a word), else None.
+    fn swapped(&self, k: &str) -> Option<String> {
+        let letters = k.strip_suffix('.').unwrap_or(k);
+        letters.chars().nth(1)?;
+        if let Some(x) = lower_first(k) {
+            return Some(x);
+        }
+        let vowel = letters.to_lowercase().chars().any(|c| self.crf.spelling.vowel_letters.contains(&c));
+        let mut cs = k.chars();
+        let first = cs.next().filter(|c| c.is_lowercase() && !vowel)?;
+        Some(first.to_uppercase().chain(cs).collect())
+    }
+
+    /// Whether w, two capitals, is spelled although the exception list holds it in lower case: where the language
+    /// marks stress and the list holds w only in lower case, as an unstressed word (Italian AI, not the preposition ai,
+    /// English IT), and w is no Roman numeral (VI). text.rs scan reads such a word as on a line in capitals, so as that
+    /// word, next to another word in capitals (CAPO DI LEUCA).
+    pub(crate) fn spelled_caps(&self, w: &str) -> bool {
+        let mut cs = w.chars();
+        cs.next().is_some_and(char::is_uppercase)
+            && cs.next().is_some_and(char::is_uppercase)
+            && cs.next().is_none()
+            && self.crf.spelling.stress == Stress::Lexical
+            && !self.exceptions.contains_key(w)
+            && self.exceptions.get(&w.to_lowercase()).is_some_and(|x| !x.phones().contains(&STRESS))
+            && !self.numeral(w)
+    }
+
     /// Read one word. raw is a cache key (text.rs Token::key), so it may carry dots and marks.
     pub fn word(&self, raw: &str) -> Packed {
         self.reading(&Fast, raw)
@@ -208,6 +255,16 @@ impl Language {
             .or_else(|| line.and_then(|c| self.chain_caps.get(&c)))
         {
             return m.sure(self.exceptions[x].clone());
+        }
+        // A merged chain of single capitals that the list does not hold (F.B.I., J.R.R., text.rs chains) is spelled,
+        // else read as the word its letters make without the dots (N.A.S.A. as NASA).
+        let pieces: Vec<&str> = chain.strip_suffix('.').unwrap_or(".").split('.').collect();
+        if pieces.len() >= 2 && pieces.iter().all(|p| p.chars().count() == 1 && p.chars().all(char::is_uppercase)) {
+            let letters = pieces.concat();
+            return match self.spell(&letters, 2) {
+                Some(x) => m.sure(x),
+                None => self.reading(m, &letters),
+            };
         }
         if let Some(w) = raw.strip_prefix(CAPS) {
             return self.caps_line(m, w);
@@ -257,11 +314,13 @@ impl Language {
         if chained && n < 2 {
             return m.sure(Packed::new(&[]));
         }
-        // The exception list with a trailing dot (usw., M.).
+        // The exception list with a trailing dot (usw., M.), also with the case of its first letter swapped (E.g.,
+        // sr. as Sr.).
         if dotted && after.is_empty() {
             let key = format!("{written}.");
-            let lower = lower_first(&key).filter(|_| n > 1);
-            if let Some(x) = self.exceptions.get(&key).or_else(|| lower.and_then(|k| self.exceptions.get(&k))) {
+            if let Some(x) =
+                self.exceptions.get(&key).or_else(|| self.swapped(&key).and_then(|k| self.exceptions.get(&k)))
+            {
                 return m.sure(x.clone());
             }
         }
@@ -276,14 +335,28 @@ impl Language {
         }
         let normal = self.transliterate(&written);
         let lower = normal.to_lowercase();
+        // Two capitals held only as an unstressed lower-case word are spelled (spelled_caps: AI).
+        if self.spelled_caps(&written)
+            && let Some(x) = self.spell(&written, 2)
+        {
+            return m.sure(x);
+        }
         // The exception list as written, lower-cased and transliterated.
         for key in [&written, &written.to_lowercase(), &normal, &lower] {
             if let Some(x) = self.exceptions.get(key) {
                 return m.sure(x.clone());
             }
         }
-        // The dotted entry of a word written without its dots (zB, bzw).
-        if !dotted && let Some(k) = self.dotless.get(&written) {
+        // The dotted entry of a word written without its dots (zB, bzw), also with the case of its first letter swapped
+        // in lower case (sr as Sr.) if it has no vowel letter.
+        let vowel = lower.chars().any(|c| self.crf.spelling.vowel_letters.contains(&c));
+        if !dotted
+            && let Some(k) = self.dotless.get(&written).or_else(|| {
+                let lower = !vowel && written.starts_with(char::is_lowercase);
+                let swapped = lower.then(|| self.swapped(&format!("{written}."))).flatten()?;
+                self.dotless.get(swapped.strip_suffix('.').unwrap_or(&swapped))
+            })
+        {
             return m.sure(self.exceptions[k].clone());
         }
         if self.numeral(&written) {
@@ -295,7 +368,6 @@ impl Language {
         if !chained && let Some(x) = self.ending(m, &written) {
             return x;
         }
-        let vowel = lower.chars().any(|c| self.crf.spelling.vowel_letters.contains(&c));
         let capitals = written.chars().filter(|c| c.is_alphabetic()).all(char::is_uppercase);
         let capital = |c: Option<char>| c.is_some_and(char::is_uppercase);
         // A word without a vowel letter that starts and ends with a capital is spelled, also in mixed case (KfW).
@@ -325,25 +397,32 @@ impl Language {
             return x;
         }
         // A run of capitals after a lower-case letter is split off as a hyphen part, written U+2011 (BundID-Konto,
-        // MotoGP, but iPhone, BioNTech).
+        // MotoGP, but iPhone, BioNTech), when it ends the word or a hyphen ending or a plural s follows.
         let letters: Vec<char> = written.chars().collect();
         let run_end = |i: usize| letters[i..].iter().position(|c| !c.is_uppercase()).map_or(letters.len(), |k| i + k);
         let vowel_before = |i: usize| {
             letters[..i].iter().flat_map(|c| c.to_lowercase()).any(|c| self.crf.spelling.vowel_letters.contains(&c))
         };
-        if let Some(i) = (2..letters.len().saturating_sub(1)).find(|&i| {
-            letters[i - 2].is_alphabetic()
-                && letters[i - 1].is_lowercase()
+        let rest = |i: usize| letters[run_end(i)..].iter().collect::<String>();
+        let run_at = |i: usize| {
+            letters[i - 1].is_lowercase()
                 && letters[i].is_uppercase()
                 && letters[i + 1].is_uppercase()
-                && vowel_before(i)
-                && {
-                    let rest: String = letters[run_end(i)..].iter().collect();
-                    rest.is_empty()
-                        || rest.starts_with(is_hyphen)
-                        || self.endings.iter().any(|e| e.0 == self.straight(&rest))
-                }
-        }) {
+                && (rest(i).is_empty()
+                    || rest(i).starts_with(is_hyphen)
+                    || self.endings.iter().any(|e| e.0 == self.straight(&rest(i))))
+        };
+        // A single lower-case consonant letter before such a run is spelled with it if the two make an abbreviation
+        // that spell accepts (mRNA-Impfstoff as MRNA-Impfstoff, tRNAs, but sEXO, iOS).
+        if letters.len() > 2 && !vowel_before(1) && run_at(1) {
+            let run = letters[..run_end(1)].iter().collect::<String>().to_uppercase();
+            if self.spell(&run, 2).is_some() {
+                return self.reading(m, &format!("{run}{}", rest(1)));
+            }
+        }
+        if let Some(i) = (2..letters.len().saturating_sub(1))
+            .find(|&i| letters[i - 2].is_alphabetic() && vowel_before(i) && run_at(i))
+        {
             return self.reading(
                 m,
                 &format!(
@@ -449,10 +528,15 @@ impl Language {
                     .iter()
                     .any(|l| l.first().is_some_and(|p| self.crf.spelling.vowel(p)))
         };
-        // A symbol reads empty: two or more letters, no vowel letter, not all capitals, no letter read as a vowel (mm,
-        // pH, pt-BR pdf with an inserted i).
+        // Two or more letters without a vowel letter, not all capitals, and no letter read as a vowel: in lower case
+        // or with only its first letter a capital an abbreviation, spelled (Pd, Pnrr, ndr), else a symbol, which reads
+        // empty (pH, kWh). A word with an h is an interjection or a unit (hmm, shh, Hz) and reads empty too. A unit
+        // symbol after a number does not come here (see the unit step above).
         if n > 1 && !vowel && !capitals && !voiced() {
-            return m.sure(Packed::new(&[]));
+            let plain = written.chars().skip(1).all(char::is_lowercase) && !lower.contains('h');
+            return m.sure(
+                plain.then(|| self.spell(&written.to_uppercase(), 2)).flatten().unwrap_or_else(|| Packed::new(&[])),
+            );
         }
         // With read_apart a hyphen word whose parts have two or more letters takes the phones of its parts, each read
         // alone, and the ˈ of the part the whole reading stresses, else that of join (app-store æpˈstɔɹ). A word split
@@ -723,6 +807,23 @@ impl Language {
         })
     }
 
+    /// The reading of an ending with an apostrophe written apart from its host (Lockheed 's, it 's), whose cache key is
+    /// key, after the word read prev: the form of the ending for the last phone of prev (see ending). A dot after the
+    /// ending is not part of it (It was Lockheed 's.). None for any other key.
+    pub(crate) fn detached(&self, key: &str, prev: &Packed) -> Option<&Packed> {
+        if !key.starts_with(is_edge_apostrophe) {
+            return None;
+        }
+        let key = self.straight(key.strip_suffix('.').unwrap_or(key)).to_lowercase();
+        let forms = &self.endings.iter().find(|(e, _)| *e == key && e.starts_with('\''))?.1;
+        let last = prev.phones().into_iter().rev().find(|p| *p != STRESS)?;
+        forms
+            .iter()
+            .find(|(_, after)| after.iter().any(|a| a == last))
+            .or_else(|| forms.iter().find(|(_, after)| after.is_empty()))
+            .map(|f| &f.0)
+    }
+
     /// The reading of a word with a clitic, or None. normal is the transliterated word, the clitic is matched in
     /// lower case. Host and rest are read with word, so they keep their exception entries and letter names.
     fn clitic<M: Mode>(&self, m: &M, normal: &str) -> Option<M::R> {
@@ -759,21 +860,132 @@ impl Language {
         if m.pick(&host).is_empty() {
             return None;
         }
-        // The host takes its form when a context rule of the hyphen gap fires (est-il ɛ t i l).
+        // When a context rule of the hyphen gap fires, the host takes its form (est-il ɛ t i l), or host and clitic
+        // their phones of a pair map (Portuguese diz-se ˈdʒisi).
         m.push(&[host], |x| {
-            let host = &x[0];
-            let host = match self.context.decide(
+            let (mut host, mut clitic) = (x[0].clone(), c.clone());
+            let mut form = false;
+            match self.context.decide(
                 Prev::Other,
-                self.bits(key, host).0,
+                self.bits(key, &host).0,
                 Some(self.bits(&normal[i + 1..], c).1),
                 false,
                 Gap::Hyphen,
             ) {
-                Some(Action::Form(k)) => self.take(key, host, k).apply(host),
-                _ => host.clone(),
-            };
-            Some(self.join(&[host, c.clone()]))
+                Some(Action::Form(k)) => {
+                    host = self.take(key, &host, k).apply(&host);
+                    form = true;
+                }
+                Some(Action::Pair(k)) => {
+                    let pair = Context::edge(&host, true).zip(Context::edge(c, false));
+                    if let Some((a, b)) = pair.and_then(|(p, q)| self.context.pairs[k].get(&format!("{p} {q}")))
+                        && let Some(h) = Context::rewrite(&host, a, true)
+                        && let Some(t) = Context::rewrite(c, b, false)
+                    {
+                        (host, clitic) = (h, t);
+                    }
+                }
+                _ => {}
+            }
+            if let Some(h) = self.kept_before_ending(key, &x[0], &host, form, &normal[i..], &clitic) {
+                return Some(self.join(&[h, clitic]));
+            }
+            let kept = self.kept_vowel(key, &host, &normal[i..], &clitic);
+            Some(self.join(&[host, kept, clitic]))
         })
+    }
+
+    /// The host before its enclitic with the vowel of its last vowel letter, when the letters after that vowel letter
+    /// are a silent ending (French semblent-ils sɑ̃blətil, restent-elles ʁɛstətɛl), or None. The model must read the
+    /// vowel letter and the ending silent in the host alone, base (the host as read) must end in two consonant phones,
+    /// and a consonant must follow: the liaison phone the form of a context rule adds (semblent-ils), else the liaison
+    /// phone of the ending's last letter when a form rule fired but base already ends in that phone (restent-elles),
+    /// else the first phone of the clitic. The vowel is read as in kept_vowel, from the host without its ending, the
+    /// ending's last letter if a liaison phone follows, and the letters of the clitic. Known limit: -tu is not in the
+    /// clitic list of the French model, so parles-tu is read paʁlty, not paʁləty with the e that the rule of three consonants keeps.
+    fn kept_before_ending(
+        &self,
+        key: &str,
+        base: &Packed,
+        host: &Packed,
+        form: bool,
+        clitic_key: &str,
+        clitic: &Packed,
+    ) -> Option<Packed> {
+        let spelling = &self.crf.spelling;
+        let letters: Vec<char> = key.to_lowercase().chars().collect();
+        let j = letters.iter().rposition(|c| spelling.vowel_letters.contains(c))?;
+        if j + 1 == letters.len() || !letters.iter().all(|c| self.crf.index.contains_key(c)) {
+            return None;
+        }
+        let solid: Vec<&str> = base.phones().into_iter().filter(|p| *p != STRESS).collect();
+        if solid.len() < 2 || solid[solid.len() - 2..].iter().any(|p| spelling.vowel(p)) {
+            return None;
+        }
+        if self.crf.best_labels(&letters).labels[j..].iter().any(|y| !y.is_empty()) {
+            return None;
+        }
+        let (own, formed) = (base.phones(), host.phones());
+        let last = letters[letters.len() - 1];
+        // The phones after the inserted vowel inside the host: the liaison the form added, or the liaison phone of the
+        // last letter that base already ends in.
+        let liaison: Vec<String> = if formed.len() > own.len() && formed.starts_with(&own) {
+            formed[own.len()..].iter().map(|p| p.to_string()).collect()
+        } else if formed != own {
+            return None;
+        } else if let Some(p) = self.context.liaison.get(&last).filter(|q| {
+            form && Context::edge(clitic, false).is_some_and(|p| spelling.vowel(p))
+                && Context::edge(base, true) == Some(q.as_str())
+        }) {
+            vec![p.clone()]
+        } else {
+            vec![]
+        };
+        let next = liaison.first().map(|p| p.as_str()).or(Context::edge(clitic, false))?;
+        if spelling.vowel(next) {
+            return None;
+        }
+        let word: Vec<char> = letters[..=j]
+            .iter()
+            .copied()
+            .chain((!liaison.is_empty()).then_some(last))
+            .chain(clitic_key.to_lowercase().chars().filter(|&c| c != '-'))
+            .collect();
+        if !word.iter().all(|c| self.crf.index.contains_key(c)) {
+            return None;
+        }
+        let label = self.crf.best_labels(&word).labels[j];
+        if !label.iter().any(|p| spelling.vowel(p)) {
+            return None;
+        }
+        let phones: Vec<String> =
+            own.iter().map(|p| p.to_string()).chain(label.iter().map(|p| p.to_string())).chain(liaison).collect();
+        Some(Packed::new(&phones))
+    }
+
+    /// The phones between a host and its enclitic, both as read: none, unless the host ends in a vowel letter and its
+    /// reading in two consonant phones and the clitic starts with a consonant phone. Then that vowel letter is read as
+    /// the model reads it inside the host and the letters of the clitic, if that has a vowel phone (French
+    /// semble-t-il sɑ̃blətil, montre-le, where the ə stays after two consonants, but aime-t-il ɛmtil).
+    fn kept_vowel(&self, key: &str, host: &Packed, clitic_key: &str, clitic: &Packed) -> Packed {
+        let spelling = &self.crf.spelling;
+        let solid: Vec<&str> = host.phones().into_iter().filter(|p| *p != STRESS).collect();
+        let host_key = key.to_lowercase();
+        let consonants = solid.len() >= 2 && solid[solid.len() - 2..].iter().all(|p| !spelling.vowel(p));
+        let before = Context::edge(clitic, false).is_some_and(|p| !spelling.vowel(p));
+        if !consonants || !before || !host_key.chars().next_back().is_some_and(|c| spelling.vowel_letters.contains(&c))
+        {
+            return Packed::new(&[]);
+        }
+        let word: Vec<char> = host_key.chars().chain(clitic_key.to_lowercase().chars().filter(|&c| c != '-')).collect();
+        if !word.iter().all(|c| self.crf.index.contains_key(c)) {
+            return Packed::new(&[]);
+        }
+        let label = self.crf.best_labels(&word).labels[host_key.chars().count() - 1];
+        if !label.iter().any(|p| spelling.vowel(p)) {
+            return Packed::new(&[]);
+        }
+        Packed::new(&label.iter().map(|p| p.to_string()).collect::<Vec<_>>())
     }
 
     /// Join the readings of the parts of one word. One ˈ is kept: that of the first stressed part where the compound

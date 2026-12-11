@@ -73,8 +73,8 @@ fn unknown_language_unwraps_with_a_message() {
 #[test]
 fn read_agrees_with_ipa() {
     let mut g = Readers(HashMap::new());
-    for row in rows("context_cases.tsv") {
-        let (lang, text) = (&row[0], &row[1]);
+    for row in rows("context_cases.tsv").into_iter().chain(rows("cases.tsv")) {
+        let (lang, text) = (&row[0], &row[1].replace("\\r", "\r").replace("\\n", "\n"));
         let r = g.get(lang);
         let (mut out, mut at) = (String::new(), 0);
         for w in r.read(text, 3).unwrap() {

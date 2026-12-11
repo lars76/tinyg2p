@@ -87,3 +87,13 @@ test("fromBytes takes a model gzipped or not, load rejects an unknown tag, k mus
   }
   assert.ok(en.read("the", MAX_K).length);
 });
+
+test("the demo starts a browser in its own model, else in the main model of its language", () => {
+  const html = readFileSync(new URL("../demo/index.html", import.meta.url), "utf8");
+  const src = html.match(/^const state = .*\n^const model = .*$/m)[0];
+  const model = new Function("LANGUAGES", "location", `${src}\nreturn model;`)(["de-DE", "en-GB", "en-US", "fr-FR"], { hash: "" });
+  for (const t of ["en", "en-US", "en-AU", "en-CA", "en-IE"]) assert.equal(model(t), "en-US", t);
+  assert.equal(model("en-GB"), "en-GB");
+  assert.equal(model("de-AT"), "de-DE");
+  assert.equal(model("ja-JP"), undefined);
+});

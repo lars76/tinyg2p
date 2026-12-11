@@ -119,9 +119,13 @@ def test_ipa_after_read_is_cached():
 
 
 def test_readme():
-    # Scored as run.py scores every system: the sentences read whole, the words read alone.
+    # Scored as run.py scores every system: the sentences read whole, the words read alone. A bench tag without a
+    # shipped model is an empty cell.
     cells = []
     for t in run.TAGS:
+        if t not in LANGS:
+            cells.append(None)
+            continue
         groups = score.bench(t)
         out = [reader(t).ipa(s) for s, _ in groups]
         iso = [reader(t).ipa(w) for _, rows in groups for _, _, w, _ in rows]
@@ -167,6 +171,48 @@ def test_long_text_quote(lang, text):
 def test_long_text_chains(lang, line):
     g, s = G2P(lang), line * (2**21 // len(line))
     assert g.ipa(s) == rebuild(s, g.read(s))
+
+
+@pytest.mark.parametrize("gold, reading, right", [
+    ("ˈpɒt", "ˈpɑːt", False),  # LOT and PALM stay apart
+    ("ˈbʌtə", "ˈbətə", False),  # a stressed ʌ is not ə
+    ("fəɹ", "fə", False),  # the linking r of the gold is required
+    ("ˈkɑː", "ˈkɑɹ", False),  # no r before a consonant or a pause
+    ("ʌnˈhæpi", "ənˈhæpi", True),  # an unstressed ʌ counts as ə
+    ("ˈskwɛə", "ˈskweə", True),
+    ("ˈdɹɛs", "ˈdres", True),
+    ("ˈbɜːd", "ˈbəːd", True),
+])
+def test_judge_en_gb(gold, reading, right):
+    assert score.judge(reading, gold, "en-GB") == (right, right)
+
+
+def test_score_en_gb_rules():
+    # The tag en-GB takes its own rules: under those of en, ɑ for ɒ would count as right.
+    gold = [g for _, rows in score.bench("en-GB") for *_, g in rows]
+    assert score.score("en-GB", gold)[1] == 0
+    assert score.score("en-GB", [g.replace("ɒ", "ɑ") for g in gold])[2] > 0
+
+
+def test_score_split():
+    # A sentence output is cut at HTML tags, & and ‘ ’ as well, so the words around them align (<i>Gitan, Collect&Go,
+    # 보자’고).
+    assert [t for t in score.SPLIT.split(score.TAG.sub(" ", "“<i>ʒitɑ̃ kɔlɛkt&ɡo ‘p͈otɕa’ko <a href=x>")) if t] == ["ʒitɑ̃", "kɔlɛkt", "ɡo", "p͈otɕa", "ko"]
+
+
+def test_score_glued_number():
+    # A word takes the reading of the word alone only if a number is glued to it with nothing between them that SPLIT
+    # cuts at. 회고전 before (3월27일까지) keeps its reading of the sentence.
+    rows = [r for _, rs in score.bench("ko-KR") for r in rs]
+    gold = [g for *_, g in rows]
+    assert score.score("ko-KR", gold, ["x" if w == "회고전" else g for _, _, w, g in rows])[1] == 0
+
+
+@pytest.mark.parametrize("reading, gold, right", [("bɛnɛt", "benɛt", True), ("bɛnɛ", "benɛt", False), ("ʒuez", "ʒue", True), ("ʒuɛ", "ʒue", False)])
+def test_judge_fr_end(reading, gold, right):
+    # A French reading is right with or without a final liaison consonant or ə, so Bennett bɛnɛt keeps the free e and
+    # ɛ before the last vowel.
+    assert score.judge(reading, gold, "fr") == (right, right)
 
 
 @pytest.mark.parametrize("lang", ["tlh", "en", "en-us", "en_US"])
@@ -284,9 +330,8 @@ def test_pair_chain():
     assert words(core, "개 한") == [(0, 1, "kɛ"), (2, 3, "çan")]
     # A comma ends the chain, and a pair outside the map changes nothing.
     assert core.ipa("한, 개 어") == "han, kɛ ʌ"
-    # A map named like a table, a map in a hyphen rule, a class phone of two phones, a class named like a set or a built-in set.
-    for bad in ({"tables": {"tense": {}}}, {"rules": [{"target": ["T"], "then": "tense", "gap": "hyphen"}]}, {"phones": {"K": ["k h"]}},
-                {"phones": {"T": ["k"]}}, {"phones": {"STOP": ["k"]}}):
+    # A map named like a table, a class phone of two phones, a class named like a set or a built-in set.
+    for bad in ({"tables": {"tense": {}}}, {"phones": {"K": ["k h"]}}, {"phones": {"T": ["k"]}}, {"phones": {"STOP": ["k"]}}):
         with pytest.raises(ValueError):
             jamo(context=context(**bad))
 
@@ -318,10 +363,20 @@ def test_pair_rule():
     # A comma ends the chain, and a target keeps its only phone.
     assert core.ipa("국, 한 개개 한") == "kuk, han k han"
     for bad in ({"pairs": {"aspirate": {"k": ["", "kʰ"]}}}, {"pairs": {"aspirate": {"k h ʌ": ["", "kʰ"]}}}, {"pairs": {"aspirate": {" k": ["", "kʰ"]}}},
-                {"pairs": {"aspirate": {"k h": ["ŋ", ""]}}},
-                {"rules": [{"target": ["K"], "then": "aspirate", "gap": "hyphen"}]}):
+                {"pairs": {"aspirate": {"k h": ["ŋ", ""]}}}):
         with pytest.raises(ValueError):
             jamo(context=context(**bad))
+
+
+def test_pair_hyphen():
+    # A pair map in a hyphen rule rewrites the last phone of the host and the first phone of its enclitic, as
+    # Portuguese diz-se is ˈdʒisi with one s: n before the clitic 개 (k ɛ) is dropped. A pair outside the map changes
+    # nothing.
+    context = {"sets": {}, "initial": {}, "liaison": {}, "tables": {}, "pairs": {"merge": {"n k": ["", "k"]}},
+               "rules": [{"gap": "hyphen", "then": "merge"}], "phrases": []}
+    core = jamo(context=context, clitics={"-개": "k ɛ"})
+    assert words(core, "한-개 국-개") == [(0, 3, "hakɛ"), (4, 7, "kukkɛ")]
+    assert core.ipa("한-개 국-개") == "hakɛ kukkɛ"
 
 
 def test_rewritten_bits():

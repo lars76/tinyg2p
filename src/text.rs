@@ -590,6 +590,23 @@ fn scan(s: &str, lang: &Language) -> Vec<Token> {
         });
     }
     mark_capitals(s, &mut out);
+    // A word of two capitals that word.rs would spell although the list holds it in lower case (Language::spelled_caps)
+    // is read as on a line in capitals, so as that word, next to another word in capitals with only whitespace between
+    // (CAPO DI LEUCA, but l'AI, iPhone SE).
+    for i in 0..out.len() {
+        let t = out[i];
+        if t.caps || t.end - t.start > 4 || !lang.spelled_caps(&s[t.start..t.end]) {
+            continue;
+        }
+        // Whether the word other, with the gap between the two, is such a neighbour.
+        let next_to =
+            |other: &Token, gap: &str| capitals(&s[other.start..other.end]) && gap.chars().all(char::is_whitespace);
+        if i > 0 && next_to(&out[i - 1], &s[out[i - 1].end..t.start])
+            || out.get(i + 1).is_some_and(|n| next_to(n, &s[t.end..n.start]))
+        {
+            out[i].caps = true;
+        }
+    }
     chains(s, out, lang)
 }
 
@@ -633,8 +650,19 @@ fn chains(s: &str, tokens: Vec<Token>, lang: &Language) -> Vec<Token> {
             }
             j += 1;
         }
+        // A chain of 2 or more single capitals that no other piece touches (F.B.I., J.R.R.) is merged too, and read as
+        // its letters without the dots (word.rs). Other chains not held stay apart (a.a.O.).
+        let capital = |t: &Token| {
+            let mut c = s[t.start..t.end].chars();
+            c.next().is_some_and(char::is_uppercase) && c.next().is_none()
+        };
+        let mut k = i;
+        while k + 1 < tokens.len() && capital(&tokens[k]) && capital(&tokens[k + 1]) && touch(k, k + 1) {
+            k += 1;
+        }
+        let capitals = (k > i && capital(&tokens[i]) && !(i > 0 && touch(i - 1, i)) && !touch(k, k + 1)).then_some(k);
         // A chain that a piece touches without a gap, before or after, is part of a longer one (S.A. in U.S.A.).
-        match held_at.filter(|&j| !(i > 0 && touch(i - 1, i)) && !touch(j, j + 1)) {
+        match held_at.filter(|&j| !(i > 0 && touch(i - 1, i)) && !touch(j, j + 1)).or(capitals) {
             Some(j) => {
                 let (a, b) = (tokens[i], tokens[j]);
                 out.push(Token {
@@ -698,10 +726,29 @@ impl Packed {
     }
 }
 
-/// A cache entry: the reading and its set bits as (target, next) (Language::bits).
+/// A cache entry: the reading, its set bits as (target, next) (Language::bits), and whether it takes in the dot at the
+/// end of its key (dot).
 pub struct Slot {
     reading: Packed,
     bits: (u64, u64),
+    dot: bool,
+}
+
+/// Whether the reading r of cache key w takes in the dot at the end of w (Language::takes_dot).
+fn dot(lang: &Language, w: &str, r: &Packed) -> bool {
+    w.ends_with('.') && !r.is_empty() && lang.takes_dot(w)
+}
+
+/// The end of a word that ends at byte end of s, past the dot after it if its reading takes that dot in (takes), so ipa
+/// drops the dot and read counts it in the word. Such a dot is an abbreviation's (Dr. Müller), not a sentence end. It
+/// stays at the end of the text or a line, where the abbreviation may end a sentence (Er ist Dr.), and before a letter
+/// (St.Gallen, U.S.A.Then).
+fn past_dot(s: &str, end: usize, takes: bool) -> usize {
+    if !takes || s[end + 1..].starts_with(is_letter) {
+        return end;
+    }
+    let tail = s[end + 1..].trim_start_matches(|c: char| c.is_whitespace() && line_breaks(c, false) == 0);
+    if tail.chars().next().is_none_or(|c| line_breaks(c, false) > 0) { end } else { end + 1 }
 }
 
 /// The line breaks c adds, given whether the character before was \r (cr). \r\n counts once, a paragraph separator
@@ -949,7 +996,7 @@ impl Reading {
 pub struct Word {
     /// The first byte of the word in the text.
     pub start: usize,
-    /// The byte after the word.
+    /// The byte after the word, after its dot if ipa drops that dot (an abbreviation inside a sentence, Dr. Müller).
     pub end: usize,
     /// The reading ipa gives.
     pub reading: Reading,
@@ -996,7 +1043,11 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
         trim(&cache.words, CAP);
         let mut words = cache.words.write().unwrap_or_else(PoisonError::into_inner);
         for (&(_, w), e) in missing.iter().zip(&got) {
-            words.entry(w.into()).or_insert_with(|| Slot { reading: e[0].0.clone(), bits: e[0].2 });
+            words.entry(w.into()).or_insert_with(|| Slot {
+                reading: e[0].0.clone(),
+                bits: e[0].2,
+                dot: dot(lang, w, &e[0].0),
+            });
         }
         drop(words);
         let mut guard = cache.spreads.write().unwrap_or_else(PoisonError::into_inner);
@@ -1007,6 +1058,16 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
     }
     let have: Vec<Readings> = have.into_iter().map(|e| e.unwrap()).collect();
     let pick = |j: usize| &have[ids[j] as usize][0];
+    // The pick of each word, or of an ending written apart its form after the word before (apart).
+    let picks: Vec<(&Packed, (u64, u64))> = (0..tokens.len())
+        .map(|j| {
+            let before = j.checked_sub(1).map(|i| (tokens[i].key_end, &pick(i).0));
+            match apart(lang, s, &tokens[j], &keys[j], before) {
+                Some(r) => (r, lang.bits(&keys[j], r)),
+                None => (&pick(j).0, pick(j).2),
+            }
+        })
+        .collect();
     let span = |j: usize| (tokens[j].start, tokens[j].end);
     let mut ctx: Vec<Option<Packed>> = vec![None; tokens.len()];
     let mut others: Vec<Vec<(Packed, f64)>> = vec![vec![]; tokens.len()];
@@ -1017,12 +1078,12 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
             let (_, hold) = fork.push(s, j, span(j), &keys[j], a, *bits);
             let r = match (hold, j + 1 < tokens.len()) {
                 (false, _) => None,
-                (true, true) => fork.push(s, j + 1, span(j + 1), &keys[j + 1], &pick(j + 1).0, pick(j + 1).2).0,
+                (true, true) => fork.push(s, j + 1, span(j + 1), &keys[j + 1], picks[j + 1].0, picks[j + 1].1).0,
                 (true, false) => fork.finish(s),
             };
             others[j].push((r.and_then(|x| x.1).unwrap_or_else(|| a.clone()), *p));
         }
-        if let (Some((h, Some(r))), _) = walk.push(s, j, span(j), &keys[j], &pick(j).0, pick(j).2) {
+        if let (Some((h, Some(r))), _) = walk.push(s, j, span(j), &keys[j], picks[j].0, picks[j].1) {
             ctx[h.k] = Some(r);
         }
     }
@@ -1031,16 +1092,17 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
     }
     let mut out = vec![];
     for (j, t) in tokens.iter().enumerate() {
-        let (own, p) = (&pick(j).0, pick(j).1);
+        let (own, p) = (picks[j].0, pick(j).1);
         if ctx[j].is_none() && own.is_empty() {
             continue;
         }
+        let end = past_dot(s, t.end, ctx[j].is_none() && dot(lang, &keys[j], own));
         let r = ctx[j].take().unwrap_or_else(|| own.clone());
         let mix = std::iter::once((r.clone(), p)).chain(std::mem::take(&mut others[j]));
         // Dist::new puts the pick first.
         let mut readings = Dist::new(r, p, mix, k).0.into_iter().map(|(packed, p)| Reading { packed, p });
         let Some(reading) = readings.next() else { continue };
-        out.push(Word { start: t.start, end: t.end, reading, alternatives: readings.collect() });
+        out.push(Word { start: t.start, end, reading, alternatives: readings.collect() });
     }
     out
 }
@@ -1081,6 +1143,22 @@ fn cuts(s: &str, n: usize) -> Vec<usize> {
     out
 }
 
+/// The reading of token t with cache key key if it is an ending with an apostrophe written apart from the word before
+/// it (Language::detached): prev, the end byte of its key and its reading, is separated from the apostrophe by
+/// whitespace without a line break (Lockheed 's). The key end is after the dot of a host such as Mr. or U.S., so Mr. 's
+/// takes the ending too.
+fn apart<'a>(lang: &'a Language, s: &str, t: &Token, key: &str, prev: Option<(usize, &Packed)>) -> Option<&'a Packed> {
+    if t.key_start == t.start {
+        return None;
+    }
+    let (end, r) = prev?;
+    let gap = s.get(end..t.key_start)?;
+    if gap.is_empty() || !gap.chars().all(char::is_whitespace) || breaks(gap) > 0 {
+        return None;
+    }
+    lang.detached(key, r)
+}
+
 /// The words of a text and their keys.
 type Scanned<'a> = (Vec<Token>, Vec<Cow<'a, str>>);
 
@@ -1101,19 +1179,27 @@ fn chunk<'a>(
     let mut out = String::with_capacity(s.len() + s.len() / 2);
     let (mut at, mut missing) = (0, FxHashSet::default());
     let mut walk = Walk::new(lang);
+    let mut prev: Option<(usize, &Packed)> = None;
+    // Whether a held word with its reading in context r (None: its own) takes in the dot after it. A word that changes
+    // in context reads as another word (Lady Di.), so its dot is no abbreviation's.
+    let held_dot =
+        |h: &Held, r: &Option<Packed>| r.is_none() && h.key.ends_with('.') && c.get(h.key).is_some_and(|e| e.dot);
     for (t, w) in tokens.iter().zip(keys) {
         match c.get(w.as_ref()) {
             Some(e) if missing.is_empty() => {
-                let (held, hold) = walk.push(s, 0, (t.start, t.end), w, &e.reading, e.bits);
+                let own = apart(lang, s, t, w, prev);
+                prev = Some((t.key_end, &e.reading));
+                let (r, bits) = own.map_or((&e.reading, e.bits), |r| (r, lang.bits(w, r)));
+                let (held, hold) = walk.push(s, 0, (t.start, t.end), w, r, bits);
                 if let Some((h, r)) = held {
                     out.push_str(&s[at..h.start]);
                     out.push_str(r.as_ref().unwrap_or(h.r).ipa());
-                    at = h.end;
+                    at = past_dot(s, h.end, held_dot(&h, &r));
                 }
-                if !hold && !e.reading.is_empty() {
+                if !hold && !r.is_empty() {
                     out.push_str(&s[at..t.start]);
-                    out.push_str(e.reading.ipa());
-                    at = t.end;
+                    out.push_str(r.ipa());
+                    at = past_dot(s, t.end, e.dot);
                 }
             }
             Some(_) => {}
@@ -1128,7 +1214,7 @@ fn chunk<'a>(
     if let Some((h, r)) = walk.finish(s) {
         out.push_str(&s[at..h.start]);
         out.push_str(r.as_ref().unwrap_or(h.r).ipa());
-        at = h.end;
+        at = past_dot(s, h.end, held_dot(&h, &r));
     }
     out.push_str(&s[at..]);
     Ok(out)
@@ -1172,12 +1258,13 @@ pub fn ipa(cache: &Cache, lang: &Language, s: &str) -> Vec<String> {
         let read = map((missing.len() >= PAR).then(self::pool).flatten(), &missing, |w| {
             let r = lang.word(w);
             let b = lang.bits(w, &r);
-            (r, b)
+            let d = dot(lang, w, &r);
+            (r, b, d)
         });
         let mut guard = cache.words.write().unwrap_or_else(PoisonError::into_inner);
         guard.reserve(missing.len());
-        for (w, (e, bits)) in missing.iter().zip(read) {
-            guard.insert(w.as_ref().into(), Slot { reading: e, bits });
+        for (w, (e, bits, dot)) in missing.iter().zip(read) {
+            guard.insert(w.as_ref().into(), Slot { reading: e, bits, dot });
         }
     }
     parts.into_iter().map(|x| x.unwrap()).collect()
