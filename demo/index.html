@@ -178,6 +178,7 @@ const HIDE = 250;
 const EXAMPLES = {
   "de-DE": "Die Kinder lesen die Zeitung am Bahnhof.",
   "en-US": "The children read the newspaper at the station.",
+  "en-GB": "The children read the newspaper at the station.",
   "fr-FR": "Les enfants lisent le journal à la gare.",
   "es-ES": "Los niños leen el periódico en la estación.",
   "it-IT": "I bambini leggono il giornale alla stazione.",
@@ -502,10 +503,11 @@ for (const b of document.querySelectorAll(".copy")) b.addEventListener("click", 
 
 // One option per shipped model, named by the browser: German (Germany), English (United States), ...
 const names = new Intl.DisplayNames(["en"], { type: "language", languageDisplay: "standard" });
-// The start language comes from the URL, else from the first of the browser's languages with a model (en-GB gives
-// en-US), else it is en-US.
-const state = new URLSearchParams(location.hash.slice(1)), base = (t) => t.split("-")[0].toLowerCase();
-const model = (t) => LANGUAGES.find((l) => l === t) ?? LANGUAGES.find((l) => base(l) === base(t));
+// The start language comes from the URL, else from the first of the browser's languages with a model, else it is
+// en-US. A tag takes its own model (en-GB), else the main model of its language in MAIN, else a model of its language.
+// The main English model is en-US, so en, en-AU, en-CA and en-IE (Irish English is rhotic) start in en-US.
+const state = new URLSearchParams(location.hash.slice(1)), base = (t) => t.split("-")[0].toLowerCase(), MAIN = { en: "en-US" };
+const model = (t) => LANGUAGES.find((l) => l === t) ?? LANGUAGES.find((l) => MAIN[base(t)] ? l === MAIN[base(t)] : base(l) === base(t));
 const start = [state.get("lang"), ...navigator.languages].map((t) => t && model(t)).find(Boolean) ?? "en-US";
 $("lang").append(...LANGUAGES.map((t) => new Option(names.of(t), t, t === start, t === start)));
 $("input").value = state.get("text") ?? "";

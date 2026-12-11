@@ -2,6 +2,9 @@
 de-DE	Das Krankenhaus kostet 120 Euro.	das ˈkʁaŋkənhaʊs ˈkɔstət 120 ˈɔʏʁo.
 de-DE	Die Bundesregierung plant 2025 neue Gesetze.	diː ˈbʊndəsʁeɡiːʁʊŋ ˈplaːnt 2025 ˈnɔʏə ɡəˈzɛtsə.
 en-US	The CEO bought an old guitar in the USA.	ðə siːiːˈoʊ ˈbɔt ən ˈoʊld ɡɪˈtɑɹ ɪn ðə juːɛsˈeɪ.
+en-GB	The CEO bought an old guitar in the USA.	ðə siːiːˈəʊ ˈbɔːt ən ˈəʊld ɡɪˈtɑːɹ ɪn ðə juːɛsˈeɪ.
+en-GB	The BBC and the NHS.	ðə biːbiːˈsiː ənd ði ɛneɪtʃˈɛs.
+en-GB	ZDF and the CEO	zɛddiːˈɛf ənd ðə siːiːˈəʊ
 fr-FR	Les enfants ont un grand appartement.	lez ɑ̃fɑ̃ ɔ̃ ɛ̃ ɡʁɑ̃t apaʁtəmɑ̃.
 es-ES	La Organización Mundial de la Salud publicó el informe.	la oɾɡaniθaˈθjon munˈdjal de la saˈlud publiˈko el inˈfoɾme.
 de-DE	Baden-Württemberg	baːdənˈvʏʁtəmbɛʁk
@@ -31,57 +34,67 @@ de-DE	https://www.example.org/foo und name@host.org	https://www.example.org/foo 
 de-DE	Müller &amp; Söhne	ˈmʏlɐ &amp; ˈzøːnə
 # An abbreviation that the exception list holds with its dot reads as its entry, and so does a held chain with or without spaces.
 de-DE	usw.	ʊntzoːˈvaɪtɐ.
-de-DE	z. B. und z.B. und zB	tsʊmˈbaɪʃpiːl. ʊnt tsʊmˈbaɪʃpiːl. ʊnt tsʊmˈbaɪʃpiːl
-de-DE	z. B. u. U.	tsʊmˈbaɪʃpiːl. ʊntɐˈʊmʃtɛndən.
-en-US	Mr. John F. Kennedy	ˈmɪstəɹ. ˈdʒɑn ˈɛf. ˈkɛnədi
-en-US	e.g. this	fəɹɪɡˈzæmpəl. ˈðɪs
-en-US	e.g., this	fəɹɪɡˈzæmpəl., ˈðɪs
-en-US	a.m. after 10 a.m.	eɪˈɛm. ˈæftəɹ 10 eɪˈɛm.
-en-US	at 10 a. m. today	ət 10 eɪˈɛm. təˈdeɪ
-fr-FR	M. Dupont	məsjø. dypɔ̃
+de-DE	z. B. und z.B. und zB	tsʊmˈbaɪʃpiːl ʊnt tsʊmˈbaɪʃpiːl ʊnt tsʊmˈbaɪʃpiːl
+de-DE	z. B. u. U.	tsʊmˈbaɪʃpiːl ʊntɐˈʊmʃtɛndən.
+en-US	Mr. John F. Kennedy	ˈmɪstəɹ ˈdʒɑn ˈɛf. ˈkɛnədi
+en-US	e.g. this	fəɹɪɡˈzæmpəl ˈðɪs
+en-US	e.g., this	fəɹɪɡˈzæmpəl, ˈðɪs
+en-US	a.m. after 10 a.m.	eɪˈɛm ˈæftəɹ 10 eɪˈɛm.
+en-US	at 10 a. m. today	ət 10 eɪˈɛm təˈdeɪ
+fr-FR	M. Dupont	məsjø dypɔ̃
 fr-FR	av. J.-C.	avɑ̃ʒezykʁi.
-de-DE	Zeitschr. und Instr.	ˈtsaɪtʃʁɪft. ʊnt ɪnstʁuˈmɛnt.
-de-DE	Jan. Febr. Aug. Sept. Okt. Nov. Dez.	ˈjanuaːɐ. ˈfeːbʁuaːɐ. aʊˈɡʊst. zɛpˈtɛmbɐ. ɔkˈtoːbɐ. noˈvɛmbɐ. deˈtsɛmbɐ.
-de-DE	Ca. 20	ˈtsɪʁka. 20
-de-DE	Mio. Mrd. Prof. etc. e.V.	mɪˈljoːnən. mɪˈljaʁdən. pʁoˈfɛsoːɐ. ɛtˈtseːteʁa. eːˈfaʊ.
+de-DE	Zeitschr. und Instr.	ˈtsaɪtʃʁɪft ʊnt ɪnstʁuˈmɛnt.
+de-DE	Jan. Febr. Aug. Sept. Okt. Nov. Dez.	ˈjanuaːɐ ˈfeːbʁuaːɐ aʊˈɡʊst zɛpˈtɛmbɐ ɔkˈtoːbɐ noˈvɛmbɐ deˈtsɛmbɐ.
+de-DE	Ca. 20	ˈtsɪʁka 20
+de-DE	Mio. Mrd. Prof. etc. e.V.	mɪˈljoːnən mɪˈljaʁdən pʁoˈfɛsoːɐ ɛtˈtseːteʁa eːˈfaʊ.
 fr-FR	n° 5 et N° 3	nymeʁo 5 e nymeʁo 3
-de-DE	o.Ä. i.d.R. USt. BVerfG	oːdɐˈɛːnlɪçəs. ɪndeːɐˈʁeːɡəl. ˈʊmzatsʃtɔʏɐ. ˈbʊndəsfɛɐfasʊŋsɡəʁɪçt
-en-US	Rev. Gen. Art. max.	ˈɹɛvəɹənd. ˈdʒɛnəɹəl. ˈɑɹt. ˈmæks.
-es-ES	p.ej. Excmo.	poɾeˈxemplo. eksθelenˈtisimo.
+de-DE	o.Ä. i.d.R. USt. BVerfG	oːdɐˈɛːnlɪçəs ɪndeːɐˈʁeːɡəl ˈʊmzatsʃtɔʏɐ ˈbʊndəsfɛɐfasʊŋsɡəʁɪçt
+en-US	Rev. Gen. Art. max.	ˈɹɛvəɹənd ˈdʒɛnəɹəl ˈɑɹt. ˈmæks.
+es-ES	p.ej. Excmo.	poɾeˈxemplo eksθelenˈtisimo.
 es-ES	EE.UU.	esˈtados.uˈnidos.
-es-ES	Sr. Sra. nº S.A.	seˈɲoɾ. seˈɲoɾa. ˈnumeɾo eseˈa.
-es-ES	la Dra. García y el Sr. López, etc.	la dokˈtoɾa. ɡaɾˈθia i el seˈɲoɾ. ˈlopeθ, etˈθeteɾa.
-es-ES	pág. 12 y núm. 3	ˈpaxina. 12 i ˈnumeɾo. 3
-es-ES	Ud. y Uds.	usˈted. i usˈtedes.
+es-ES	Sr. Sra. nº S.A.	seˈɲoɾ seˈɲoɾa ˈnumeɾo eseˈa.
+es-ES	la Dra. García y el Sr. López, etc.	la dokˈtoɾa ɡaɾˈθia i el seˈɲoɾ ˈlopeθ, etˈθeteɾa.
+es-ES	pág. 12 y núm. 3	ˈpaxina 12 i ˈnumeɾo 3
+es-ES	Ud. y Uds.	usˈted i usˈtedes.
 es-ES	1.º y 2.ª	1.º i 2.ª
 es-ES	n.º 5	ˈnumeɾo 5
-en-US	1990 p. 45	1990 ˈpeɪdʒ. 45
-en-US	Feb. 3	ˈfɛbjuːɛɹi. 3
+en-US	1990 p. 45	1990 ˈpeɪdʒ 45
+en-US	Feb. 3	ˈfɛbjuːɛɹi 3
 # A held chain inside a longer chain is not read as that chain (S.A. of U.S.A.).
 en-US	U.S.A.	juːɛsˈeɪ.
 # On a line in capitals a held chain is found in any case. In mixed text it is also found with a capital first letter, so initials that spell a held chain read as it.
-de-DE	DAS GILT U. A. FÜR KINDER	das ˈɡɪlt ʊntɐˈandəʁəm. fyːɐ ˈkɪndɐ
-en-US	SEE E.G. THE LIST	ˈsiː fəɹɪɡˈzæmpəl. ðə ˈlɪst
+de-DE	DAS GILT U. A. FÜR KINDER	das ˈɡɪlt ʊntɐˈandəʁəm fyːɐ ˈkɪndɐ
+en-US	SEE E.G. THE LIST	ˈsiː fəɹɪɡˈzæmpəl ðə ˈlɪst
 en-US	Bertram, E. G., 1949	ˈbəɹtɹəm, ˈiː. ˈdʒiː., 1949
-de-DE	von M. E. Braddon und A. D. Hope	fɔn maɪnəsɛɐˈaxtəns. bʁaˈdoːn ʊnt aʊsɐˈdiːnst. ˈhɔʊp
-de-DE	Text\nZ. B. Äpfel	ˈtɛkst\ntsʊmˈbaɪʃpiːl. ˈɛpfəl
-de-DE	- Z. B. Hunde und » Z. B. Katzen	- tsʊmˈbaɪʃpiːl. ˈhʊndə ʊnt » tsʊmˈbaɪʃpiːl. ˈkatsən
-es-ES	¿P. ej. Madrid?	¿poɾeˈxemplo. maˈdɾid?
-de-DE	von J. A. D. Schmidt	fɔn ˈjɔt. aʊsɐˈdiːnst. ˈʃmɪt
-de-DE	HUNDE u. A. KATZEN	ˈhʊndə ʊntɐˈandəʁəm. ˈkatsən
-de-DE	ES WAR 50 v. CHR. IN ROM	ɛs vaːɐ 50 foːɐˈkʁɪstʊs. ɪn ˈʁoːm
+de-DE	von M. E. Braddon und A. D. Hope	fɔn maɪnəsɛɐˈaxtəns bʁaˈdoːn ʊnt aʊsɐˈdiːnst ˈhɔʊp
+de-DE	Text\nZ. B. Äpfel	ˈtɛkst\ntsʊmˈbaɪʃpiːl ˈɛpfəl
+de-DE	- Z. B. Hunde und » Z. B. Katzen	- tsʊmˈbaɪʃpiːl ˈhʊndə ʊnt » tsʊmˈbaɪʃpiːl ˈkatsən
+es-ES	¿P. ej. Madrid?	¿poɾeˈxemplo maˈdɾid?
+de-DE	von J. A. D. Schmidt	fɔn ˈjɔt. aʊsɐˈdiːnst ˈʃmɪt
+de-DE	HUNDE u. A. KATZEN	ˈhʊndə ʊntɐˈandəʁəm ˈkatsən
+de-DE	ES WAR 50 v. CHR. IN ROM	ɛs vaːɐ 50 foːɐˈkʁɪstʊs ɪn ˈʁoːm
 # A chain of letters and dots that the list does not hold stays as written, and so does a word without a vowel letter before a dot that is not all capitals.
 de-DE	a.a.O.	a.a.O.
 de-DE	Ztg.	Ztg.
-en-US	Brown v. United States	ˈbɹaʊn ˈvəɹsəs. juːˈnaɪtɪd ˈsteɪts
+# A chain of two or more single capitals that no other piece touches is spelled like its letters without the dots, or read as the word they make when it looks like one.
+en-US	F.B.I. agents	ɛfbiːˈaɪ ˈeɪdʒənts
+en-US	J.R.R. Tolkien	dʒeɪɑɹˈɑɹ ˈtɔlkiːn
+en-US	A.T. and T.	eɪˈtiː ənd ˈtiː.
+en-US	N.A.S.A.	ˈnæsə.
+en-US	THE F.B.I. FILES	ði ɛfbiːˈaɪ ˈfaɪlz
+en-US	i.d.	i.d.
+de-DE	B.R.D.	beːɛʁˈdeː.
+de-DE	U.d.S.S.R.	U.d.S.S.R.
+fr-FR	S.N.C.F.	ɛsɛnseɛf.
+en-US	Brown v. United States	ˈbɹaʊn ˈvəɹsəs juːˈnaɪtɪd ˈsteɪts
 # A word before a dot that is no held abbreviation is read as a word.
 de-DE	lassen. Dann	ˈlasən. ˈdan
 # A single capital before a dot reads its letter name, and a spelled abbreviation before a dot is spelled.
 en-US	Robert A. Heinlein	ˈɹɑbəɹt ˈeɪ. ˈhaɪnlaɪn
 es-ES	José Y. Pérez y Juan E. Gómez	xoˈse ˈʝe. ˈpeɾeθ i ˈxwan ˈe. ˈɡomeθ
 fr-FR	Marguerite Y. Durand	maʁɡəʁit iɡʁɛk. dyʁɑ̃
-de-DE	Z. B. heute und Z.B. morgen	tsʊmˈbaɪʃpiːl. ˈhɔʏtə ʊnt tsʊmˈbaɪʃpiːl. ˈmɔʁɡən
-es-ES	en el 300 a.C. y el 200 A.C.	en el 300 antesdeˈkɾisto. i el 200 antesdeˈkɾisto.
+de-DE	Z. B. heute und Z.B. morgen	tsʊmˈbaɪʃpiːl ˈhɔʏtə ʊnt tsʊmˈbaɪʃpiːl ˈmɔʁɡən
+es-ES	en el 300 a.C. y el 200 A.C.	en el 300 antesdeˈkɾisto i el 200 antesdeˈkɾisto.
 de-DE	Helmut S. kam	ˈhɛlmuːt ˈɛs. ˈkaːm
 en-US	vitamin B.	ˈvaɪtəmən ˈbiː.
 en-US	J. K. Rowling	ˈdʒeɪ. ˈkeɪ. ˈɹoʊlɪŋ
@@ -97,27 +110,35 @@ es-ES	Felipe VI y el siglo XXI	feˈlipe VI i el ˈsiɡlo XXI
 fr-FR	XIXème siècle	XIXème sjɛkl
 # Roman numerals with L, C, D or M are not kept: CD, MD and XL are spelled.
 en-US	CD MD XL	siːˈdiː ɛmˈdiː ɛksˈɛl
-# A word without a vowel letter that is not all capitals and in which the model reads no letter as a vowel stays as written (mm, kg, pH, Mr, pt-BR pdf). Spanish by is read.
-de-DE	12 mm und 5 kg und pH	12 mm ʊnt 5 kg ʊnt pH
-fr-FR	Mr Dupont et M. Dupont	Mr dypɔ̃ e məsjø. dypɔ̃
-es-ES	Mr Pérez y Sr. Pérez	Mr ˈpeɾeθ i seˈɲoɾ. ˈpeɾeθ
+# A word without a vowel letter that is not all capitals and in which the model reads no letter as a vowel is spelled by its letter names in lower case or with only its first letter a capital (Mr, pt-BR pdf, Italian Pd, Pnrr, ndr, pm), unless it has an h (hmm, Hz). In other mixed case it stays as written (pH, kWh), and so does a unit after a number (12 mm) that the list does not hold. A unit the list holds reads as its word (5 km, Italian 50 Hz). Spanish by is read.
+it-IT	il Pd e il Pnrr, i Btp, la Bce (ndr) e il pm	il pidˈdi e il pienneerreˈɛrre, i bittipˈpi, la ˈbtʃe (ennediˈɛrre) e il piˈɛmme
+it-IT	alle 5 pm, 3 km e 50 Hz	alle 5 pm, 3 kiˈlɔmetri e 50 ˈɛrts
+en-US	hmm, shh and kWh	hmm, shh ənd kWh
+es-ES	el Pd y la AI	el peˈde i la aˈi
+# Two capitals that the list holds only in lower case, as an unstressed word, are spelled where the language marks stress (Italian AI, not the preposition ai), unless they are a Roman numeral or stand next to another word in capitals with only whitespace between.
+it-IT	l’AI, ai e AI	laˈi, aj e aˈi
+it-IT	CAPO DI LEUCA - La IV edizione	ˈkapo di ˈlɛwka - la IV editˈtsjone
+it-IT	Apple Watch SE e iPhone SE.	ˈapple ˈvɛtʃ esseˈe e ˈajfon esseˈe.
+de-DE	12 mm und 5 kg und pH	12 mm ʊnt 5 ˈkiːloɡʁam ʊnt pH
+fr-FR	Mr Dupont et M. Dupont	ɛmɛʁ dypɔ̃ e məsjø dypɔ̃
+es-ES	Mr Pérez y Sr. Pérez	emeˈere ˈpeɾeθ i seˈɲoɾ ˈpeɾeθ
 es-ES	Hecho by Pedro	ˈetʃo ˈbaj ˈpedɾo
 # A single lower-case letter after a number, after ° or after / or ·, and after a number a word of two or three lower-case letters without a vowel letter that the list does not hold, stay as written, also across one line break or a narrow space. After a blank line the letter is read.
-de-DE	100 °C, 12 m, km/h	100 °C, 12 m, km/h
+de-DE	100 °C, 12 m, km/h	100 °C, 12 m, kiloˈmeːtɐ/h
 de-DE	4x100 m	4x100 m
 de-DE	-19°C.	-19°C.
 de-DE	12 m	12 m
 de-DE	12\n m	12\n m
 de-DE	12\n\n m	12\n\n ˈɛm
-de-DE	30 km·h	30 km·h
+de-DE	30 km·h	30 kiloˈmeːtɐ·h
 es-ES	10 km, 25 °C, 3 kg y 5 m	10 km, 25 °C, 3 kg i 5 m
 de-DE	250 ml Milch, 2 dl und 5 cl	250 ml ˈmɪlç, 2 dl ʊnt 5 cl
-en-US	at 5 pm, 5 ft and 5 TDs	ət 5 piːˈɛm, 5 ft ənd 5 tiːˈdiːz
+en-US	at 5 pm, 5 ft and 5 TDs	ət 5 piːˈɛm, 5 ˈfiːt ənd 5 tiːˈdiːz
 en-US	Chapter 12\n\nB is next	ˈtʃæptəɹ 12\n\nˈbiː ɪz ˈnɛkst
 de-DE	5 tl Salz und 2 bzw 3 Eier	5 tl ˈzalts ʊnt 2 bəˈtsiːʊŋsvaɪzə 3 ˈaɪɐ
 de-DE	12\n \n m	12\n \n ˈɛm
 de-DE	250\n\nml	250\n\nməl
-de-DE	Sachbearbeiter (m/w/d), 30 km/h, 5 m/s	ˈzaxbəaʁbaɪtɐ (ˈɛm/ˈveː/ˈdeː), 30 km/h, 5 m/s
+de-DE	Sachbearbeiter (m/w/d), 30 km/h, 5 m/s	ˈzaxbəaʁbaɪtɐ (ˈɛm/ˈveː/ˈdeː), 30 kiloˈmeːtɐ/h, 5 m/s
 # A capital letter after a number is read by its name, and so is a letter after a number and a dot or a capital after /.
 en-US	CD4 T cells	CD4 ˈtiː ˈsɛlz
 en-US	the A400 M plane	ðə A400 ˈɛm ˈpleɪn
@@ -149,6 +170,10 @@ fr-FR	l'un d'elles	lɛ̃ dɛl
 fr-FR	quoiqu'un	kwakɛ̃
 fr-FR	jusqu'en	ʒyskɑ̃
 fr-FR	souligne-t-elle, a-t-on, sont-ils, dit-elle, va-t-on, suis-je, prends-le, donne-les, allons-y, prends-en	suliɲtɛl, atɔ̃, sɔ̃til, ditɛl, vatɔ̃, sɥiʒ, pʁɑ̃lə, dɔnle, alɔ̃zi, pʁɑ̃zɑ̃
+# The mute e of a host after two consonants stays before a clitic that starts with a consonant, after one it drops.
+fr-FR	semble-t-il, affirme-t-elle, montre-le, aime-t-il, appelle-t-il	sɑ̃blətil, afiʁmətɛl, mɔ̃tʁələ, ɛmtil, apɛltil
+# The same after a silent ending, before the liaison t: semblent-ils as semble-t-il. After one consonant the e drops (aiment-ils).
+fr-FR	semblent-ils, restent-elles, affirment-elles, montrent-ils, aiment-ils, prennent-ils	sɑ̃blətil, ʁɛstətɛl, afiʁmətɛl, mɔ̃tʁətil, ɛmtil, pʁɛntil
 fr-FR	lorsqu'un, puisqu'un, presqu'un, j'en, m'en, t'en, s'en, n'en, c'en	lɔʁskɛ̃, pɥiskɛ̃, pʁɛskɛ̃, ʒɑ̃, mɑ̃, tɑ̃, sɑ̃, nɑ̃, sɑ̃
 fr-FR	lorsqu'en, puisqu'en	lɔʁskɑ̃, pɥiskɑ̃
 fr-FR	est-elle, est-on, prends-les	ɛtɛl, ɛtɔ̃, pʁɑ̃le
@@ -198,7 +223,8 @@ de-DE	Student(inn)en und Arbeits(un)recht	ʃtuˈdɛnt(inn)en ʊnt ˈaʁbaɪts(un
 en-US	the PC(USA) and f(x)	ðə piːˈsiː(juːɛsˈeɪ) ənd ˈɛf(ˈɛks)
 fr-FR	f(x) et objet(s)	ɛf(iks) e ɔbʒɛ(s)
 de-DE	Mitarbeiter(in) und Freund(e)	ˈmɪtaʁbaɪtɐ(in) ʊnt ˈfʁɔʏnt(e)
-# A dotless abbreviation finds its dotted entry when it has no vowel letter, or a capital after its first letter for an entry with two or more dots. Other words are not caught.
+# A dotless abbreviation finds its dotted entry when it has no vowel letter, or a capital after its first letter for an entry with two or more dots. Other words are not caught. Without a vowel letter it is found in lower case too, with its dot or without (pt-BR sr. and sr as Sr.).
+pt-BR	o sr. Silva e o sr Silva	u sẽˈɲoʁ ˈsiwvɐ i u sẽˈɲoʁ ˈsiwvɐ
 de-DE	bzw Dr zB	bəˈtsiːʊŋsvaɪzə ˈdɔktoːɐ tsʊmˈbaɪʃpiːl
 en-US	the pm and Dr	ðə piːˈɛm ənd ˈdɑktəɹ
 en-US	Dr Smith and Mr Jones	ˈdɑktəɹ ˈsmɪθ ənd ˈmɪstəɹ ˈdʒoʊnz
@@ -313,7 +339,12 @@ de-DE	das BundID-Konto	das ˈbʊntiːdeːkɔnto
 en-US	AutoCAD	ˈɔtəkæd
 en-US	the VoIP call	ðə ˈvɔɪp ˈkɔl
 de-DE	BioNTech	biˈɔntɛk
-en-US	BioNTech and iPhone	ˈbaɪəntɛk ənd ˈaɪfoʊn
+# A single lower-case consonant letter before capitals is spelled with them if they make an abbreviation. A vowel letter, or capitals that read as a word, stay a word.
+pt-BR	sEXO e mRNA	ˈsɛksu i ẽmiɛʁiẽniˈa
+de-DE	die mRNA, mRNA-Impfstoffe und mRNAs, aber iOS	diː ɛmɛʁɛnˈaː, ɛmɛʁɛnˈaːɪmpfʃtɔfə ʊnt ɛmɛʁɛnˈaːs, aːbɐ aɪoːˈɛs
+en-US	tRNA and fMRI	tiːɑɹɛnˈeɪ ənd ɛfɛmɑɹˈaɪ
+it-IT	la mRNA	la emmeerreenneˈa
+en-US	BioNTech and iPhone	biːˈɑntɛk ənd ˈaɪfoʊn
 # Each part of a hyphen word with such a part, or with a single capital as its first or last part, is read on its own.
 de-DE	Vitamin-D-Mangel und Hepatitis-B-Infektion	vitaˈmiːndeːmaŋəl ʊnt hepaˈtiːtɪsbeːɪnfɛktsjoːn
 en-US	vitamin-D-deficiency and Dial-A-Song	vaɪtəməndiːdɪˈfɪʃənsi ənd daɪˈæləsɔŋ
@@ -370,6 +401,12 @@ es-ES	los PCs y las TVs	los peˈθes i las teˈubes
 en-US	Putin's	ˈpuːtənz
 en-US	a's can's	ˈeɪz ˈkænz
 en-US	Here's the thing	ˈhɪɹz ðə ˈθɪŋ
+# An English 's written apart after a space takes the form of the ending for the word before it. Without a word right before it on the same line it keeps its own reading.
+en-US	Lockheed 's jet, the bus 's door, it 's here and Jones ’s car.	ˈlɑkhiːd 'z ˈdʒɛt, ðə ˈbəs 'ɪz ˈdɔɹ, ɪt 's ˈhɪɹ ənd ˈdʒoʊnz ’ɪz ˈkɑɹ.
+en-US	's alone, 1990 's, and\n's	's əˈloʊn, 1990 's, ənd\n's
+# A dot after the detached 's ends the sentence, and a host with its dot (Mr., U.S.) takes the ending as well. The apostrophe stays as written, as that of 'em, since ipa replaces only the word.
+en-US	It was Lockheed 's.	ɪt wəz ˈlɑkhiːd 'z.
+en-US	the U.S. 's role and Mr. 's hat	ðə juːˈɛs 'ɪz ˈɹoʊl ənd ˈmɪstəɹ 'z ˈhæt
 de-DE	hat's	ˈhats
 de-DE	gibt´s	ˈɡiːpts
 de-DE	Pipelines	ˈpaɪplaɪns
@@ -412,21 +449,21 @@ en-US	THE X-MEN ARE HERE	ði ˈɛksmɛn əɹ ˈhɪɹ
 en-US	k-pop K-POP K-Pop	ˈkeɪpɑp ˈkeɪpɑp ˈkeɪpɑp
 en-US	THE K-POP BAND	ðə ˈkeɪpɑp ˈbænd
 # On such a line a word that the list holds only in mixed case takes that form.
-de-DE	DIE AFD LEGT ZU	diː aːɛfˈdeː ˈleːkt tsuː
+de-DE	DIE AFD LEGT ZU	diː aːɛfˈdeː ˈleːkt ˈtsuː
 en-US	THE NEW IPHONE IS HERE	ðə ˈnuː ˈaɪfoʊn ɪz ˈhɪɹ
 de-DE	DIE IPADS UND LEDS SIND DA	diː ˈaɪpɛts ʊnt ɛleːˈdeːs zɪnt ˈdaː
 de-DE	DER EUGH UND DIE GMBH	deːɐ eːuːɡeːˈhaː ʊnt diː ɡeːɛmbeːˈhaː
 fr-FR	OPENAI LANCE CHATGPT SUR IPHONE	ɔpɛnai lɑ̃s tʃatʒepete syʁ ajfɔn
 # On such a line an abbreviation with its dot takes its entry in any case unless the word without the dot is held or frequent, a held chain is found in any case, and a Roman ordinal stays as written unless it is a word.
-es-ES	LA SRA. GARCÍA Y EL SR. PÉREZ	la seˈɲoɾa. ɡaɾˈθia i el seˈɲoɾ. ˈpeɾeθ
-en-US	MR. SMITH AND DR. JONES ON ST. MARK	ˈmɪstəɹ. ˈsmɪθ ənd ˈdɑktəɹ. ˈdʒoʊnz ɑn ˈseɪnt. ˈmɑɹk
-en-US	SEN. WARREN SAYS NO.	ˈsɛn. ˈwɔɹən ˈsɛz ˈnoʊ.
-de-DE	ES GILT BZW. NICHTS, VGL. DR. MÜLLER, I.D.R. V. CHR.	ɛs ˈɡɪlt bəˈtsiːʊŋsvaɪzə. ˈnɪçts, fɛɐˈɡlaɪçə. ˈdɔktoːɐ. ˈmʏlɐ, ɪndeːɐˈʁeːɡəl. foːɐˈkʁɪstʊs.
+es-ES	LA SRA. GARCÍA Y EL SR. PÉREZ	la seˈɲoɾa ɡaɾˈθia i el seˈɲoɾ ˈpeɾeθ
+en-US	MR. SMITH AND DR. JONES ON ST. MARK	ˈmɪstəɹ ˈsmɪθ ənd ˈdɑktəɹ ˈdʒoʊnz ɑn ˈseɪnt ˈmɑɹk
+en-US	SEN. WARREN SAYS NO.	ˈsɛn ˈwɔɹən ˈsɛz ˈnoʊ.
+de-DE	ES GILT BZW. NICHTS, VGL. DR. MÜLLER, I.D.R. V. CHR.	ɛs ˈɡɪlt bəˈtsiːʊŋsvaɪzə ˈnɪçts, fɛɐˈɡlaɪçə ˈdɔktoːɐ ˈmʏlɐ, ɪndeːɐˈʁeːɡəl foːɐˈkʁɪstʊs.
 fr-FR	NAISSANCE EN 52 AV. J.-C.	nɛsɑ̃s ɑ̃ 52 avɑ̃ʒezykʁi.
-de-DE	(V.L.) MÜLLER UND MEIER	(fɔnˈlɪŋks.) ˈmʏlɐ ʊnt ˈmaɪɐ
-fr-FR	LES ÉLÈVES, P. EX. LES PLUS JEUNES, ETC.	lez elɛv, paʁɛɡzɑ̃pl. le ply ʒœn, ɛtseteʁa.
+de-DE	(V.L.) MÜLLER UND MEIER	(fɔnˈlɪŋks) ˈmʏlɐ ʊnt ˈmaɪɐ
+fr-FR	LES ÉLÈVES, P. EX. LES PLUS JEUNES, ETC.	lez elɛv, paʁɛɡzɑ̃pl le ply ʒœn, ɛtseteʁa.
 fr-FR	AU XIXE SIÈCLE, LA VE RÉPUBLIQUE, LA VIE EST BELLE	o XIXE sjɛkl, la VE ʁepyblik, la vi ɛ bɛl
-es-ES	EL P.P. GANA	el peˈpe. ˈɡana
+es-ES	EL P.P. GANA	el peˈpe ˈɡana
 en-US	NEW YORK (AP) — Stocks fell.	ˈnuː ˈjɔɹk (eɪˈpiː) — ˈstɑks ˈfɛl.
 en-US	HE LED THE TEAM AND SAT DOWN	hi ˈlɛd ðə ˈtiːm ənd ˈsæt ˈdaʊn
 de-DE	DIE GROSSE STRASSE	diː ˈɡʁoːsə ˈʃtʁaːsə
@@ -556,7 +593,7 @@ de-DE	Ladeinfrastruktur	ˈlaːdəɪnfʁaʃtʁʊktuːɐ
 de-DE	Chance	ˈʃɑ̃ːs
 de-DE	Update Show Award	ˈapdɛɪt ˈʃɔʊ əˈvɔːɐt
 # Phone notation, English: weak forms of function words, the vowel of cup is ə, Mary-marry-merry, jə in -ion, a full vowel in -man and -ful only with secondary stress.
-en-US	bread and butter, you can go	ˈbɹɛd ənd ˈbətəɹ, juː kən ˈɡoʊ
+en-US	bread and butter, you can go	ˈbɹɛd ənd ˈbətəɹ, jə kən ˈɡoʊ
 en-US	income superman handful cup	ˈɪnkəm ˈsuːpəɹmæn ˈhændfʊl ˈkəp
 en-US	carry million	ˈkɛɹi ˈmɪljən
 # Phone notation, French: the mute e drops after one consonant, regressive voicing is not written, closed final o follows the spelling, no œ̃ (written ɛ̃).
@@ -602,7 +639,7 @@ fr-FR	2010 l´entreprise	2010 lɑ̃tʁəpʁiz
 # Robustness: a run of only marks, stress signs, apostrophes or hyphens is not read.
 en-US	́́ ˈˈ ''' --- '-' -'-	́́ ˈˈ ''' --- '-' -'-
 # Robustness: abbreviations inside quote marks.
-en-US	'U.S.' and 'BP' and 'Mr. Smith'	'juːˈɛs.' ənd 'biːˈpiː' ənd 'ˈmɪstəɹ. ˈsmɪθ'
+en-US	'U.S.' and 'BP' and 'Mr. Smith'	'juːˈɛs' ənd 'biːˈpiː' ənd 'ˈmɪstəɹ ˈsmɪθ'
 # German and Spanish read -ovic and -evic with tʃ, Spanish stressed on the o or e. Spanish reads double consonant letters other than cc, ll, nn, rr as one, ü in güe and güi as w, Mc as mac and initial chr as kr.
 de-DE	Goran Ivanovic und Vucevic	ˈɡoːʁan ivaˈnoːvɪtʃ ʊnt ˈvʊtʃəvɪtʃ
 es-ES	Ivanovic y Petrovic, Kovacevic y Stevic	ibaˈnobitʃ i peˈtɾobitʃ, kobaˈθebitʃ i esˈtebitʃ
@@ -624,7 +661,7 @@ fr-FR	casher obus trans apparent Stendhal Perceval juill.	kaʃɛʁ ɔby tʁɑ̃s
 en-US	The GOP and the EPA, an IPO, mRNA	ðə dʒiːoʊˈpiː ənd ði iːpiːˈeɪ, ən aɪpiːˈoʊ, ɛmɑɹɛnˈeɪ
 en-US	the Grand Prix	ðə ˈɡɹænd ˈpɹiː
 de-DE	die Fifa und die GEZ	diː ˈfiːfa ʊnt diː ɡeːeːˈtsɛt
-es-ES	tel. 123, Pza. Mayor	teˈlefono. 123, ˈplaθa. maˈʝoɾ
+es-ES	tel. 123, Pza. Mayor	teˈlefono 123, ˈplaθa maˈʝoɾ
 en-US	the CIO and the COO	ðə siːaɪˈoʊ ənd ðə siːoʊˈoʊ
 en-US	GOP's plan and IPOs	dʒiːoʊˈpiːz ˈplæn ənd aɪpiːˈoʊz
 en-US	an mRNA shot	ən ɛmɑɹɛnˈeɪ ˈʃɑt
@@ -641,7 +678,7 @@ en-US	Kubernetes	kuːbəɹˈnɛtɪs
 en-US	a sieve and keto	ə ˈsɪv ənd ˈkiːtoʊ
 en-US	watching tv	ˈwɑtʃɪŋ tiːˈviː
 en-US	the Tour de France	ðə ˈtʊɹ də ˈfɹæns
-en-US	Roe v. Wade	ˈɹoʊ ˈvəɹsəs. ˈweɪd
+en-US	Roe v. Wade	ˈɹoʊ ˈvəɹsəs ˈweɪd
 fr-FR	l'Eglise et l'Ethiopie	leɡliz e letjɔpi
 fr-FR	un clown, le PACS, un drop	ɛ̃ klun, lə paks, ɛ̃ dʁɔp
 fr-FR	les chefs-d'œuvre	le ʃɛdœvʁ
@@ -659,8 +696,8 @@ de-DE	Bundesinnenminister	bʊndəsˈɪnənminɪstɐ
 de-DE	Nordosten	nɔʁtˈɔstən
 de-DE	Bürokratieabbau	byʁokʁaˈtiːapbaʊ
 de-DE	Ob er kommt, weiß der OB nicht.	ɔp eːɐ ˈkɔmt, ˈvaɪs deːɐ oːˈbeː ˈnɪçt.
-de-DE	NR. 5 IST DA	ˈnʊmɐ. 5 ɪst ˈdaː
-de-DE	PROF. DR. MÜLLER KOMMT	pʁoˈfɛsoːɐ. ˈdɔktoːɐ. ˈmʏlɐ ˈkɔmt
+de-DE	NR. 5 IST DA	ˈnʊmɐ 5 ɪst ˈdaː
+de-DE	PROF. DR. MÜLLER KOMMT	pʁoˈfɛsoːɐ ˈdɔktoːɐ ˈmʏlɐ ˈkɔmt
 de-DE	NEUE MASSNAHMEN GEMÄSS GESETZ	ˈnɔʏə ˈmaːsnaːmən ɡəˈmɛːs ɡəˈzɛts
 de-DE	DIE STRASSENBAHN FÄHRT REGELMÄSSIG	diː ˈʃtʁaːsənbaːn ˈfɛːɐt ˈʁeːɡəlmɛːsɪç
 de-DE	schliesslich heisst	ˈʃliːslɪç ˈhaɪst
@@ -669,7 +706,7 @@ de-DE	DIE GDP UND DER VDK	diː ɡeːdeːˈpeː ʊnt deːɐ faʊdeːˈkaː
 de-DE	Mönchengladbach	mœnçənˈɡlatbax
 de-DE	TVöD	teːfaʊøːˈdeː
 de-DE	Smith et al.	ˈsmɪθ ɛt ˈal.
-de-DE	mußte gewußt läßt Kuß	ˈmʊstə ɡəˈvʊst ˈlɛst ˈkʊs
+de-DE	mußte gewußt läßt Kuß	mʊstə ɡəˈvʊst ˈlɛst ˈkʊs
 de-DE	Referendum	ʁefeˈʁɛndʊm
 de-DE	die Tram	diː ˈtʁam
 de-DE	Copyright	ˈkɔpiʁaɪt
@@ -705,31 +742,31 @@ fr-FR	plus heureux, plus âgée, plus immense, plus haute	plyz œʁø, plyz aʒe
 fr-FR	Saint-Étienne, Sainte-Foy	sɛ̃tetjɛn, sɛ̃tfwa
 fr-FR	FCFA	ɛfseɛfa
 fr-FR	s'en allait, j'en ai	sɑ̃n alɛ, ʒɑ̃n e
-fr-FR	Mgr Lustiger et MM. Martin	mɔ̃seɲœʁ lystiʒe e mesjø. maʁtɛ̃
+fr-FR	Mgr Lustiger et MM. Martin	mɔ̃seɲœʁ lystiʒe e mesjø maʁtɛ̃
 fr-FR	une essencerie	yn esɑ̃sʁi
 fr-FR	quatre-vingt-deux, quatre-vingt-cinq, quatre-vingt-six, quatre-vingt-sept, quatre-vingt-neuf	katʁəvɛ̃dø, katʁəvɛ̃sɛ̃k, katʁəvɛ̃sis, katʁəvɛ̃sɛt, katʁəvɛ̃nœf
 fr-FR	quatre-vingt-six ans	katʁəvɛ̃siz ɑ̃
 fr-FR	Roland-Garros	ʁɔlɑ̃ɡaʁos
 fr-FR	Ste-Foy, Ste-Anne	sɛ̃tfwa, sɛ̃tan
-en-US	MIAMI, FLA. (AP) — STORM HITS	maɪˈæmi, ˈflɔɹədə. (eɪˈpiː) — ˈstɔɹm ˈhɪts
-en-US	JR. AND SR. ARE HERE	ˈdʒuːnjəɹ. ənd ˈsiːnjəɹ. əɹ ˈhɪɹ
-en-US	MT. EVEREST AND FT. WORTH	ˈmaʊnt. ˈɛvəɹəst ənd ˈfɔɹt. ˈwəɹθ
-en-US	SEE PP. 12-14	ˈsiː ˈpeɪdʒɪz. 12-14
-en-US	VS. THE WORLD	ˈvəɹsəs. ðə ˈwəɹld
+en-US	MIAMI, FLA. (AP) — STORM HITS	maɪˈæmi, ˈflɔɹədə (eɪˈpiː) — ˈstɔɹm ˈhɪts
+en-US	JR. AND SR. ARE HERE	ˈdʒuːnjəɹ ənd ˈsiːnjəɹ əɹ ˈhɪɹ
+en-US	MT. EVEREST AND FT. WORTH	ˈmaʊnt ˈɛvəɹəst ənd ˈfɔɹt ˈwəɹθ
+en-US	SEE PP. 12-14	ˈsiː ˈpeɪdʒɪz 12-14
+en-US	VS. THE WORLD	ˈvəɹsəs ðə ˈwəɹld
 en-US	AN AP REPORTER AND AN NIH GRANT	ən eɪˈpiː ɹɪˈpɔɹtəɹ ənd ən ɛnaɪˈeɪtʃ ˈɡɹænt
-en-US	Rep. Smith and Gen. Jones and Rev. Brown	ɹɛpɹɪˈzɛntətɪv. ˈsmɪθ ənd ˈdʒɛnəɹəl. ˈdʒoʊnz ənd ˈɹɛvəɹənd. ˈbɹaʊn
+en-US	Rep. Smith and Gen. Jones and Rev. Brown	ɹɛpɹɪˈzɛntətɪv ˈsmɪθ ənd ˈdʒɛnəɹəl ˈdʒoʊnz ənd ˈɹɛvəɹənd ˈbɹaʊn
 en-US	We bought an LED lamp for the kitchen.	wi ˈbɔt ən ɛliːˈdiː ˈlæmp fəɹ ðə ˈkɪtʃən.
 en-US	She scored well on the SAT last spring.	ʃi ˈskɔɹd ˈwɛl ɑn ði ɛseɪˈtiː ˈlæst ˈspɹɪŋ.
 en-US	The NGO said so.	ði ɛndʒiːˈoʊ ˈsɛd ˈsoʊ.
 en-US	the DOI of the paper	ðə diːoʊˈaɪ əv ðə ˈpeɪpəɹ
-en-US	Nashville, Tenn., and Elora, Ont., today	ˈnæʃvəl, tɛnəˈsiː., ənd ɪˈlɔɹə, ɑnˈtɛɹioʊ., təˈdeɪ
+en-US	Nashville, Tenn., and Elora, Ont., today	ˈnæʃvəl, tɛnəˈsiː, ənd ɪˈlɔɹə, ɑnˈtɛɹioʊ, təˈdeɪ
 en-US	hereto hereof hereunder	hɪɹˈtuː hɪɹˈəv hɪɹˈəndəɹ
 en-US	to-day, to-morrow and to-night	təˈdeɪ, təˈmɑɹoʊ ənd təˈnaɪt
 en-US	ne'er e'er o'er	ˈnɛɹ ˈɛɹ ˈɔɹ
 en-US	the README file	ðə ˈɹiːdmiː ˈfaɪl
 es-ES	Espronceda y esprint	espɾonˈθeda i esˈpɾint
 es-ES	Cipriano y priista	θiˈpɾjano i pɾiˈista
-es-ES	LA DRA. LÓPEZ Y EL LIC. MARTÍNEZ	la dokˈtoɾa. ˈlopeθ i el liθenˈθjado. maɾˈtineθ
+es-ES	LA DRA. LÓPEZ Y EL LIC. MARTÍNEZ	la dokˈtoɾa ˈlopeθ i el liθenˈθjado maɾˈtineθ
 es-ES	Xochimilco, Cuzco y Huánuco	sotʃiˈmilko, ˈkuθko i ˈwanuko
 es-ES	Tlaxcala y Xalapa	tlasˈkala i xaˈlapa
 es-ES	Raphael	rafaˈel
@@ -737,7 +774,7 @@ es-ES	aprietes, compruebas y repruebas	aˈpɾjetes, komˈpɾwebas i reˈpɾwebas
 es-ES	chipriota	tʃiˈpɾjota
 es-ES	Espriella	esˈpɾjeʝa
 es-ES	Peru y Panama	peˈɾu i panaˈma
-es-ES	Hnos. y Cnel.	eɾˈmanos. i koɾoˈnel.
+es-ES	Hnos. y Cnel.	eɾˈmanos i koɾoˈnel.
 es-ES	el SII	el eseiˈi
 es-ES	podcast	ˈpodkast
 es-ES	Sarah y Deborah	ˈsaɾa i ˈdeboɾa
@@ -745,7 +782,7 @@ en-US	THE DEA SAID	ðə diːiːˈeɪ ˈsɛd
 en-US	the PGA and NFL	ðə piːdʒiːˈeɪ ənd ɛnɛfˈɛl
 en-US	Des Moines	də ˈmɔɪn
 en-US	NYC lmk tmrw thx ik	ɛnwaɪˈsiː ɛlɛmˈkeɪ təˈmɑɹoʊ ˈθæŋks aɪˈkeɪ
-en-US	Fri. 6 oz. N.Y.	ˈfɹaɪdeɪ. 6 ˈaʊnsɪz. ɛnˈwaɪ.
+en-US	Fri. 6 oz. N.Y.	ˈfɹaɪdeɪ 6 ˈaʊnsɪz. ɛnˈwaɪ.
 en-US	software updates	ˈsɔftwɛɹ ˈəpdeɪts
 en-US	Greenwich Unilever Hochul	ˈɡɹɛnɪtʃ ˈjuːnɪliːvəɹ ˈhoʊkəl
 fr-FR	la région Grand Est	la ʁeʒjɔ̃ ɡʁɑ̃t ɛst
@@ -786,11 +823,11 @@ fr-FR	un de plus	ɛ̃ də plys
 # Readings of abbreviations, loans, names, chat words and homographs, also on lines in capitals, and the Spanish respell rules for sch, tch, tzsch, š and -cion.
 de-DE	Öffnungszeiten Mo-Fr und Sa-So	ˈœfnʊŋstsaɪtən moːntaːkbɪsˈfʁaɪtaːk ʊnt zamstaːkbɪsˈzɔntaːk
 de-DE	ÖFFNUNGSZEITEN MO-FR UND SA-SO	ˈœfnʊŋstsaɪtən moːntaːkbɪsˈfʁaɪtaːk ʊnt zamstaːkbɪsˈzɔntaːk
-de-DE	am Sa. und So.	am ˈzamstaːk. ʊnt ˈzɔntaːk.
-de-DE	Feb. Apr. Jun. Jul. Sep.	ˈfeːbʁuaːɐ. aˈpʁɪl. ˈjuːni. ˈjuːli. zɛpˈtɛmbɐ.
-de-DE	FEB. APR. JUL. SEP.	ˈfeːbʁuaːɐ. aˈpʁɪl. ˈjuːli. zɛpˈtɛmbɐ.
-de-DE	ebd. Anh. Ausg. Gebr. Nachf. Bde.	ˈeːbəndaː. ˈanhaŋ. ˈaʊsɡaːbə. ɡəˈbʁyːdɐ. ˈnaːxfɔlɡɐ. ˈbɛndə.
-de-DE	EBD. ANH. AUSG. GEBR. NACHF. BDE.	ˈeːbəndaː. ˈanhaŋ. ˈaʊsɡaːbə. ɡəˈbʁyːdɐ. ˈnaːxfɔlɡɐ. ˈbɛndə.
+de-DE	am Sa. und So.	am ˈzamstaːk ʊnt ˈzɔntaːk.
+de-DE	Feb. Apr. Jun. Jul. Sep.	ˈfeːbʁuaːɐ aˈpʁɪl ˈjuːni ˈjuːli zɛpˈtɛmbɐ.
+de-DE	FEB. APR. JUL. SEP.	ˈfeːbʁuaːɐ aˈpʁɪl ˈjuːli zɛpˈtɛmbɐ.
+de-DE	ebd. Anh. Ausg. Gebr. Nachf. Bde.	ˈeːbəndaː ˈanhaŋ ˈaʊsɡaːbə ɡəˈbʁyːdɐ ˈnaːxfɔlɡɐ ˈbɛndə.
+de-DE	EBD. ANH. AUSG. GEBR. NACHF. BDE.	ˈeːbəndaː ˈanhaŋ ˈaʊsɡaːbə ɡəˈbʁyːdɐ ˈnaːxfɔlɡɐ ˈbɛndə.
 de-DE	Hey, das ist cringe	ˈhɛɪ, das ɪst ˈkʁɪntʃ
 de-DE	HEY, DAS IST CRINGE	ˈhɛɪ, das ɪst ˈkʁɪntʃ
 de-DE	geliked	ɡəˈlaɪkt
@@ -804,11 +841,11 @@ en-US	free upgrades, a moped and a buffet	ˈfɹiː ˈəpɡɹeɪdz, ə ˈmoʊpɛd
 en-US	UCLA, DIY, DUI and FYI	juːsiːɛlˈeɪ, diːaɪˈwaɪ, diːjuːˈaɪ ənd ɛfwaɪˈaɪ
 en-US	THE UCLA TEAM AND THE NYC MAYOR	ðə juːsiːɛlˈeɪ ˈtiːm ənd ði ɛnwaɪˈsiː ˈmeɪəɹ
 en-US	brb ttyl nvm smth	biːɑɹˈbiː tiːtiːwaɪˈɛl ɛnviːˈɛm ˈsəmθɪŋ
-en-US	Thu. Tues. Wed. Sat. Apr. Jul.	ˈθəɹzdeɪ. ˈtuːzdeɪ. ˈwɛnzdeɪ. ˈsætəɹdeɪ. ˈeɪpɹəl. dʒuːˈlaɪ.
-en-US	N.J. and L.A.	ɛnˈdʒeɪ. ənd ɛlˈeɪ.
-en-US	3 lbs, 2 hrs, 5 yrs, ext. 4	3 ˈpaʊndz, 2 ˈaʊəɹz, 5 ˈjɪɹz, ɪkˈstɛnʃən. 4
+en-US	Thu. Tues. Wed. Sat. Apr. Jul.	ˈθəɹzdeɪ ˈtuːzdeɪ ˈwɛnzdeɪ ˈsætəɹdeɪ ˈeɪpɹəl dʒuːˈlaɪ.
+en-US	N.J. and L.A.	ɛnˈdʒeɪ ənd ɛlˈeɪ.
+en-US	3 lbs, 2 hrs, 5 yrs, ext. 4	3 ˈpaʊndz, 2 ˈaʊəɹz, 5 ˈjɪɹz, ɪkˈstɛnʃən 4
 en-US	3 LBS AND 2 HRS	3 ˈpaʊndz ənd 2 ˈaʊəɹz
-en-US	ON FRI., 6 OZ. IN N.Y.	ɑn ˈfɹaɪdeɪ., 6 ˈaʊnsɪz. ɪn ɛnˈwaɪ.
+en-US	ON FRI., 6 OZ. IN N.Y.	ɑn ˈfɹaɪdeɪ, 6 ˈaʊnsɪz. ɪn ɛnˈwaɪ.
 en-US	prepositions permafrost ramen codex boolean those	pɹɛpəˈzɪʃənz ˈpəɹməfɹɔst ˈɹɑmən ˈkoʊdɛks ˈbuːliən ˈðoʊz
 en-US	XINHUA SAID ON MONDAY	ʃɪnˈhwɑ ˈsɛd ɑn ˈməndeɪ
 fr-FR	la côte Est des États-Unis	la kot ɛst dez etazyni
@@ -821,7 +858,7 @@ fr-FR	l'IUT, l'UDI, l'ARS et l'UBA	liyte, lydei, laɛʁɛs e lybea
 fr-FR	turbulent ambivalent succulent omnipotent yachts yogis neutrinos	tyʁbylɑ̃ ɑ̃bivalɑ̃ sykylɑ̃ ɔmnipɔtɑ̃ jɔt jɔɡi nøtʁino
 fr-FR	Ste-Croix et St-Hyacinthe	sɛ̃tkʁwa e sɛ̃tjasɛ̃t
 fr-FR	(ndlr)	(ɛndeɛlɛʁ)
-fr-FR	et al. chap. 3	e ali. ʃapitʁ. 3
+fr-FR	et al. chap. 3	e ali ʃapitʁ 3
 fr-FR	redevenir	ʁədvəniʁ
 fr-FR	Kleenex Waterloo bonus CERN futsal Brejnev Pauline Tchaïkovski	klinɛks watɛʁlo bɔnys sɛʁn futsal bʁɛʒnɛf polin tʃajkɔvski
 es-ES	Kretzschmar	kɾetʃˈmaɾ
@@ -831,11 +868,11 @@ es-ES	la Schola Cantorum y Schiavo	la esˈkola kantoˈɾum i esˈkjabo
 es-ES	deschavetado	destʃabeˈtado
 es-ES	el Junior y los juniors	el ˈʝunjoɾ i los ˈʝunjoɾs
 es-ES	el ketchup	el ˈketʃup
-es-ES	Sras. y págs. 3	seˈɲoɾas. i ˈpaxinas. 3
-es-ES	atte. tfno. Fdo.	atentaˈmente. teˈlefono. fiɾˈmado.
+es-ES	Sras. y págs. 3	seˈɲoɾas i ˈpaxinas 3
+es-ES	atte. tfno. Fdo.	atentaˈmente teˈlefono fiɾˈmado.
 es-ES	Dª María	doɲa maˈɾia
-es-ES	Univ. de Chile, Vda. de Pérez	unibeɾsiˈdad. de ˈtʃile, ˈbjuda. de ˈpeɾeθ
-es-ES	UNIV. DE CHILE, VDA. DE PÉREZ	unibeɾsiˈdad. de ˈtʃile, ˈbjuda. de ˈpeɾeθ
+es-ES	Univ. de Chile, Vda. de Pérez	unibeɾsiˈdad de ˈtʃile, ˈbjuda de ˈpeɾeθ
+es-ES	UNIV. DE CHILE, VDA. DE PÉREZ	unibeɾsiˈdad de ˈtʃile, ˈbjuda de ˈpeɾeθ
 es-ES	Vucic, Lukic y Vlahovic	ˈbutʃitʃ, ˈlukitʃ i blaˈxobitʃ
 es-ES	Hamilton, Hunter y Hill	ˈxamilton, ˈxanteɾ i ˈxil
 es-ES	Charlie, Jackie y Python	ˈtʃaɾli, ˈʝaki i ˈpajton
@@ -847,7 +884,7 @@ fr-FR	Est il là? Il Est là, elle l'est aussi.	ɛt il la? il ɛ la, ɛl lɛ osi
 fr-FR	L'Est Républicain	lɛst ʁepyblikɛ̃
 en-US	she suspects him, it updates daily, it updates.	ʃi səˈspɛkts hɪm, ɪt əpˈdeɪts ˈdeɪli, ɪt əpˈdeɪts.
 en-US	he upgrades his car, the suspects	hi əpˈɡɹeɪdz hɪz ˈkɑɹ, ðə ˈsəspɛkts
-es-ES	Lcdo. Pérez y la Lcda. Ruiz	liθenˈθjado. ˈpeɾeθ i la liθenˈθjada. ˈrwiθ
+es-ES	Lcdo. Pérez y la Lcda. Ruiz	liθenˈθjado ˈpeɾeθ i la liθenˈθjada ˈrwiθ
 es-ES	Šešelj	ˈʃeʃeʝ
 es-ES	a las 10:30 am, a las 9 am. I am sorry	a las 10:30 aˈeme, a las 9 aˈeme. ˈi ˈam ˈsori
 es-ES	A LAS 10:30 AM, RADIO AM/FM, UN PRO-AM	a las 10:30 aˈeme, ˈradjo aˈeme/efeˈeme, ˈun pɾoˈam
@@ -920,7 +957,7 @@ de-DE	Fussball	ˈfuːsbal
 en-US	lmfao iirc imho fyp hmu stfu icymi istg yw	ɛlɛmɛfeɪˈoʊ aɪaɪɑɹˈsiː aɪɛmeɪtʃˈoʊ ɛfwaɪˈpiː eɪtʃɛmˈjuː ɛstiːɛfˈjuː aɪsiːwaɪɛmˈaɪ aɪɛstiːˈdʒiː waɪˈdəbəljuː
 en-US	IMO	aɪɛmˈoʊ
 en-US	DIY's, PTO's, FYIs and BYOB's	diːaɪˈwaɪz, piːtiːˈoʊz, ɛfwaɪˈaɪz ənd biːwaɪoʊˈbiːz
-en-US	Chile, M.A., M.S. and B.S.	ˈtʃɪli, ɛmˈeɪ., ɛmˈɛs. ənd biːˈɛs.
+en-US	Chile, M.A., M.S. and B.S.	ˈtʃɪli, ɛmˈeɪ, ɛmˈɛs ənd biːˈɛs.
 en-US	Céline Dion and Beyoncé, Peña	seɪˈliːn diˈɑn ənd biˈjɑnseɪ, ˈpeɪnjə
 fr-FR	ok pcq jsp nn wsh ptn vrmt jpp	oke paʁskə ʒiɛspe nɔ̃ wɛʃ pytɛ̃ vʁɛmɑ̃ ʒipepe
 fr-FR	le PCQ	lə peseky
@@ -933,11 +970,11 @@ es-ES	Roglic, Kovacic, Rakitic, Pesic y Pešić	ˈroɡlitʃ, ˈkobatʃitʃ, ˈra
 es-ES	Šeško	ˈʃeʃko
 es-ES	SARS y MERS	ˈsaɾs i ˈmeɾs
 es-ES	el virus MERS-CoV-2	el ˈbiɾus ˈmeɾs-ˈkob-2
-es-ES	TFNO. 912	teˈlefono. 912
+es-ES	TFNO. 912	teˈlefono 912
 es-ES	Schettino, Schipani, Schio, Schincariol y Schirò	eskeˈtino, eskiˈpani, esˈkio, eskinkaˈɾjol i eskiˈɾo
 # A mixed-case abbreviation without a vowel letter is spelled before a dot too. A number before a unit and before am is the same run of letters, digits and hyphens.
 de-DE	Der BdV. Die GfK.	deːɐ beːdeːˈfaʊ. diː ɡeːɛfˈkaː.
-de-DE	kg/m/s, kN·s/kg, -5 m, 10-12 m, ½ m	kg/m/s, kN·s/kg, -5 m, 10-12 m, ½ m
+de-DE	kg/m/s, kN·s/kg, -5 m, 10-12 m, ½ m	ˈkiːloɡʁam/m/s, kN·s/ˈkiːloɡʁam, -5 m, 10-12 m, ½ m
 de-DE	K2-18 b	K2-18 ˈbeː
 es-ES	el PwC. -10:30 am	el peubedobleˈθe. -10:30 aˈeme
 fr-FR	le RnB.	lə ɛʁɛnbe.
@@ -964,10 +1001,10 @@ de-DE	Die <i>Zeit</i> und **fett** und [Link](https://de.wikipedia.org/wiki/Haus
 es-ES	El <b>País</b> y <a href="/x">la página</a>	el <b>paˈis</b> i <a href="/x">la ˈpaxina</a>
 en-US	Yes, I can\n\nWe go.	ˈjɛs, aɪ ˈkæn\n\nwi ˈɡoʊ.
 en-US	Yes, I can\nWe go.	ˈjɛs, aɪ kən\nwi ˈɡoʊ.
-en-US	an ox.Then a Ph.D. student	ən ˈɑks.ˈðɛn ə piːeɪtʃˈdiː. ˈstuːdənt
+en-US	an ox.Then a Ph.D. student	ən ˈɑks.ˈðɛn ə piːeɪtʃˈdiː ˈstuːdənt
 fr-FR	Louis XI et Xi Jinping	lwi XI e ʃi ʒɛ̃piŋ
 # A dot between words: a chain of letters and dots (z.B., M.Sc., AA.VV.) is one key; a capitalised word glued on after a dot and a word of two or more letters (va.Il, St.Gallen) is read on its own, before a dot too when it has more than four letters (St.Gallen.); a lower-case word after a dot (golem.de, étudiant.e.s) stays in the chain.
-de-DE	Mehr auf golem.de und orf.at, z.B. in St.Gallen, Dr.Müller kommt.	ˈmeːɐ aʊf ˈɡoːlɛm.de ʊnt ˈɔʁf.at, tsʊmˈbaɪʃpiːl. ɪn ˈzaŋkt.ˈɡalən, ˈdɔktoːɐ.ˈmʏlɐ ˈkɔmt.
+de-DE	Mehr auf golem.de und orf.at, z.B. in St.Gallen, Dr.Müller kommt.	ˈmeːɐ aʊf ˈɡoːlɛm.de ʊnt ˈɔʁf.at, tsʊmˈbaɪʃpiːl ɪn ˈzaŋkt.ˈɡalən, ˈdɔktoːɐ.ˈmʏlɐ ˈkɔmt.
 de-DE	Er fuhr nach St.Gallen.	eːɐ ˈfuːɐ naːx ˈzaŋkt.ˈɡalən.
 de-DE	Dr.Ulm.	Dr.ˈʊlm.
 de-DE	Dr.Weber.	ˈdɔktoːɐ.ˈveːbɐ.
@@ -980,7 +1017,7 @@ en-US	Hi. (that is)	ˈhaɪ. (ˈðæt ˈɪz)
 en-US	Hi.\n\nthat is	ˈhaɪ.\n\nˈðæt ˈɪz
 de-DE	ver.di und E.ON, die ARD.Dann	ˈfɛɐ.di ʊnt ˈeː.ˈɔn, diː aːɛʁˈdeː.ˈdan
 en-US	see gov.uk and example.com, a M.Sc. and B.Sc., J.Street, the U.S.A.Then	ˈsiː ˈɡəv.uk ənd ɪɡˈzæmpəl.ˈkɑm, ə M.Sc. ənd B.Sc., ˈdʒeɪ.ˈstɹiːt, ðə juːɛsˈeɪ.ˈðɛn
-en-US	Co.Ltd. and e.g.this, i.e. that, Ph.D. student	Co.ˈlɪmətɪd. ənd fəɹɪɡˈzæmpəl.ˈðɪs, ˈðætɪz. ðət, piːeɪtʃˈdiː. ˈstuːdənt
+en-US	Co.Ltd. and e.g.this, i.e. that, Ph.D. student	Co.ˈlɪmətɪd ənd fəɹɪɡˈzæmpəl.ˈðɪs, ˈðætɪz ðət, piːeɪtʃˈdiː ˈstuːdənt
 fr-FR	les étudiant.e.s et ami.e.s, M.Dupont, il va.Il part	lez etydjɑ̃.e.s e ami.e.s, məsjø.dypɔ̃, il va.il paʁ
 fr-FR	sur lemonde.fr, John F.Kennedy et E.Leclerc	syʁ ləmɔ̃d.fr, dʒɔn ɛf.kenedi e ə.ləklɛʁ
 es-ES	la AA.VV. de vecinos, el Sr.García, Yo me voy.Él viene	la AA.VV. de beˈθinos, el seˈɲoɾ.ɡaɾˈθia, ˈʝo me ˈboj.ˈel ˈbjene
@@ -990,7 +1027,7 @@ en-US	prices rose to record highs	ˈpɹaɪsɪz ˈɹoʊz tə ˈɹɛkəɹd ˈhaɪz
 en-US	That is true.	ˈðæt ɪz ˈtɹuː.
 en-US	they make use of it	ðeɪ ˈmeɪk ˈjuːs əv ɪt
 en-US	many uses of it	ˈmɛni ˈjuːsɪz əv ɪt
-en-US	you may and you must	juː ˈmeɪ ənd juː ˈməst
+en-US	you may and you must	jə ˈmeɪ ənd jə ˈməst
 en-US	I have two dogs	aɪ ˈhæv ˈtuː ˈdɔɡz
 es-ES	toca el bajo en la banda	ˈtoka el ˈbaxo en la ˈbanda
 es-ES	de bajo costo	de ˈbaxo ˈkosto
@@ -1006,7 +1043,7 @@ en-US	(Yes, I can)	(ˈjɛs, aɪ ˈkæn)
 en-US	see HTTP://X.ORG/AB and WWW.X.COM now	ˈsiː HTTP://X.ORG/AB ənd WWW.X.COM ˈnaʊ
 en-US	mail Bob.Smith@Example.co.uk today	ˈmeɪl Bob.Smith@Example.co.uk təˈdeɪ
 it-IT	Il presidente ha visitato la nuova biblioteca di Milano.	il presiˈdɛnte ˈa viziˈtato la ˈnwɔva bibljoˈtɛka di miˈlano.
-it-IT	Lo zio ha comprato una pizza e tre gnocchi.	lo ˈdzio ˈa komˈprato ˈuna ˈpittsa e ˈtre ˈɲɔkki.
+it-IT	Lo zio ha comprato una pizza e tre gnocchi.	lo ˈdzio ˈa komˈprato una ˈpittsa e ˈtre ˈɲɔkki.
 it-IT	L'economia italiana cresce, perché gli investimenti aumentano.	lekonoˈmia itaˈljana ˈkreʃʃe, perˈke ʎi investiˈmenti awˈmentano.
 pt-BR	A cidade de São Paulo tem muitos advogados.	a siˈdadʒi dʒi ˈsɐ̃w ˈpawlu ˈtẽj ˈmũjtus adʒivoˈɡadus.
 pt-BR	O ritmo da música brasileira é contagiante.	u ˈʁitʃimu da ˈmuzikɐ bɾaziˈleɾɐ ˈɛ kõtaʒiˈɐ̃tʃi.
@@ -1020,8 +1057,14 @@ pt-BR	Advogado, obter, pneu, pacto, técnico.	adʒivoˈɡadu, obˈteʁ, piˈnew,
 pt-BR	Mãe, pão, bem, também, cidade, leite.	ˈmɐ̃j, ˈpɐ̃w, ˈbẽj, tɐ̃ˈbẽj, siˈdadʒi, ˈlejtʃi.
 pt-BR	Carro, rato, honra, Brasil, mal, mês.	ˈkaʁu, ˈʁatu, ˈõʁɐ, bɾaˈziw, ˈmaw, ˈmes.
 pt-BR	Ninguém sabe, porém, quantos são.	nĩˈɡẽj ˈsabi, poˈɾẽj, ˈkwɐ̃tus ˈsɐ̃w.
-it-IT	Secondo art. 3 della legge, ecc.	seˈkondo arˈtikolo. 3 della ˈleddʒe, etˈtʃɛtera.
-pt-BR	O Sr. Silva, a Sra. Souza e o Dr. Lima, pág. 3, Av. Paulista.	u sẽˈɲoʁ. ˈsiwvɐ, a sẽˈɲɔɾɐ. ˈsowzɐ i u dowˈtoʁ. ˈlĩmɐ, ˈpaʒinɐ. 3, aveˈnidɐ. pawˈlistɐ.
+it-IT	Secondo art. 3 della legge, ecc.	seˈkondo arˈtikolo 3 della ˈleddʒe, etˈtʃɛtera.
+pt-BR	O Sr. Silva, a Sra. Souza e o Dr. Lima, pág. 3, Av. Paulista.	u sẽˈɲoʁ ˈsiwvɐ, a sẽˈɲɔɾɐ ˈsowzɐ i u dowˈtoʁ ˈlĩmɐ, ˈpaʒinɐ 3, aveˈnidɐ pawˈlistɐ.
 it-IT	Il 2024 è stato un anno difficile, e il 3 è dispari.	il 2024 ˈɛ ˈstato un ˈanno difˈfitʃile, e il 3 ˈɛ ˈdispari.
 it-IT	La Cgil, la Tv e il DNA dell'HPV.	la tʃiddʒiˈɛlle, la tivˈvu e il dienneˈa dellakkapivˈvu.
-pt-BR	O 3 é ímpar. O pdf, o html e os DVDs.	u 3 ˈɛ ˈĩpɐʁ. u pdf, u html i us deveˈdes.
+pt-BR	O 3 é ímpar. O pdf, o html e os DVDs.	u 3 ˈɛ ˈĩpɐʁ. u pedeˈɛfi, u html i us deveˈdes.
+# The dot of an abbreviation read by an entry with that dot, or of a chain, is dropped inside a text (Dr. Müller). It stays at the end of the text or a line, before a letter, after a word that reads as another word in context (Lady Di.), and after an entry keyed without its dot (Lkw, usw), which may end a sentence.
+de-DE	Dr. Müller kam. Er ist Dr.	ˈdɔktoːɐ ˈmʏlɐ ˈkaːm. eːɐ ɪst ˈdɔktoːɐ.
+de-DE	Dr.\nMüller, usw.) und ein Lkw. Der	ˈdɔktoːɐ.\nˈmʏlɐ, ʊntzoːˈvaɪtɐ) ʊnt aɪn ɛlkaːˈveː. deːɐ
+en-US	Dr. Smith, e.g. apples.	ˈdɑktəɹ ˈsmɪθ, fəɹɪɡˈzæmpəl ˈæpəlz.
+fr-FR	M. Dupont et MM. Martin	məsjø dypɔ̃ e mesjø maʁtɛ̃
+de-DE	St.Gallen.	ˈzaŋkt.ˈɡalən.

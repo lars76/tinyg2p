@@ -1,7 +1,48 @@
-# lang, phrase, expected ipa: the context cases of the build repository (build/lang/<L>.context_cases.tsv), which test the context rules.
+# lang, phrase, expected ipa: cases that test the context rules of each model.
 de-DE	Lady Di. kam	ˈlɛɪdi ˈdiː. ˈkaːm
-de-DE	Am Di. kam	am ˈdiːnstaːk. ˈkaːm
+de-DE	Am Di. kam	am ˈdiːnstaːk ˈkaːm
 de-DE	Lady Di.	ˈlɛɪdi ˈdiː.
+de-DE	Ein Essay	aɪn ˈɛsɛɪ
+de-DE	Die Society	diː səˈsaɪəti
+de-DE	Der Stack	deːɐ ˈstɛk
+de-DE	Am Starnberger See	am ˈʃtaʁnbɛʁɡɐ ˈzeː
+de-DE	Ice	ˈaɪs
+de-DE	Get	ˈɡɛt
+de-DE	Law	ˈlɔː
+de-DE	Die Flucht	diː ˈflʊxt
+de-DE	Im Durchschnitt	ɪm ˈdʊʁçʃnɪt
+de-DE	Der Widerstand	deːɐ ˈviːdɐʃtant
+de-DE	Die Beamten	diː bəˈamtən
+de-DE	Bei Amazon	baɪ ˈɛməzɔn
+de-DE	Der ICE fährt	deːɐ iːtseːˈeː ˈfɛːɐt
+de-DE	Er ruft an.	eːɐ ˈʁuːft ˈan.
+de-DE	Das Fest findet statt.	das ˈfɛst ˈfɪndət ˈʃtat.
+de-DE	Er steigt aus und geht.	eːɐ ˈʃtaɪkt ˈaʊs ʊnt ˈɡeːt.
+de-DE	bis zu 10 Prozent	bɪs tsuː 10 pʁoˈtsɛnt
+de-DE	von Anfang an.	fɔn ˈanfaŋ an.
+de-DE	Das frühe Aus kam.	das ˈfʁyːə ˈaʊs ˈkaːm.
+de-DE	Aus Berlin kam er.	aʊs bɛʁˈliːn ˈkaːm eːɐ.
+de-DE	Ursache: Aus Versehen.	ˈuːɐzaxə: aʊs fɛɐˈzeːən.
+de-DE	Ich meine, das geht.	ɪç ˈmaɪnə, das ˈɡeːt.
+de-DE	Das meine ich.	das ˈmaɪnə ɪç.
+de-DE	Ich meine Kinder.	ɪç maɪnə ˈkɪndɐ.
+de-DE	Das Gen ist aktiv.	das ˈɡeːn ɪst akˈtiːf.
+de-DE	gen Westen	ɡɛn ˈvɛstən
+de-DE	Würde man das tun?	vʏʁdə man das ˈtuːn?
+de-DE	Die Würde des Menschen.	diː ˈvʏʁdə dɛs ˈmɛnʃən.
+de-DE	Ihr Können zeigt sich.	iːɐ ˈkœnən ˈtsaɪkt zɪç.
+de-DE	Dank der Hilfe.	daŋk deːɐ ˈhɪlfə.
+de-DE	Vielen Dank.	ˈfiːlən ˈdaŋk.
+de-DE	Er kann, sie könnte, er hätte, sie würde.	eːɐ kan, ziː kœntə, eːɐ hɛtə, ziː vʏʁdə.
+de-DE	gegen den Krieg	ɡeːɡən deːn ˈkʁiːk
+de-DE	Dies ist gut.	ˈdiːs ɪst ˈɡuːt.
+de-DE	Neben- und Hauptwohnsitz	ˈneːbən- ʊnt ˈhaʊptvoːnzɪts
+de-DE	Am Samstagabend	am zamstaːkˈaːbənt
+de-DE	Die Stage	diː ˈstɛɪtʃ
+de-DE	Äpfel usw. und Birnen	ˈɛpfəl ʊntzoːˈvaɪtɐ ʊnt ˈbɪʁnən
+de-DE	Die Strecke in km ist	diː ˈʃtʁɛkə ɪn kiloˈmeːtɐ ɪst
+de-DE	während die Preise steigen	ˈvɛːʁənt diː ˈpʁaɪzə ˈʃtaɪɡən
+de-DE	während der Fahrt	vɛːʁənt deːɐ ˈfaːɐt
 en-US	the apple	ði ˈæpəl
 en-US	the cup	ðə ˈkəp
 en-US	the hour	ði ˈaʊəɹ
@@ -13,6 +54,14 @@ en-US	the (old) man	ðə (ˈoʊld) ˈmæn
 en-US	the, apple	ðə, ˈæpəl
 en-US	to eat	tuː ˈiːt
 en-US	to use	tə ˈjuːz
+en-US	to do the job	tə ˈduː ðə ˈdʒɑb
+en-US	do you know	də jə ˈnoʊ
+en-US	I do not know	aɪ də ˈnɑt ˈnoʊ
+en-US	do I know	duː aɪ ˈnoʊ
+en-US	what do they want	ˈwət də ðeɪ ˈwɑnt
+en-US	we do it	wi ˈduː ɪt
+en-US	they will do	ðeɪ wəl ˈduː
+en-US	I do.	aɪ ˈduː.
 en-US	THE APPLE AND THE ORANGE	ði ˈæpəl ənd ði ˈɔɹəndʒ
 en-US	the use of force	ðə ˈjuːs əv ˈfɔɹs
 en-US	the uses of the word	ðə ˈjuːsɪz əv ðə ˈwəɹd
@@ -41,11 +90,11 @@ en-US	she had to leave	ʃi ˈhæt tə ˈliːv
 en-US	they have a car	ðeɪ ˈhæv ə ˈkɑɹ
 en-US	we will present it	wi wəl pɹɪˈzɛnt ɪt
 en-US	from 1990 to present.	fɹəm 1990 tə ˈpɹɛzənt.
-en-US	Where are you from?	ˈwɛɹ əɹ juː ˈfɹəm?
+en-US	Where are you from?	ˈwɛɹ əɹ jə ˈfɹəm?
 en-US	That year	ˈðæt ˈjɪɹ
 en-US	After that, we left.	ˈæftəɹ ˈðæt, wi ˈlɛft.
-en-US	You don't see that.	juː ˈdoʊnt ˈsiː ˈðæt.
-en-US	in the U.S. that is	ɪn ðə juːˈɛs. ðət ˈɪz
+en-US	You don't see that.	jə ˈdoʊnt ˈsiː ˈðæt.
+en-US	in the U.S. that is	ɪn ðə juːˈɛs ðət ˈɪz
 en-US	later that year	ˈleɪtəɹ ˈðæt ˈjɪɹ
 en-US	He said that the	hi ˈsɛd ðət ðə
 en-US	From there he left	fɹəm ˈðɛɹ hi ˈlɛft
@@ -53,7 +102,7 @@ en-US	From there, he left.	fɹəm ˈðɛɹ, hi ˈlɛft.
 en-US	There is a cat	ðəɹ ɪz ə ˈkæt
 en-US	for some time	fəɹ səm ˈtaɪm
 en-US	in May 1989	ɪn ˈmeɪ 1989
-en-US	you may go	juː meɪ ˈɡoʊ
+en-US	you may go	jə meɪ ˈɡoʊ
 en-US	he used to live there	hi ˈjuːst tə ˈlɪv ˈðɛɹ
 en-US	it is used to describe	ɪt ɪz ˈjuːzd tə dɪˈskɹaɪb
 en-US	I used to live here.	aɪ ˈjuːst tə ˈlɪv ˈhɪɹ.
@@ -63,6 +112,135 @@ en-US	He records songs.	hi ɹɪˈkɔɹdz ˈsɔŋz.
 en-US	the records of the war	ðə ˈɹɛkəɹdz əv ðə ˈwɔɹ
 en-US	It imports oil.	ɪt ɪmˈpɔɹts ˈɔɪl.
 en-US	She protests the law.	ʃi pɹoʊˈtɛsts ðə ˈlɔ.
+en-US	another live vaccine	əˈnəðəɹ ˈlaɪv vækˈsiːn
+en-US	live music	ˈlaɪv ˈmjuːzɪk
+en-US	they live in Paris	ðeɪ ˈlɪv ɪn ˈpɛɹəs
+en-US	the suspect	ðə ˈsəspɛkt
+en-US	alternate between	ˈɔltəɹneɪt bɪˈtwiːn
+en-US	the misuse of drugs	ðə mɪsˈjuːs əv ˈdɹəɡz
+en-US	Misuse of Drugs	mɪsˈjuːs əv ˈdɹəɡz
+en-US	people who live there	ˈpiːpəl ˈhuː ˈlɪv ˈðɛɹ
+en-US	I suspect	aɪ səˈspɛkt
+en-US	we suspect that he	wi səˈspɛkt ðət hi
+en-US	I only suspect	aɪ ˈoʊnli səˈspɛkt
+en-US	on alternate days	ɑn ˈɔltəɹnət ˈdeɪz
+en-US	they misuse power	ðeɪ mɪsˈjuːz ˈpaʊəɹ
+en-US	the object of the game	ði ˈɑbdʒɪkt əv ðə ˈɡeɪm
+en-US	two objects	ˈtuː ˈɑbdʒɪkts
+en-US	the delegates voted	ðə ˈdɛləɡəts ˈvoʊtɪd
+en-US	Thank you.	ˈθæŋk juː.
+en-US	you are here	juː əɹ ˈhɪɹ
+en-US	if you, too	ɪf juː, ˈtuː
+en-US	an increase in prices	ən ˈɪnkɹiːs ɪn ˈpɹaɪsɪz
+en-US	to increase it	tuː ɪnˈkɹiːs ɪt
+en-US	the consensus estimate	ðə kənˈsɛnsəs ˈɛstəmət
+en-US	a close associate	ə ˈkloʊs əˈsoʊsiət
+en-US	she has read it	ʃi həz ˈɹɛd ɪt
+en-US	I read books	aɪ ˈɹiːd ˈbʊks
+en-US	he lives in Paris	hi ˈlɪvz ɪn ˈpɛɹəs
+en-US	their lives	ðɛɹ ˈlaɪvz
+en-US	to house the	tə ˈhaʊz ðə
+en-US	sentenced to house arrest	ˈsɛntənst tə ˈhaʊs əˈɹɛst
+en-US	BioNTech said	biːˈɑntɛk ˈsɛd
+en-US	Dr. Smith said	ˈdɑktəɹ ˈsmɪθ ˈsɛd
+en-US	a 10 ft wall	ə 10 ˈfiːt ˈwɔl
+en-US	the Mk II	ðə ˈmɑɹk II
+en-US	MT. EVEREST AND FT. WORTH	ˈmaʊnt ˈɛvəɹəst ənd ˈfɔɹt ˈwəɹθ
+en-GB	the apple	ði ˈæpəl
+en-GB	the cup	ðə ˈkʌp
+en-GB	the hour	ði ˈaʊə
+en-GB	the university	ðə juːnəˈvɜːsəti
+en-GB	the one	ðə ˈwʌn
+en-GB	The end	ði ˈɛnd
+en-GB	the FBI	ði ɛfbiːˈaɪ
+en-GB	the (old) man	ðə (ˈəʊld) ˈmæn
+en-GB	the, apple	ðə, ˈæpəl
+en-GB	to eat	tuː ˈiːt
+en-GB	to use	tə ˈjuːz
+en-GB	to do the job	tə ˈduː ðə ˈdʒɒb
+en-GB	do you know	də jə ˈnəʊ
+en-GB	I do not know	aɪ də ˈnɒt ˈnəʊ
+en-GB	what do they want	ˈwɒt də ðeɪ ˈwɒnt
+en-GB	we do it	wi ˈduː ɪt
+en-GB	they will do	ðeɪ wəl ˈduː
+en-GB	I do.	aɪ ˈduː.
+en-GB	THE APPLE AND THE ORANGE	ði ˈæpəl ənd ði ˈɒɹəndʒ
+en-GB	the use of force	ðə ˈjuːs əv ˈfɔːs
+en-GB	I am here	aɪ əm ˈhɪə
+en-GB	20 oz of water	20 ˈaʊnsɪz əv ˈwɔːtə
+en-GB	a 5 yr old	ə 5 ˈjɪəɹ ˈəʊld
+en-GB	for 120 yds.	fə 120 ˈjɑːdz.
+en-GB	drug abuse is	ˈdɹʌɡ əˈbjuːs ˈɪz
+en-GB	to and from	ˈtuː ənd ˈfɹɒm
+en-GB	I have to go	aɪ ˈhæf tə ˈɡəʊ
+en-GB	they have a car	ðeɪ ˈhæv ə ˈkɑː
+en-GB	we will present it	wi wəl pɹɪˈzɛnt ɪt
+en-GB	Where are you from?	ˈwɛəɹ ə jə ˈfɹɒm?
+en-GB	That year	ˈðæt ˈjɪə
+en-GB	You don't see that.	jə ˈdəʊnt ˈsiː ˈðæt.
+en-GB	From there he left	fɹəm ˈðɛə hi ˈlɛft
+en-GB	From there, he left.	fɹəm ˈðɛə, hi ˈlɛft.
+en-GB	for some time	fə səm ˈtaɪm
+en-GB	you may go	jə meɪ ˈɡəʊ
+en-GB	the car is red	ðə ˈkɑːɹ ɪz ˈɹɛd
+en-GB	the car was red	ðə ˈkɑː wəz ˈɹɛd
+en-GB	the car, is red	ðə ˈkɑː, ɪz ˈɹɛd
+en-GB	far away	ˈfɑːɹ əˈweɪ
+en-GB	law and order	ˈlɔː ənd ˈɔːdə
+en-GB	the idea of it	ði aɪˈdɪə əv ɪt
+en-GB	china and India	ˈtʃaɪnə ənd ˈɪndiə
+en-GB	there are two	ðəɹ ə ˈtuː
+en-GB	There is a cat	ðəɹ ɪz ə ˈkæt
+en-GB	from there on the	fɹəm ˈðɛəɹ ɒn ðə
+en-GB	for us	fəɹ əs
+en-GB	for and against	ˈfɔːɹ ənd əˈɡɛnst
+en-GB	four apples	ˈfɔːɹ ˈæpəlz
+en-GB	the centre of town	ðə ˈsɛntəɹ əv ˈtaʊn
+en-GB	the fire is hot	ðə ˈfaɪəɹ ɪz ˈhɒt
+en-GB	more and more	ˈmɔːɹ ənd ˈmɔː
+en-GB	her own	həɹ ˈəʊn
+en-GB	your answer	jəɹ ˈɑːnsə
+en-GB	they were in the	ðeɪ wəɹ ɪn ðə
+en-GB	or else	əɹ ˈɛls
+en-GB	better off	ˈbɛtəɹ ˈɒf
+en-GB	we're in the	wɪəɹ ɪn ðə
+en-GB	the foyer is big	ðə ˈfɔɪeɪ ɪz ˈbɪɡ
+en-GB	the genre of the	ðə ˈʒɒnɹə əv ðə
+en-GB	to transfer it	tə tɹænsˈfɜːɹ ɪt
+en-GB	another live vaccine	əˈnʌðə ˈlaɪv ˈvæksiːn
+en-GB	live music	ˈlaɪv ˈmjuːzɪk
+en-GB	they live in Paris	ðeɪ ˈlɪv ɪn ˈpæɹəs
+en-GB	the suspect	ðə ˈsʌspɛkt
+en-GB	alternate between	ˈɒltəneɪt bɪˈtwiːn
+en-GB	the misuse of drugs	ðə mɪsˈjuːs əv ˈdɹʌɡz
+en-GB	Misuse of Drugs	mɪsˈjuːs əv ˈdɹʌɡz
+en-GB	people who live there	ˈpiːpəl ˈhuː ˈlɪv ˈðɛə
+en-GB	I suspect	aɪ səˈspɛkt
+en-GB	we suspect that he	wi səˈspɛkt ðət hi
+en-GB	I only suspect	aɪ ˈəʊnli səˈspɛkt
+en-GB	on alternate days	ɒn ɒlˈtɜːnət ˈdeɪz
+en-GB	they misuse power	ðeɪ mɪsˈjuːz ˈpaʊə
+en-GB	the object of the game	ði ˈɒbdʒɪkt əv ðə ˈɡeɪm
+en-GB	two objects	ˈtuː ˈɒbdʒɪkts
+en-GB	the delegates voted	ðə ˈdɛləɡəts ˈvəʊtɪd
+en-GB	do I know	duː aɪ ˈnəʊ
+en-GB	Thank you.	ˈθæŋk juː.
+en-GB	you are here	juː ə ˈhɪə
+en-GB	if you, too	ɪf juː, ˈtuː
+en-GB	an increase in prices	ən ˈɪnkɹiːs ɪn ˈpɹaɪsɪz
+en-GB	to increase it	tuː ɪnˈkɹiːs ɪt
+en-GB	the consensus estimate	ðə kənˈsɛnsəs ˈɛstəmət
+en-GB	a close associate	ə ˈkləʊs əˈsəʊsiət
+en-GB	she has read it	ʃi həz ˈɹɛd ɪt
+en-GB	I read books	aɪ ˈɹiːd ˈbʊks
+en-GB	he lives in Paris	hi ˈlɪvz ɪn ˈpæɹəs
+en-GB	their lives	ðɛə ˈlaɪvz
+en-GB	to house the	tə ˈhaʊz ðə
+en-GB	sentenced to house arrest	ˈsɛntənst tə ˈhaʊs əˈɹɛst
+en-GB	on Fri. and Sat.	ɒn ˈfɹaɪdi ənd ˈsætədi.
+en-GB	BioNTech said	biːˈɒntɛk ˈsɛd
+en-GB	Dr. Smith said	ˈdɒktə ˈsmɪθ ˈsɛd
+en-GB	a 10 ft wall	ə 10 ˈfiːt ˈwɔːl
 fr-FR	les amis	lez ami
 fr-FR	les héros	le eʁo
 fr-FR	les haricots	le aʁiko
@@ -159,6 +337,42 @@ fr-FR	la côte est densément peuplée	la kot ɛ dɑ̃semɑ̃ pœple
 fr-FR	du moins en partie	dy mwɛ̃ ɑ̃ paʁti
 fr-FR	un moyen efficace	ɛ̃ mwajɛ̃ efikas
 fr-FR	le Moyen Orient	lə mwajɛn ɔʁjɑ̃
+fr-FR	il y’en a	il jɑ̃n a
+fr-FR	il y’aura	il joʁa
+fr-FR	McCarthy	makaʁti
+fr-FR	la société SAS	la sɔsjete ɛsaɛs
+fr-FR	le sas	lə sas
+fr-FR	des clips	de klip
+fr-FR	McEnroe	makɛnʁo
+fr-FR	Monroe	mɔ̃ʁo
+fr-FR	notre père	nɔtʁə pɛʁ
+fr-FR	quatre personnes	katʁə pɛʁsɔn
+fr-FR	contre le mur	kɔ̃tʁə lə myʁ
+fr-FR	presque tous	pʁɛskə tus
+fr-FR	quelque chose	kɛlkə ʃoz
+fr-FR	quelques jours	kɛlkə ʒuʁ
+fr-FR	notre héros	nɔtʁə eʁo
+fr-FR	quatre ans	katʁ ɑ̃
+fr-FR	quatre et demi	katʁ e dəmi
+fr-FR	contre.	kɔ̃tʁ.
+fr-FR	Google Maps	ɡuɡœl map
+fr-FR	ajoute-elle	aʒutɛl
+fr-FR	il est un ami	il ɛt ɛ̃n ami
+fr-FR	elle est allée	ɛl ɛ ale
+fr-FR	le second étage	lə səɡɔ̃t etaʒ
+fr-FR	des os	dez o
+fr-FR	un os	ɛ̃n ɔs
+fr-FR	se fier à	sə fje a
+fr-FR	nous portions	nu pɔʁtjɔ̃
+fr-FR	les portions	le pɔʁsjɔ̃
+fr-FR	ce qui compte le plus.	sə ki kɔ̃t lə plys.
+fr-FR	deux plus deux	dø plys dø
+fr-FR	le plus grand	lə ply ɡʁɑ̃
+fr-FR	fait accompli	fɛt akɔ̃pli
+fr-FR	d'un commun accord	dɛ̃ kɔmɛ̃n akɔʁ
+fr-FR	les Hawks	le ak
+fr-FR	la distance en km est	la distɑ̃s ɑ̃ kilɔmɛtʁ ɛ
+fr-FR	Charles-Henri arrive	ʃaʁlɑ̃ʁi aʁiv
 es-ES	10:30 am	10:30 aˈeme
 es-ES	en contra de	en ˈkontɾa de
 es-ES	en su contra	en su ˈkontɾa
@@ -179,6 +393,79 @@ es-ES	nuestro país	nwestɾo paˈis
 es-ES	Mientras, el Gobierno decide.	ˈmjentɾas, el ɡoˈbjeɾno deˈθide.
 es-ES	mientras tanto	ˈmjentɾas ˈtanto
 es-ES	mientras come	mjentɾas ˈkome
+es-ES	Chloe	ˈkloe
+es-ES	Pete Turner y Bruce Willis	ˈpit ˈtuɾneɾ i ˈbɾus ˈwilis
+es-ES	Federer en Illinois	ˈfedeɾeɾ en iliˈnojs
+es-ES	Hart y Hawking	ˈxaɾt i ˈxokin
+es-ES	Santa Cruz	santa ˈkɾuθ
+es-ES	santo Tomás	santo toˈmas
+es-ES	la santa	la ˈsanta
+es-ES	el Santo Padre	el ˈsanto ˈpadɾe
+es-ES	la Semana Santa de Sevilla	la seˈmana ˈsanta de seˈbiʝa
+es-ES	la Semana Santa.	la seˈmana ˈsanta.
+es-ES	crió a sus hijos	kɾiˈo a sus ˈixos
+es-ES	sonrió y siguió riendo	sonriˈo i siˈɡjo riˈendo
+es-ES	310 Nm de par y Bs 130, Mr. Gómez	310 njutonˈmetɾos de ˈpaɾ i boliˈbjanos 130, ˈmisteɾ ˈɡomeθ
+es-ES	el Dj de la Liga Mx	el deˈxota de la ˈliɡa emeˈekis
+it-IT	un progetto volto a migliorare	un proˈdʒɛtto ˈvɔlto a miʎʎoˈrare
+it-IT	gli sforzi volti alla creazione	ʎi ˈsfɔrtsi ˈvɔlti alla kreatˈtsjone
+it-IT	il suo volto al centro	il ˈsuo ˈvolto al ˈtʃɛntro
+it-IT	un volto noto	un ˈvolto ˈnɔto
+it-IT	Perchè no?	perˈke ˈnɔ?
+it-IT	affinchè tutti	affinˈke ˈtutti
+it-IT	il lacchè	il lakˈkɛ
+it-IT	una tesi di laurea	una ˈtɛzi di ˈlawrea
+it-IT	gli arresti	ʎi arˈrɛsti
+it-IT	i territori	i terriˈtɔri
+it-IT	alghe, piante, etc.	ˈalɡe, ˈpjante, etˈtʃɛtera.
+it-IT	Giorgio	ˈdʒɔrdʒo
+it-IT	lo scheduler	lo ˈskɛdjuler
+it-IT	le fette, le scarpette e le biciclette	le ˈfette, le skarˈpette e le bitʃiˈklette
+it-IT	i matrimoni e i patrimoni	i matriˈmɔni e i patriˈmɔni
+it-IT	una casa e uno zaino	una ˈkaza e uno ˈdzajno
+it-IT	una delle zone, uno dei maestri	ˈuna delle ˈdzɔne, ˈuno dej maˈɛstri
+it-IT	Almeno uno, come ha detto	alˈmeno ˈuno, ˈkome ˈa ˈdetto
+it-IT	non è vero	non ˈɛ ˈvero
+it-IT	medagliati e non, che	medaʎˈʎati e ˈnon, ke
+it-IT	per me e per te	per ˈme e per ˈte
+it-IT	me ne vado e te lo dico	me ne ˈvado e te lo ˈdiko
+it-IT	a me la rete funziona	a ˈme la ˈrete funˈtsjona
+it-IT	le ricette e le arance	le riˈtʃɛtte e le aˈrantʃe
+it-IT	a 10 km, 5 kg e 3 cm	a 10 kiˈlɔmetri, 5 ˈkili e 3 tʃenˈtimetri
+it-IT	270 Nm di coppia, 80 mq e 50 Hz	270 njutonˈmɛtri di ˈkɔppja, 80 metrikwaˈdrati e 50 ˈɛrts
+it-IT	il Dott. Bianchi e il Sig. Verdi	il dotˈtor ˈbjanki e il siɲˈɲor ˈverdi
+it-IT	il dj e il Dj	il diˈdʒej e il diˈdʒej
+it-IT	il Dr. Rossi e Mr. Bean a St. Moritz	il dotˈtor ˈrossi e ˈmister ˈbin a ˈsejnt moˈrits
+it-IT	una tantum	ˈuna ˈtantum
+it-IT	su Rai Uno	su ˈraj ˈuno
+pt-BR	uma colher de sopa	ˈũmɐ koˈʎɛʁ dʒi ˈsopɐ
+pt-BR	a colher de pau	a koˈʎɛʁ dʒi ˈpaw
+pt-BR	meia colher	ˈmejɐ koˈʎɛʁ
+pt-BR	1 colher (sopa)	1 koˈʎɛʁ (ˈsopɐ)
+pt-BR	começa a colher os frutos	koˈmɛsɐ a koˈʎeʁ us ˈfɾutus
+pt-BR	para colher dados	paɾɐ koˈʎeʁ ˈdadus
+pt-BR	vai colher de manhã	ˈvaj koˈʎeʁ dʒi mɐ̃ˈɲɐ̃
+pt-BR	o ex-marido e o ex-presidente	u ɛksmaˈɾidu i u ɛkspɾeziˈdẽtʃi
+pt-BR	que percam	ki ˈpeʁkɐ̃w
+pt-BR	a meta de inflação	a ˈmɛtɐ dʒi ĩflaˈsɐ̃w
+pt-BR	PIB per capita	ˈpibi peʁ ˈkapitɐ
+pt-BR	a Cia. de Teatro	a kõpɐ̃ˈɲiɐ dʒi teˈatɾu
+pt-BR	Bike e Cia	ˈbajki i kõpɐ̃ˈɲiɐ
+pt-BR	eles atuam	ˈelis aˈtuɐ̃w
+pt-BR	que possuam	ki poˈsuɐ̃w
+pt-BR	prometem	pɾoˈmɛtẽj
+pt-BR	fecham	ˈfeʃɐ̃w
+pt-BR	na UTI	na uteˈi
+pt-BR	do Psol	du peˈsɔw
+pt-BR	Diz-se que ele fez-se rei	ˈdʒisi ki ˈeli ˈfesi ˈʁej
+pt-BR	um e-mail sobre HIV	ˈũ iˈmeju ˈsobɾi aɡaiˈve
+pt-BR	a sede da empresa	a ˈsɛdʒi da ẽˈpɾezɐ
+pt-BR	por isso e porque	poʁ ˈisu i poʁˈke
+pt-BR	o problema é seu.	u pɾoˈblẽmɐ ˈɛ ˈsew.
+pt-BR	seu pai e meus 62 anos	sew ˈpaj i mews 62 ˈɐ̃nus
+pt-BR	a 20 km de casa, 3 kg e 5 cm	a 20 kiˈlõmetɾus dʒi ˈkazɐ, 3 ˈkilus i 5 sẽˈtʃĩmetɾus
+pt-BR	o nº 5, pq hj td muda qd quer	u ˈnũmeɾu 5, poʁˈke ˈoʒi ˈtudu ˈmudɐ ˈkwɐ̃du ˈkɛʁ
+pt-BR	Roberto Marinho Jr. e Jr	ʁoˈbɛʁtu maˈɾĩɲu ˈʒũnjoʁ i ˈʒũnjoʁ
 ko-KR	갈 데가	kal t͈eka
 ko-KR	할 바를	hal p͈alɯl
 ko-KR	할 수는	hal s͈unɯn
@@ -220,3 +507,26 @@ ko-KR	삼 일	sam il
 ko-KR	보장받을 수	potɕaŋpatɯl s͈u
 ko-KR	해줄 것	hɛtɕul k͈ʌt
 ko-KR	어쩐 일인지	ʌt͈ɕʌn nilintɕi
+ko-KR	유가 급등	juk͈a kɯpt͈ɯŋ
+ko-KR	금융 위기	kɯmnjuŋ wiki
+ko-KR	회의를 열자	hweɰilɯl jʌltɕa
+ko-KR	수십 대가	susip t͈ɛka
+ko-KR	구속영장 청구	kusoŋnjʌŋt͈ɕaŋ tɕʰʌŋku
+ko-KR	밝혀볼 생각	palkʰjʌpol s͈ɛŋkak
+ko-KR	보여줄 계획	pojʌtɕul k͈jehwek
+ko-KR	놓아둘 곳	noatul k͈ot
+ko-KR	슈퍼볼 광고	sjupʰʌpol kwaŋko
+ko-KR	동아줄 같다	toŋatɕul katt͈a
+ko-KR	미러볼 조명	milʌpol tɕomjʌŋ
+ko-KR	워터볼 사고	wʌtʰʌpol sako
+ko-KR	기타줄 교체	kitʰatɕul kjotɕʰe
+ko-KR	이어줄 수	iʌtɕul s͈u
+ko-KR	손해볼 수	sonhɛpol s͈u
+ko-KR	주가지수 하락	tɕuk͈atɕisu halak
+ko-KR	치과의사 면허	tɕʰik͈waɰisa mjʌnhʌ
+ko-KR	점자 도서	tɕʌmt͈ɕa tosʌ
+ko-KR	17살 소년	17sal sonjʌn
+ko-KR	두 줄 서기	tu tɕul sʌki
+ko-KR	모두 줄 것	motu tɕul k͈ʌt
+ko-KR	윤석열 대통령	junsʌkjʌl tɛtʰoŋnjʌŋ
+ko-KR	높였다	nopʰjʌtt͈a
