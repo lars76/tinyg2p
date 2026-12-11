@@ -10,7 +10,8 @@
 # ///
 """misaki, with espeak-ng for unknown English words through the system library libespeak-ng. Korean comes out as a
 Hangul pronunciation spelling (학꾜) and is written as IPA by run.hangul. It needs the NLTK data
-cmudict."""
+cmudict. en-GB is misaki with british=True. Its gb_gold.json is one of the sources of the en-GB lexicon and bench gold,
+so that row is not independent."""
 
 if __name__ == "__main__":
     import pathlib, sys
@@ -26,13 +27,13 @@ from misaki import en, espeak, ko
 from run import hangul
 
 NAME = "misaki"
-TAGS = "en-US", "ko-KR"
+TAGS = "en-US", "en-GB", "ko-KR"
 LETTERS = str.maketrans({"A": "eɪ", "I": "aɪ", "O": "oʊ", "W": "aʊ", "Y": "ɔɪ", "Q": "əʊ", "T": "ɾ", "ᵊ": "ə", "ʤ": "dʒ", "ʧ": "tʃ"})
-g2p = en.G2P(trf=False, british=False, fallback=espeak.EspeakFallback(british=False))
+g2p = {t: en.G2P(trf=False, british=t == "en-GB", fallback=espeak.EspeakFallback(british=t == "en-GB")) for t in ("en-US", "en-GB")}
 g2p_ko = ko.KOG2P()
 
 
 def read_sentence(text, tag):
     if tag == "ko-KR":
         return hangul(g2p_ko(text)[0])
-    return g2p(text)[0].translate(LETTERS)
+    return g2p[tag](text)[0].translate(LETTERS)

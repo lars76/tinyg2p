@@ -17,7 +17,7 @@ from pathlib import Path
 from score import ST, bench, score
 
 SYSTEMS = Path(__file__).parent / "systems"
-TAGS = "de-DE", "en-US", "fr-FR", "es-ES", "it-IT", "pt-BR", "ko-KR"
+TAGS = "de-DE", "en-US", "en-GB", "fr-FR", "es-ES", "it-IT", "pt-BR", "ko-KR"
 ONSET = "k k͈ n t t͈ l m p p͈ s s͈ - tɕ t͈ɕ tɕʰ kʰ tʰ pʰ h".split()
 VOWEL = "a ɛ ja jɛ ʌ e jʌ je o wa wɛ we jo u wʌ we wi ju ɯ ɰi i".split()
 CODA = "- k k k n n n t l k m l l l p l m p p t t ŋ t t k t p t".split()
