@@ -36,6 +36,8 @@ and units as in speech.
 - French keeps the mute e before an enclitic after two consonants (semble-t-il sɑ̃blətil).
 - A word without a vowel letter is spelled (Italian Pd pidˈdi), and so is a lower-case
   consonant before capitals (mRNA).
+- German Laut, Werden and Mithilfe at the start of a sentence are the preposition and the
+  auxiliary (Laut Polizei laʊt poliˈtsaɪ, Werden Sie), not the noun.
 
 ## [0.2.0] - 2026-12-09
 
