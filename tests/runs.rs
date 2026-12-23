@@ -1,5 +1,5 @@
 //! Run models: small hand-built models of the symbol codec (zh-like) and the text codec (ja-like), then the shipped
-//! zh-CN model (with --features models).
+//! zh-CN and yue models (with --features models).
 
 use serde_json::{Value, json};
 use tinyg2p::Reader;
@@ -856,7 +856,7 @@ fn dotless_form_of_two_keys() {
 
 #[cfg(feature = "models")]
 mod real {
-    //! The shipped run model of zh-CN.
+    //! The shipped run models of zh-CN and yue.
     use super::*;
     use std::io::Read;
 
@@ -872,10 +872,10 @@ mod real {
     /// Text that mixes runs with digits, Latin letters, punctuation and characters the models cannot read.
     const SAMPLE: &str = "我有3个apple。东京の学校に行った。銀行㐂你好½Ⓐ「結構」がっこう我哋今日去飲茶";
 
-    /// Truncated and bit-flipped zh files give an error or a reader, never a panic.
+    /// Truncated and bit-flipped zh and yue files give an error or a reader, never a panic.
     #[test]
     fn damaged_files_do_not_panic() {
-        for name in ["zh-CN"] {
+        for name in ["zh-CN", "yue"] {
             let b = model(name);
             let nul = b.iter().position(|&x| x == 0).unwrap();
             let mut cases: Vec<Vec<u8>> = vec![];

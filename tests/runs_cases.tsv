@@ -32,6 +32,17 @@ zh-CN	𠮷	tɕi˧˥	0-1
 zh-CN	我们<U+200B>得去	wo˨˩˦mən teɪ˨˩˦ tɕʰy˥˩	0-3 3-4 4-5
 zh-CN	我<U+200D>们得<U+2060><U+FEFF>去	wo˨˩˦mən teɪ˨˩˦ tɕʰy˥˩	0-3 3-6 6-7
 zh-CN	<U+FEFF>我们得去<U+200C>	<U+FEFF>wo˨˩˦mən teɪ˨˩˦ tɕʰy˥˩<U+200C>	1-3 3-4 4-5
+# yue: sentences, 〇, a foreign word, 𠮷 by the map.
+yue	我哋今日去飲茶	ŋɔ˩˧tei˨ kɐm˥jɐt˨ hɵy˧ jɐm˧˥tsʰa˨˩	0-2 2-4 4-5 5-7
+yue	佢係香港人	kʰɵy˩˧ hɐi˨ hœŋ˥kɔŋ˧˥jɐn˨˩	0-1 1-2 2-5
+yue	你食咗飯未呀	nei˩˧ sik˨tsɔ˧˥fan˨mei˨ a˧	0-1 1-5 5-6
+yue	二〇二四年	ji˨ liŋ˨˩ ji˨ sei˧ nin˨˩	0-1 1-2 2-3 3-4 4-5
+yue	我用iPhone	ŋɔ˩˧ juŋ˨ ˈaɪfəʊn	0-1 1-2 2-8
+yue	𠮷	kɐt˥	0-1
+# yue: simplified characters read as their traditional form, 闲 with two forms.
+yue	广东人讲广东话	kʷɔŋ˧˥tuŋ˥jɐn˨˩ kɔŋ˧˥ kʷɔŋ˧˥tuŋ˥wa˧˥	0-3 3-4 4-7
+yue	我听唔到	ŋɔ˩˧ tʰɛŋ˥ m̩˨˩ tou˧˥	0-1 1-2 2-3 3-4
+yue	听日好闲	tʰiŋ˥jɐt˨ hou˧˥ han˨˩	0-2 2-3 3-4
 # zh: 一 in numbers, 一级, 一流, 一季度, 统一. A range with a sign (3-5%).
 zh-CN	有91000人	joʊ˧˥ tɕjoʊ˨˩˦ wan˥˩i˥˩ tɕʰjɛn˥ ʐən˧˥	0-1 1-7
 zh-CN	1100元和1001000元	i˥˩ tɕʰjɛn˥ i˥˩ paɪ˨˩˦ ɥɛn˧˥ xɤ˧˥ i˥˩ paɪ˨˩˦wan˥˩ i˥˩ tɕʰjɛn˥ ɥɛn˧˥	0-5 5-6 6-14
@@ -57,8 +68,20 @@ zh-CN	一刹那，灯全灭了。	i˧˥ʈʂʰa˥˩na˥˩，təŋ˥ tɕʰɥɛn˧�
 zh-CN	炸弹爆炸了。	ʈʂa˥˩tan˥˩ paʊ˥˩ʈʂa˥˩ lɤ。	0-2 2-4 4-5
 zh-CN	新车售价30.98-39.98万元。	ɕin˥ ʈʂʰɤ˥ ʂoʊ˥˩tɕja˥˩ san˥ʂɨ˧˥ tjɛn˧˥ tɕjoʊ˨˩˦ pa˥ ʈʂɨ˥˩ san˥ʂɨ˧˥ tɕjoʊ˧˥tjɛn˧˥ tɕjoʊ˨˩˦ pa˥ wan˥˩ ɥɛn˧˥。	0-1 1-2 2-4 4-16 16-17
 zh-CN	更多信息请看https://www1.nyc.gov。	kəŋ˥˩ two˥ ɕin˥˩ɕi˥ tɕʰiŋ˨˩˦ kʰan˥˩ https://www1.nyc.gov。	0-1 1-2 2-4 4-5 5-6
+yue	我覺得好好食。	ŋɔ˩˧ kɔk˧tɐk˥ hou˧˥ hou˧˥sik˨。	0-1 1-3 3-4 4-6
+yue	呢間房好大。	ni˥ kan˥fɔŋ˨˩ hou˧˥ tai˨。	0-1 1-3 3-4 4-5
+yue	我喺房入面。	ŋɔ˩˧ hɐi˧˥ fɔŋ˧˥ jɐp˨min˨。	0-1 1-2 2-3 3-5
+yue	你行上去啦。	nei˩˧ haŋ˨˩ sœŋ˩˧hɵy˧ la˥。	0-1 1-2 2-4 4-5
+yue	佢就嚟到喇。	kʰɵy˩˧ tsɐu˨ lɐi˨˩tou˧ la˧。	0-1 1-2 2-4 4-5
+yue	佢成日都遲到。	kʰɵy˩˧ sɛŋ˨˩jɐt˨ tou˥ tsʰi˨˩tou˧。	0-1 1-3 3-4 4-6
+yue	轉左就見到。	tsyn˧ tsɔ˧˥ tsɐu˨ kin˧tou˧˥。	0-1 1-2 2-3 3-5
+yue	幾多錢一位？	kei˧˥tɔ˥ tsʰin˧˥ jɐt˥wɐi˧˥？	0-2 2-3 3-5
+yue	天氣顯著轉涼。	tʰin˥hei˧ hin˧˥tsy˧ tsyn˧˥ lœŋ˨˩。	0-2 2-4 4-5 5-6
+yue	右轉就到。	jɐu˨tsyn˧ tsɐu˨ tou˧。	0-2 2-3 3-4
+yue	佢由教師轉為作家。	kʰɵy˩˧ jɐu˨˩ kau˧si˥ tsyn˧˥wɐi˨˩ tsɔk˧ka˥。	0-1 1-2 2-4 4-6 6-8
 zh-CN	（1967年—1969年）和G1234次	（i˥ tɕjoʊ˨˩˦ ljoʊ˥˩ tɕʰi˥ njɛn˧˥ ʈʂɨ˥˩ i˥ tɕjoʊ˨˩˦ ljoʊ˥˩ tɕjoʊ˨˩˦ njɛn˧˥）xɤ˧˥ ˈdʒiː jaʊ˥ ə˞˥˩ san˥ sɨ˥˩tsʰɨ˥˩	1-12 13-14 14-15 15-20
 zh-CN	波音747飞机	pwo˥in˥ tɕʰi˥ sɨ˥˩ tɕʰi˥ feɪ˥tɕi˥	0-2 2-5 5-7
+yue	8月22日－24日	pat˧jyt˨ ji˨sɐp˨ji˨jɐt˨ tsi˧ ji˨sɐp˨sei˧jɐt˨	0-2 2-9
 # zh: 儿 after a given name, 可不, 的, 红发, an English word with an apostrophe, a comment.
 zh-CN	云儿笑了	yn˧˥ ə˞˧˥ ɕjaʊ˥˩ lɤ	0-1 1-2 2-3 3-4
 zh-CN	大小不一的	ta˥˩ɕjaʊ˨˩˦ pu˥˩ i˥ tɤ	0-2 2-3 3-4 4-5
@@ -68,9 +91,16 @@ zh-CN	红发女孩	xʊŋ˧˥fa˥˩ ny˨˩˦xaɪ˧˥	0-2 2-4
 zh-CN	罗兴亚人	lwo˧˥ɕiŋ˥ja˥˩ ʐən˧˥	0-3 3-4
 zh-CN	我说Don’t go吧	wo˨˩˦ ʂwo˥ ˈdoʊnt ˈɡoʊ pa	0-1 1-2 2-7 8-10 10-11
 zh-CN	中<!-- 我们 -->国	ʈʂʊŋ˥<!-- 我们 -->kwo˧˥	0-1 12-13
+# yue: 呢, 會, old forms (爲, 凈).
+yue	所以呢隻貓	sɔ˧˥ji˩˧ ni˥ tsɛk˧ mau˥	0-2 2-3 3-4 4-5
+yue	分會嘅人	fɐn˥wui˧˥ kɛ˧ jɐn˨˩	0-2 2-3 3-4
+yue	爲核心價值	wɐi˨˩ hɐt˨sɐm˥ ka˧tsik˨	0-1 1-3 3-5
+yue	凈係	tsiŋ˨hɐi˨	0-2
+yue	英皇道	jiŋ˥wɔŋ˨˩ tou˨	0-2 2-3
 # Old script forms, names in 儿, 露出, 血 as a noun, 方 as side, a weekday in brackets, an indent.
 zh-CN	他說沒有問題，2張票，2點半來。	tʰa˥ ʂwo˥ meɪ˧˥joʊ˨˩˦ wən˥˩tʰi˧˥，ljaŋ˨˩˦ ʈʂaŋ˥ pʰjaʊ˥˩，ljaŋ˧˥tjɛn˨˩˦ pan˥˩ laɪ˧˥。	0-1 1-2 2-4 4-6 7-9 9-10 11-13 13-14 14-15
 zh-CN	月儿流了很多血，脸上却露出了笑容。	ɥe˥˩ ə˞˧˥ ljoʊ˧˥ lɤ xən˨˩˦ two˥ ɕje˨˩˦，ljɛn˨˩˦ ʂaŋ˥˩ tɕʰɥe˥˩ lu˥˩ʈʂʰu˥ lɤ ɕjaʊ˥˩ʐʊŋ˧˥。	0-1 1-2 2-3 3-4 4-5 5-6 6-7 8-9 9-10 10-11 11-13 13-14 14-16
 zh-CN	<U+3000><U+FEFF>为高质量的友谊	<U+3000><U+FEFF>weɪ˥˩ kaʊ˥ʈʂɨ˥˩ljaŋ˥˩ tɤ joʊ˨˩˦i˥˩	2-3 3-6 6-7 7-9
 # A foreign word with a hyphen is one word. A bracketed reading of a whole unit replaces it.
 zh-CN	我用Wi-Fi看e-mail。	wo˨˩˦ jʊŋ˥˩ ˈwaɪfaɪ kʰan˥˩ ˈiːmeɪl。	0-1 1-2 2-7 7-8 8-14
+yue	用Wi-Fi同Type-C	juŋ˨ ˈwaɪfaɪ tʰuŋ˨˩ taɪpˈsiː	0-1 1-6 6-7 7-13
