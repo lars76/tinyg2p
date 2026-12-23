@@ -147,7 +147,7 @@ fn reads_in_linear_time(r: &Reader, n: usize, text: impl Fn(usize) -> String) {
 /// starts a new stretch (text/mod.rs nfc_start).
 #[test]
 fn long_texts_read_in_linear_time() {
-    let en = Reader::language("en-US").unwrap();
+    let readers = ["en-US", "zh-CN"].map(|l| Reader::language(l).unwrap());
     for piece in [
         "<b>",
         "<!-- ",
@@ -160,10 +160,29 @@ fn long_texts_read_in_linear_time() {
         "read \"",
         "a\n\n\n\n\n",
         "A.B.",
+        "東京（で",
+        "東京（ほげ）で",
+        "www.a中www.a中www.a中www.a中www.a中",
         "\u{212a}\u{2000}",
+        "\u{f900}\u{f901}\u{f902}\u{f903}",
     ] {
-        reads_in_linear_time(&en, 500, |n| piece.repeat(n));
+        for r in &readers {
+            reads_in_linear_time(r, 500, |n| piece.repeat(n));
+        }
     }
+    reads_in_linear_time(&readers[1], 5_000, |n| format!("你{}", "\u{200b}".repeat(n)));
+    // Distinct text of one run, whose units and labels are no repeats.
+    let pool: Vec<char> = "很我你好小老总有也想走买米水马".chars().collect();
+    let mut x: u64 = 88172645463325252;
+    let text: String = std::iter::repeat_with(|| {
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        pool[x as usize % pool.len()]
+    })
+    .take(20_000)
+    .collect();
+    reads_in_linear_time(&readers[1], 2_500, |n| text.chars().take(n).collect());
 }
 
 #[test]
@@ -273,20 +292,41 @@ fn unknown_language_unwraps_with_a_message() {
     assert!(e.starts_with("unknown language \"xx\""), "{e}");
 }
 
+/// What ipa writes between two words that touch, and between a word and a letter next to it: the gap of a run model
+/// (zh-CN), else nothing.
+fn gap(lang: &str) -> String {
+    let head: serde_json::Value = serde_json::from_slice(unpacked(lang).split(|&b| b == 0).next().unwrap()).unwrap();
+    head["runs"]["gap"].as_str().unwrap_or_default().to_string()
+}
+
 #[test]
 fn read_agrees_with_ipa() {
-    let mut g = Readers(HashMap::new());
+    let (mut g, mut gaps) = (Readers(HashMap::new()), HashMap::new());
     for row in rows("cases.tsv") {
         let (lang, text) = (&row[0], &row[1].replace("\\r", "\r").replace("\\n", "\n"));
+        let between: &String = gaps.entry(lang.clone()).or_insert_with(|| gap(lang));
         let r = g.get(lang);
         let (mut out, mut at) = (String::new(), 0);
-        for w in r.read(text, 3).unwrap() {
-            out += &text[at..w.start];
+        let words = r.read(text, 3).unwrap();
+        // The text between two words, or the gap where two words or a word and a letter touch.
+        let letter = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+        for (i, w) in words.iter().enumerate() {
+            let mid = &text[at..w.start];
+            if i > 0 && (mid.is_empty() || letter(mid.chars().next())) {
+                out += between;
+            }
+            out += mid;
+            if letter(mid.chars().next_back()) {
+                out += between;
+            }
             out += w.reading.ipa();
             at = w.end;
             assert_eq!(w.reading.phones().concat(), w.reading.ipa(), "{lang} {text}");
             let sum = w.reading.p + w.alternatives.iter().map(|a| a.p).sum::<f64>();
             assert!(w.reading.p > 0.0 && w.reading.p <= 1.0 && sum <= 1.0 + 1e-9 && w.alternatives.len() <= 2);
+        }
+        if !words.is_empty() && letter(text[at..].chars().next()) {
+            out += between;
         }
         assert_eq!(out + &text[at..], r.ipa(text), "{lang} {text}");
     }

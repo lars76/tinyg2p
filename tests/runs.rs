@@ -1,4 +1,5 @@
-//! Run models: small hand-built models of the symbol codec (zh-like) and the text codec (ja-like).
+//! Run models: small hand-built models of the symbol codec (zh-like) and the text codec (ja-like), then the shipped
+//! zh-CN model (with --features models).
 
 use serde_json::{Value, json};
 use tinyg2p::Reader;
@@ -851,4 +852,127 @@ fn hyphen_rule_with_a_chain_end_is_an_error() {
 fn dotless_form_of_two_keys() {
     let x = crf_model(|v| v["exceptions"] = json!({"a.b.": "a . b", "ab.": "b a"})).unwrap();
     assert_eq!(x.ipa("ab"), "ba");
+}
+
+#[cfg(feature = "models")]
+mod real {
+    //! The shipped run model of zh-CN.
+    use super::*;
+    use std::io::Read;
+
+    /// The gunzipped bytes of the shipped model of tag.
+    fn model(tag: &str) -> Vec<u8> {
+        let path = format!("{}/tinyg2p/models/{tag}.model.gz", env!("CARGO_MANIFEST_DIR"));
+        let gz = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+        let mut out = vec![];
+        flate2::read::GzDecoder::new(&gz[..]).read_to_end(&mut out).unwrap();
+        out
+    }
+
+    /// Text that mixes runs with digits, Latin letters, punctuation and characters the models cannot read.
+    const SAMPLE: &str = "我有3个apple。东京の学校に行った。銀行㐂你好½Ⓐ「結構」がっこう我哋今日去飲茶";
+
+    /// Truncated and bit-flipped zh files give an error or a reader, never a panic.
+    #[test]
+    fn damaged_files_do_not_panic() {
+        for name in ["zh-CN"] {
+            let b = model(name);
+            let nul = b.iter().position(|&x| x == 0).unwrap();
+            let mut cases: Vec<Vec<u8>> = vec![];
+            for k in 0..40 {
+                cases.push(b[..b.len() * k / 40].to_vec());
+            }
+            cases.extend([b[..nul].to_vec(), b[..nul + 1].to_vec(), b[..b.len() - 1].to_vec()]);
+            // Bit flips at places spread over the JSON text and the sections.
+            let mut x: u64 = 0x2545F4914F6CDD1D;
+            for k in 0..24 {
+                x ^= x << 13;
+                x ^= x >> 7;
+                x ^= x << 17;
+                let at = if k % 2 == 0 { x as usize % nul } else { nul + 1 + x as usize % (b.len() - nul - 1) };
+                let mut c = b.clone();
+                c[at] ^= 1 << (x >> 61);
+                cases.push(c);
+            }
+            for (k, c) in cases.iter().enumerate() {
+                let run = std::panic::catch_unwind(|| Reader::new(c).map(|r| r.ipa(SAMPLE)));
+                assert!(run.is_ok(), "{name} case {k} panics");
+            }
+        }
+    }
+
+    /// A merged 儿 whose symbol before it has no merged form reads alone, as er.
+    #[test]
+    fn zh_merged_without_a_form_reads_alone() {
+        let z = Reader::new(&model("zh-CN")).unwrap();
+        assert_eq!(z.ipa("路儿儿"), "lə˞˥˩ ə˞˧˥");
+        assert_eq!(z.ipa("儿儿"), "ə˞˧˥ ə˞˧˥");
+        assert_eq!(z.ipa("呣儿"), "m̩˧˥ ə˞˧˥");
+        assert_eq!(z.ipa("㐂儿"), "㐂 ə˞˧˥");
+    }
+
+    /// A run over 128 letters is cut into pieces that lose no letter.
+    #[test]
+    fn zh_long_runs() {
+        let z = Reader::new(&model("zh-CN")).unwrap();
+        assert_eq!(z.ipa(&"很".repeat(6200)).matches("xən").count(), 6200);
+    }
+
+    /// s with each <U+XXXX> replaced by that character. The cases write U+F900 so, since an editor may normalise it.
+    fn unescape(s: &str) -> String {
+        let mut out = String::new();
+        let mut rest = s;
+        while let Some(i) = rest.find("<U+") {
+            let end = i + rest[i..].find('>').unwrap();
+            out.push_str(&rest[..i]);
+            out.push(char::from_u32(u32::from_str_radix(&rest[i + 3..end], 16).unwrap()).unwrap());
+            rest = &rest[end + 1..];
+        }
+        out + rest
+    }
+
+    /// A foreign word stays as written until the model of its tag is given. An unknown tag, or one given twice, is an
+    /// error.
+    #[test]
+    fn foreign_words_read_with_the_given_model() {
+        let r = Reader::new(&model("zh-CN")).unwrap();
+        assert_eq!(r.foreign(), ["en-US"]);
+        assert_eq!(r.ipa("用iPhone"), "jʊŋ˥˩ iPhone");
+        let en = Reader::new(&model("en-US")).unwrap();
+        assert!(r.read_foreign("en-GB", &en).is_err());
+        r.read_foreign("en-US", &en).unwrap();
+        assert_eq!(r.ipa("用iPhone"), "jʊŋ˥˩ ˈaɪfoʊn");
+        assert!(r.read_foreign("en-US", &en).is_err());
+        assert!(en.foreign().is_empty());
+    }
+
+    /// The cases of tests/runs_cases.tsv. Each model reads its foreign words with the shipped models of their tags.
+    #[test]
+    fn runs_cases() {
+        assert_eq!(unescape("a<U+F900>b"), "a\u{F900}b");
+        let path = format!("{}/tests/runs_cases.tsv", env!("CARGO_MANIFEST_DIR"));
+        let mut readers: std::collections::HashMap<String, Reader> = Default::default();
+        let mut wrong = vec![];
+        for line in std::fs::read_to_string(&path).unwrap().lines() {
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            // A line without words may leave out its empty spans column.
+            let (m, text, want, spans) = match line.split('\t').collect::<Vec<_>>()[..] {
+                [m, text, want] => (m, text, want, ""),
+                [m, text, want, spans] => (m, text, want, spans),
+                _ => panic!("{line}"),
+            };
+            let r = readers.entry(m.to_string()).or_insert_with(|| Reader::language(m).unwrap());
+            let (text, want) = (&unescape(text), unescape(want));
+            let got = r.ipa(text);
+            let chars = |b: usize| text[..b].chars().count();
+            let words = r.read(text, 1).unwrap();
+            let got_spans: Vec<String> = words.iter().map(|w| format!("{}-{}", chars(w.start), chars(w.end))).collect();
+            if got != want || got_spans.join(" ") != spans {
+                wrong.push(format!("{m} {text:?}: {got:?} {got_spans:?}, want {want:?} {spans:?}"));
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
 }

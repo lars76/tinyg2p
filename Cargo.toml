@@ -14,7 +14,7 @@ categories = ["text-processing", "multimedia::audio"]
 include = ["/src/**/*.rs", "/tinyg2p/models/*.model.gz", "/README.md", "/LICENSE"]
 
 [features]
-# The Python extension tinyg2p._core (src/python.rs). Without it the crate is the plain Rust reader (src/lib.rs Reader).
+# The Python extension tinyg2p._core (src/python.rs).
 python = ["dep:pyo3"]
 # The shipped models in the binary, for Reader::language.
 models = ["dep:flate2"]
@@ -24,7 +24,7 @@ features = ["models"]
 
 [dependencies]
 flate2 = { version = "1.1.11", optional = true }
-# exp and ln with the same result on every platform: the std ones may differ (f64::exp), so p and the readings would.
+# exp and ln with the same result on every platform, where f64::exp may differ, so p and the readings do not.
 libm = { version = "0.2.16", default-features = false }
 pyo3 = { version = "0.30.1", features = ["abi3-py310", "abi3t-py315"], optional = true }
 rustc-hash = "2.1.3"

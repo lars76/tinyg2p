@@ -183,6 +183,7 @@ const EXAMPLES = {
   "it-IT": "I bambini leggono il giornale alla stazione.",
   "pt-BR": "As crianças leem o jornal na estação.",
   "ko-KR": "아이들이 역에서 신문을 읽어요.",
+  "zh-CN": "孩子们在车站看报纸。",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -196,7 +197,7 @@ const pct = (p) => {
   return Math.round(x) + "%";
 };
 
-// The reader runs in worker.js. ask sends it a request and resolves with the words, or rejects with its error.
+// The reader runs in worker.js. ask sends it a request and resolves with its answer, or rejects with its error.
 const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
 const pending = new Map();
 let asked = 0;
@@ -210,7 +211,7 @@ worker.onmessage = ({ data }) => {
   const [resolve, reject] = pending.get(data.id);
   pending.delete(data.id);
   if (data.error) reject(new Error(data.error));
-  else resolve(data.words);
+  else resolve(data);
 };
 const ask = (lang, text) => new Promise((resolve, reject) => {
   if (broken) return reject(broken);
@@ -218,7 +219,7 @@ const ask = (lang, text) => new Promise((resolve, reject) => {
   worker.postMessage({ id: asked, lang, text, k: K });
 });
 
-let lang = null, words = [], keys = [], text = "", renders = 0;
+let lang = null, words = [], ipa = "", keys = [], text = "", renders = 0;
 // The reading picked in the card of a word, by the word as written and how many times it came before, so a pick stays
 // while the text around it changes.
 const picks = new Map();
@@ -273,12 +274,6 @@ function showCode() {
   let i = 0;
   words.forEach((x, j) => { if (x.alternatives.length && (!words[i].alternatives.length || x.p < words[i].p)) i = j; });
   const w = words[i];
-  let ipa = "", at = 0;
-  for (const x of words) {
-    ipa += text.slice(at, x.start) + x.ipa;
-    at = x.end;
-  }
-  ipa += text.slice(at);
   // U+2028 and U+2029 end a line too, also a JavaScript comment.
   const line = ipa.split(/[\n\u2028\u2029]/)[0].slice(0, 60);
   const e = { lang, text, ipa: line === ipa ? ipa : line + "...", i,
@@ -341,12 +336,12 @@ function saveState() {
 
 async function render() {
   if (!lang) return;
-  const n = ++renders, t = $("input").value, w = await ask(lang, t);
+  const n = ++renders, t = $("input").value, data = await ask(lang, t);
   // A later render started while this one read, so its words are newer.
   if (n !== renders) return;
   hideCard();
   text = t;
-  words = w;
+  ({ words, ipa } = data);
   saveState();
   const seen = new Map();
   keys = words.map((w) => {
@@ -354,15 +349,20 @@ async function render() {
     seen.set(s, n + 1);
     return `${s} ${n}`;
   });
-  let h = "", at = 0;
+  // The text between the words comes from ipa, which parts two words that touch (Chinese) by a space.
+  let h = "", at = 0, pos = 0;
   // One word at a time can take focus and the arrow keys move it (roving tabindex), so Tab passes the output in one
   // step.
   words.forEach((w, i) => {
     const x = shown(i), cls = x !== w ? "w picked" : w.p < LOW ? "w low" : "w";
-    h += esc(text.slice(at, w.start)) + `<span class="${cls}" data-i="${i}" tabindex="${i ? -1 : 0}">${esc(x.ipa)}</span>`;
+    const k = ipa.indexOf(w.ipa, pos + w.start - at);
+    // A word that ipa writes in another way than read stays plain text.
+    if (k < 0) return;
+    h += esc(ipa.slice(pos, k)) + `<span class="${cls}" data-i="${i}" tabindex="${i ? -1 : 0}">${esc(x.ipa)}</span>`;
     at = w.end;
+    pos = k + w.ipa.length;
   });
-  $("output").innerHTML = h + esc(text.slice(at));
+  $("output").innerHTML = h + esc(ipa.slice(pos));
   showCode();
 }
 

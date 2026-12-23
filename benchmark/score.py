@@ -1,21 +1,46 @@
 """Score the output of one system on the bench of one language.
 
-An output holds one reading per bench word, or one line per bench sentence that is aligned to the bench words by its
-phones. A word without a reading of its own, or joined to a number, takes its reading from iso, the words read alone.
-Reading and gold are both mapped into the bench notation where they differ only by convention. score returns the
-number of words and the words read wrong per 100, on phones plus stress and on phones only. strict is the stricter
-score of tinyg2p itself, without the mapping. The tests of tinyg2p use it.
+An output holds one reading per bench word, or one line per sentence, which is aligned to the bench words by its phones.
+A word without a reading of its own, or joined to a number, takes its reading from iso, the words read alone. A stretch
+between bench words takes up to 8 tokens nearly free and 4 more per digit in it, so a number read out does not push its
+tokens onto the next words.
+
+Reading and gold are mapped into the bench notation where they differ only by convention (LANG, KEEP, SAME). score
+returns the number of words and the words read wrong per 100, on phones plus stress and on phones only.
+
+zh, yue and ja have no spaces. A token is first cut into syllables or morae (CUT), and one word may take several tokens
+or one token several words (WIDE). Tones count. Forgiven: zh tone sandhi (sandhi), 一 and 不 in dictionary tone, 谁 as
+shéi or shuí, 个 in tone 4 or neutral, ja ou and ei for oː and eː, いう as iɯ or jɯː. Still errors: the other neutral tones
+of zh, and in yue the n-l merger, a dropped ng- and the length of particles.
 """
 
-import re, unicodedata
+import itertools, re, unicodedata
 from pathlib import Path
 
 ST = "ˈ"
 VOW = "aeiouyɑɐɒæɛəɜɪɔøœʊʏʌɤɯɨʉɵɘɞɚɝ"
-PUNCT = set(" \t.,;:!?()[]{}«»\"“”„‘’'‚-–—/…*·")
-SPLIT = re.compile(r"[\s·()\[\]{}«»\"“”„/‘’&]+")
+CJK_PUNCT = "，。、；：！？「」『』（）《》〈〉【】・…～〜　"
+PUNCT = set(" \t.,;:!?()[]{}«»\"“”„‘’'‚-–—/…*·" + CJK_PUNCT)
+SPLIT = re.compile(rf"[\s·()\[\]{{}}«»\"“”„/‘’&—{CJK_PUNCT}]+")
 """Where a sentence output is cut into tokens: spaces and the marks that never belong to a reading, also when a system
-glues them to the words around (tolo·tɕutʰɛk, p͈otɕa’ko of 보자’고, kɔlɛkt&ɡo of Collect&Go)."""
+glues them to the words around (tolo·tɕutʰɛk, p͈otɕa’ko of 보자’고, kɔlɛkt&ɡo of Collect&Go, the CJK punctuation)."""
+GLUE = {"Pd", "Sc", "Sm", "So"}
+DIGIT_EDGE = re.compile(r"(?<=\d)(?=\D)|(?<=\D)(?=\d)")
+"""Where a sentence output is also cut: at hyphens and dashes and at currency, math and other symbols (Unicode
+categories GLUE; tone letters are modifier symbols, Sk, and stay), and between a digit and what is not a digit. So
+text a system copies from the sentence comes apart from the readings it is glued to (Häagen-Dazs™tsyn˥ of
+Häagen-Dazs™專, G2-lɵy˨ of G2-類, ka˧$65 of 價$65)."""
+CJK = re.compile(r"[々-〇぀-ヿ㐀-䶿一-鿿豈-﫿\U00020000-\U0003ffff]")
+"""A character of a script written without spaces: kana and Han (with 々 〆 〇)."""
+TONE = "˥˦˧˨˩"
+WIDE = {"zh": 8, "yue": 8, "ja": 16}
+"""Per language the most tokens the alignment merges into one word, and the most words one token may span (3 else)."""
+CUT = {"zh": re.compile(f"(?<=[{TONE}])(?=[^{TONE}])"), "yue": re.compile(f"(?<=[{TONE}])(?=[^{TONE}])"),
+       "ja": re.compile("(?<=a)(?![ːa])|(?<=i)(?![ːi])|(?<=ɯ)(?![ːɯ])|(?<=e)(?![ːei])|(?<=o)(?![ːoɯ])|(?<=[ːɴ])(?!ː)|(?<=([ptkɕsbdɡ]))(?=\\1)")}
+"""Per language where a token of a sentence output is cut before the alignment: after each tone (zh, yue), after each
+mora (ja: after a vowel, its length mark or ɴ, and inside a doubled consonant, but not inside a long vowel written aː,
+aa, ei or oɯ, which the alignment would otherwise give half to the next word). So a unit that spans several bench words
+gives each its part, and segmentation is not scored."""
 TAG = re.compile(r"</?[A-Za-z][A-Za-z0-9]*(?:\s[^<>]*)?/?>")
 """An HTML tag that a system leaves in its output (<i>ʒitɑ̃ of <i>Gitan). It is cut like a space."""
 LANG = {
@@ -41,16 +66,33 @@ LANG = {
     "ko": [("ː", ""), ("q", "k"), ("b", "p"), ("d", "t"), ("g", "k"), ("tʃ", "tɕ"), ("ʑ", "ɕ"), ("tɕ͈", "t͈ɕ"), ("(?<!t)(?<!t͈)[ɕʃ]", "s"),
            ("sʰ", "s"), ("[ɦçcxɣɸβʝ]", "h"), ("(tɕ|[ptk])h", r"\1ʰ"), ("[rɾɭɫʎ]", "l"), ("ɐ", "a"), ("ɨ", "ɯ"), ("ɲ", "n"), ("ø", "we"), ("y", "wi"),
            ("ɥ", "w"), (f"ɯj(?![ˈˌ]?[{VOW}])", "ɰi")],
+    "zh": [("˥+", "˥"), ("˨˩(?!˦)", "˨˩˦"), ("(ʂʰ?|ʐ)ɚ", r"\1ɨ"), ("(sʰ?)ɯ", r"\1ɨ"), ("ɚ|ə[rɻɹ](?![aeiouəɤ])", "ə˞"), ("ɪ(?=[nŋ])", "i"), ("[uo]ŋ", "ʊŋ"),
+           ("ɤ(?=[nŋ])", "ə"), ("ɔ", "o"), ("[yɥ]œ", "ɥɛ"), ("ɑ", "a"), ("[χh]", "x"), ("(?<!ʈ)tʂ", "ʈʂ"), ("ʨ", "tɕ"), ("ɻ", "ʐ"),
+           ("ai", "aɪ"), ("ei", "eɪ"), ("a[uo]", "aʊ"), ("ou", "oʊ"), ("j(?=[iy])", ""), ("y(?=[aeɛ])", "ɥ"), ("ɥɛ(?!n)", "ɥe"),
+           ("w?u(?=[aeɛoəɤ])", "w"), ("i(?=[aeɛoəuʊ])", "j"), ("jɛ(?!n)", "je"), ("ə(?![nŋ˞])", "ɤ")],
+    "yue": [("ː", ""), ("ɪ(?=[ŋk])", "i"), ("ʊ(?=[ŋk])", "u"), (f"(?<=[{VOW}])j", "i"), (f"(?<=[{VOW}])w", "u"), ("kʰ[wʷ]", "kʷʰ"), ("kw", "kʷ"),
+            ("˨˥", "˧˥"), ("˨˧", "˩˧"), ("˥˧", "˥"), ("˥˥", "˥"), ("˧˧", "˧"), ("˨˨", "˨"), ("(?<!˨)˩+(?!˧)", "˨˩")],
+    "ja": [("t([ɕs])ː", r"tt\1"), ("([^aeioɯːɴ])ː", r"\1\1"), ("[wɰ]ᵝ", "w"), ("ɯᵝ|[uʉ]", "ɯ"), ("(?<!d)z", "dz"), ("(?<!d)ʑ", "dʑ"), ("tʃ|ʨ", "tɕ"), ("dʒ|ʥ", "dʑ"), ("ʃ", "ɕ"), ("(?<!d)ʒ", "dʑ"), ("f", "ɸ"),
+           ("[rɽɹl]", "ɾ"), ("n(?=i)", "ɲ"), ("ɰ(?!̃)", "w"), ("h(?=[ij])", "ç"), ("ŋ(?=[aeioɯ])", "g"), ("N|ɰ̃|[mnŋɲ](?![aeioɯ])", "ɴ"), ("([aeioɯ])\\1", r"\1ː"), ("(?<=[ɕɲç])j", "")],
 }
 """Per language the rewrites of canon into the bench notation. A tag with a list of its own (en-GB) takes it, any other
 tag the list of its language code. The British list keeps what British English tells apart and the en list merges: ɒ
 and ɑː, ʌ and ə, ɜː and əɹ, the ɔ of cloth. It drops the length mark after mapping the symbols of other systems (eə ɛː
 as ɛə, əː as ɜː, oʊ as əʊ), and it keeps a final ɹ, so a gold with linking r needs it in the reading."""
-KEEP = {"ko": "ʰ͈"}
-"""Per language the marks that canon keeps besides ˈ ˌ ː and the nasal tilde (Korean aspiration and tenseness)."""
+KEEP = {"ko": "ʰ͈", "zh": "ʰ˞" + TONE, "yue": "ʰʷ" + TONE, "ja": "\u0327"}
+"""Per language the marks that canon keeps besides ˈ ˌ ː and the nasal tilde (Korean aspiration and tenseness, the
+aspiration, erhua, labialization and tone letters of Chinese, the cedilla of Japanese ç)."""
+SAME = {
+    "zh": {"谁": [("ʂeɪ˧˥", "ʂweɪ˧˥")], "个": [(f"(?<=[{TONE}])kɤ˥˩", "kɤ")], "一": ["˥", "˧˥", "˥˩"], "不": ["˥˩", "˧˥"]},
+    "ja": {"いう": [("jɯː", "iɯ")], "言う": [("jɯː", "iɯ")], "云う": [("jɯː", "iɯ")]},
+}
+"""Per language the readings of a word that count as one, by a key that the word holds: a list of rewrites (a, b) of
+the reading and the gold in canon form, or in zh a list of tones, the dictionary tone of the character and then its
+sandhi tones (sandhi)."""
 
 
 def bench(tag):
+    """Per sentence the sentence and its rows (start, end, word, gold). Each word is searched after the row before."""
     groups = []
     for r in (Path(__file__).parent / f"bench_{tag}.tsv").read_text(encoding="utf-8").splitlines():
         if r.startswith("> "):
@@ -58,8 +100,9 @@ def bench(tag):
             continue
         w, g, _ = r.split("\t")
         s, rows = groups[-1]
-        m = re.compile(rf"(?<!\w){re.escape(w)}(?!\w)").search(s, rows[-1][1] if rows else 0)
-        rows.append((m.start(), m.end(), w, g))
+        at = rows[-1][1] if rows else 0
+        a = s.index(w, at) if CJK.search(w) else re.compile(rf"(?<!\w){re.escape(w)}(?!\w)").search(s, at).start()
+        rows.append((a, a + len(w), w, g))
     return groups
 
 
@@ -72,60 +115,91 @@ def light(s):
     return "".join("R" if c in "rɾɹʁʀɐɜɚɝ" else c for c in s if unicodedata.category(c).startswith("L") and c not in "ˈˌːˑ")
 
 
-def lev(a, b):
-    if len(a) < len(b):
-        a, b = b, a
-    prev = [j * 1.0 for j in range(len(b) + 1)]
-    for i, x in enumerate(a, 1):
-        cur = [float(i)]
-        for j, y in enumerate(b, 1):
-            sub = 0 if x == y else 0.5 if x in VOW + "ᵻ" and y in VOW + "ᵻ" else 1
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + sub))
-        prev = cur
-    return prev[-1]
+LEV_VOW = frozenset(VOW + "ᵻ")
+"""The letters a substitution among which costs 0.5 in grow."""
 
 
-def align(s, rows, toks):
+def grow(parts, b):
+    """The edit distance of "".join(parts[:x]) and b for each x from 1 to len(parts). A substitution costs 1, or 0.5
+    between two vowels, an insertion or deletion 1."""
+    prev, i, out = [j * 1.0 for j in range(len(b) + 1)], 0, []
+    bv = [(y, y in LEV_VOW) for y in b]
+    for p in parts:
+        for x in p:
+            i += 1
+            c, xv, cur = float(i), x in LEV_VOW, [float(i)]
+            for j, (y, yv) in enumerate(bv):
+                c = min(prev[j + 1] + 1, c + 1, prev[j] + (0 if x == y else 0.5 if xv and yv else 1))
+                cur.append(c)
+            prev = cur
+        out.append(prev[-1])
+    return out
+
+
+def align(s, rows, toks, most=3):
     ws, pos = [], 0
-    for k, (a, b, _, g) in enumerate(rows):
-        if set(s[pos:a]) - PUNCT:
-            ws.append((None, ""))
-        ws.append((k, light(g)))
+    for k, (a, b, _, g) in enumerate(rows + [(len(s), len(s), "", "")]):
+        if gap := [c for c in s[pos:a] if c not in PUNCT]:
+            ws.append((None, "", 8 + 4 * sum(map(str.isdecimal, gap)), len(gap)))
+        if k < len(rows):
+            ws.append((k, light(g), 0, 0))
         pos = b
-    if set(s[pos:]) - PUNCT:
-        ws.append((None, ""))
     T = [light(t) for t in toks]
     n, m = len(T), len(ws)
     INF = float("inf")
-    D = [[INF] * (m + 1) for _ in range(n + 1)]
-    B = [[(0, 0, False)] * (m + 1) for _ in range(n + 1)]
-    D[0][0] = 0
-    for i in range(n + 1):
-        for j in range(m + 1):
-            d = D[i][j]
-            if d == INF:
-                continue
+    # A lower bound of what is left to pay from a cell (i, j), from the difference of the letters left on both sides.
+    rt = list(itertools.accumulate((len(t) for t in reversed(T)), initial=0))[::-1]
+    rw = list(itertools.accumulate((len(w[1]) for w in reversed(ws)), initial=0))[::-1]
+    free = list(itertools.accumulate((w[0] is None for w in reversed(ws)), initial=0))[::-1]
+    H = [[0 if free[j] else abs(rt[i] - rw[j]) for j in range(m + 1)] for i in range(n + 1)]
 
-            def put(x, y, c, e=False):
-                if c < D[i + x][j + y]:
-                    D[i + x][j + y], B[i + x][j + y] = c, (x, y, e)
+    def dp(band, cap):
+        """The cost table D and the moves B within band tokens of the diagonal (all if None), without the cells whose
+        cost plus lower bound passes cap."""
+        D = [[INF] * (m + 1) for _ in range(n + 1)]
+        B = [[(0, 0, False)] * (m + 1) for _ in range(n + 1)]
+        D[0][0] = 0
+        for i in range(n + 1):
+            for j in range(m + 1):
+                d = D[i][j]
+                if d + H[i][j] > cap or band is not None and abs(i * m - j * n) > band * max(m, 1):
+                    continue
 
-            if i < n:
-                put(1, 0, d + len(T[i]))
-            if j < m and ws[j][0] is None:
-                for x in range(min(8, n - i) + 1):
-                    put(x, 1, d + 0.1 * x)
-                continue
-            if j < m:
-                put(0, 1, d + len(ws[j][1]))
-            for x in range(1, 4):
-                for y in range(1, 4):
-                    if x > 1 and y > 1 or i + x > n or j + y > m or any(w[0] is None for w in ws[j:j + y]):
-                        continue
-                    u, v = "".join(T[i:i + x]), "".join(w[1] for w in ws[j:j + y])
-                    e = lev(u, v)
-                    bad = e >= 2 and e > 0.5 * max(len(u), len(v))
-                    put(x, y, d + e + x + y - 2 + (3 if bad else 0), bad)
+                def put(x, y, c, e=False):
+                    if c < D[i + x][j + y] and c + H[i + x][j + y] <= cap:
+                        D[i + x][j + y], B[i + x][j + y] = c, (x, y, e)
+
+                if i < n:
+                    put(1, 0, d + len(T[i]))
+                if j < m and ws[j][0] is None:
+                    for x in range(min(ws[j][2], n - i) + 1):
+                        put(x, 1, d + 0.1 * x + 0.01 * max(0, x - ws[j][3]))
+                    continue
+                if j < m:
+                    put(0, 1, d + len(ws[j][1]))
+                # Merges of x tokens into one word, then of one token into y words. A merge whose length difference
+                # alone costs too much is skipped.
+                if i == n or j == m:
+                    continue
+                xm = min(most, n - i)
+                ym = next((y for y in range(min(most, m - j)) if ws[j + y][0] is None), min(most, m - j))
+                for parts, b, steps in ((T[i:i + xm], ws[j][1], [(x, 1) for x in range(1, xm + 1)]),
+                                        ([w[1] for w in ws[j:j + ym]], T[i], [(1, y) for y in range(2, ym + 1)])):
+                    lens = list(itertools.accumulate(len(p) for p in parts))
+                    need = [(x, y) for x, y in steps if (c := d + abs(lens[x * y - 1] - len(b)) + x + y - 2) < D[i + x][j + y]
+                            and c + H[i + x][j + y] <= cap]
+                    if need:
+                        es = grow(parts[:max(x * y for x, y in need)], b)
+                        for x, y in need:
+                            e = es[x * y - 1]
+                            bad = e >= 2 and e > 0.5 * max(lens[x * y - 1], len(b))
+                            put(x, y, d + e + x + y - 2 + (3 if bad else 0), bad)
+        return D, B
+
+    # A first pass near the diagonal gives an upper bound of the cost. The full pass leaves out every cell above it and
+    # finds the same path. The margin covers the rounding of the 0.1 steps.
+    D, B = dp(6, INF)
+    D, B = dp(None, D[n][m] + 1e-6)
     out, i, j = [""] * len(rows), n, m
     while i or j:
         x, y, bad = B[i][j]
@@ -144,13 +218,16 @@ def canon(s, L):
         s = re.sub(f"(?<![{VOW}])[iɪ][̯̆]", "j", s)
         s = re.sub("ə[iɪ]ː?", "aɪ", s)
         s = re.sub(f"(?<![{VOW}ˈˌ])[iɪ]ː?(?=[ˈˌ]?[aeouɛɔəœøʏyʊ])", "j", s)
+    if L in ("zh", "yue"):
+        s = re.sub("[ɻɹzʐ][̩̍]", "ɨ", s)
+        s = re.sub("([mnŋ])[̩̍]", r"\1", s)
     s = re.sub("(.)[̩̍]", r"ə\1", s)
     if L[:2] == "en":
         s = re.sub(r"(?<=\w)ʔ", "t", s)
     s = s.replace("ʔ", "")
     keep = "ˈˌː̃" + KEEP.get(L, "")
     s = "".join(c for c in s if c in keep or not (unicodedata.category(c).startswith("M") or "ʰ" <= c <= "˿"))
-    s = unicodedata.normalize("NFC", "".join(c for c in s if c in "ˈˌː" or unicodedata.category(c).startswith(("L", "M"))))
+    s = unicodedata.normalize("NFC", "".join(c for c in s if c in keep or unicodedata.category(c).startswith(("L", "M"))))
     if L == "pt":
         s = unicodedata.normalize("NFD", s)
     for a, b in LANG[L]:
@@ -217,8 +294,46 @@ def close(s):
     return a.translate(shut) + m + (b[:n.end()] + b[n.end():].translate(shut) if n else b)
 
 
-def judge(x, g, L):
+def sandhi(x, g, w, nxt):
+    """zh: x and g in canon form with the tone sandhi of the word w written the same way on both. nxt is the gold of the
+    words right after w, or "". A character of SAME takes its dictionary tone where g has its sandhi tone. From the last
+    syllable back, a ˨˩˦ before a ˨˩˦ becomes ˧˥, and so does one before a ˧˥ that stands before such a ˨˩˦."""
+    def syllables(s):
+        return re.findall(f"[^{TONE}]+[{TONE}]*|[{TONE}]+", s)
+
+    def tone(p):
+        return "".join(c for c in p if c in TONE)
+
+    xs, gs, ns = syllables(x), syllables(g), [tone(p) for p in syllables(nxt)]
+    if len(xs) == len(gs) == len(w):
+        for k, c in enumerate(w):
+            if tone(gs[k]) in SAME["zh"].get(c, [""])[1:]:
+                for p in xs, gs:
+                    p[k] = p[k].rstrip(TONE) + SAME["zh"][c][0]
+    start = False
+    for t in reversed(ns):
+        start = t == "˨˩˦" or t == "˧˥" and start
+    out = []
+    for p in xs, gs:
+        run = start
+        for k in range(len(p) - 1, -1, -1):
+            t = tone(p[k])
+            if t == "˨˩˦" and run:
+                p[k] = p[k].rstrip(TONE) + "˧˥"
+            run = t == "˨˩˦" or t == "˧˥" and run
+        out.append("".join(p))
+    return out
+
+
+def judge(x, g, L, w="", nxt=""):
+    """Whether x reads like g on phones, and on phones and stress. w is the word, nxt as in sandhi."""
     g, x = canon(g, L), canon(x, L)
+    for a, b in (r for key, rs in SAME.get(L, {}).items() if key in w for r in rs if isinstance(r, tuple)):
+        x, g = re.sub(a, b, x), re.sub(a, b, g)
+    if L == "zh":
+        x, g = sandhi(x, g, w, canon(nxt, L))
+    if L == "ja" and re.fullmatch(re.escape(g).replace("oː", "o[ːɯ]").replace("eː", "e[ːi]"), x):
+        x = g
     if L == "it":
         g, x = close(g), close(x) if ST in x else x
     # A French reading may end in a liaison consonant or an ə the gold leaves out. It is right with or without them.
@@ -250,19 +365,39 @@ def mark(x, g, L):
     return po, po and so
 
 
+def tokens(line, cut):
+    """The tokens of one sentence output: cut at TAG, SPLIT, GLUE and DIGIT_EDGE, then by cut (CUT of the language)."""
+    line = "".join(" " if unicodedata.category(c) in GLUE else c for c in TAG.sub(" ", line))
+    return cut.sub(" ", DIGIT_EDGE.sub(" ", " ".join(SPLIT.split(line)))).split()
+
+
 def score(tag, out, iso=None):
     L, groups = tag if tag in LANG else tag[:2], bench(tag)
     if len(out) == len(groups):
-        out = [x for (s, rows), line in zip(groups, out) for x in align(s, rows, [t for t in SPLIT.split(TAG.sub(" ", line)) if t])]
-    words = [(s, *r) for s, rows in groups for r in rows]
+        cut = CUT.get(L, re.compile("$^"))
+        out = [x for (s, rows), line in zip(groups, out) for x in align(s, rows, tokens(line, cut), WIDE.get(L, 3))]
+    words = []
+    for s, rows in groups:
+        for k, r in enumerate(rows):
+            nxt, at = "", r[1]
+            for a, b, _, g in rows[k + 1:]:
+                if a != at:
+                    break
+                nxt, at = nxt + g, b
+            words.append((s, *r, nxt))
     assert len(out) == len(words) and (not iso or len(iso) == len(words))
     wp = wps = 0
-    for n, (s, a, b, _, g) in enumerate(words):
+    for n, (s, a, b, w, g, nxt) in enumerate(words):
         x = out[n]
-        # A word glued to a number, with nothing between them that SPLIT cuts at, is not one token of the output.
-        if iso and (not x or re.search(r"\d", SPLIT.split(s[:a])[-1]) or re.search(r"\d", SPLIT.split(s[b:])[0])):
+        # A word glued to a number is not one token of the output. Without spaces only the next characters count.
+        near = s[a - 1:a] + s[b:b + 1] if CJK.search(w) else SPLIT.split(s[:a])[-1] + " " + SPLIT.split(s[b:])[0]
+        if iso and (not x or re.search(r"\d", near)):
             x = iso[n]
-        po, so = judge(x, g, L) if x else (False, False)
+        po, so = judge(x, g, L, w, nxt) if x else (False, False)
+        # The gold of a Korean word beside a number takes one reading of the number (40개 as 사십, not 마흔). The word is
+        # right if it is right in the sentence or alone.
+        if L == "ko" and iso and (re.search(r"\d\s*$", s[:a]) or re.match(r"\s*\d", s[b:])):
+            po, so = max((po, so), judge(iso[n], g, L, w, nxt))
         wp += not po
         wps += not so
     return len(words), 100 * wps / len(words), 100 * wp / len(words)

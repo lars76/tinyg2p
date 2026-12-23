@@ -6,7 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- British English (`en-GB`).
+- British English (`en-GB`) and Mandarin (`zh-CN`).
 - Numbers are read as words in all languages: amounts, dates, times, money, units, phone
   numbers. Version 0.2.0 left digits as written. English reads 2½ too, 1/2 still stays as
   written.

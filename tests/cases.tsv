@@ -60,14 +60,22 @@ fr-FR	sur lemonde.fr, John F.Kennedy et E.Leclerc	syʁ ləmɔ̃d.fr, dʒɔn ɛf.
 en-GB	<b>England</b> &amp; Wales https://x.org/A **Hello** a@b.uk	<b>ˈɪŋɡlənd</b> &amp; ˈweɪlz https://x.org/A **həˈləʊ** a@b.uk
 # The longest tag name is ten letters. A < before a line break is no tag. An address ends at a bracket or quote.
 en-US	(https://x.org/a)and "http://x.org/b"and <http://x.org/c>and	(https://x.org/a)ənd "http://x.org/b"ənd <http://x.org/c>ənd
+# A no-break space inside Mandarin text stays and does not join the runs.
+zh-CN	你好 北京	ni˧˥xaʊ˨˩˦ peɪ˨˩˦tɕiŋ˥
 # The apostrophe signs that count as one: grave accent and modifier letter too.
 en-US	she'll she’ll sheʼll she‘ll she`ll she´ll	ʃil ʃil ʃil ʃil ʃil ʃil
 de-DE	geht's geht’s geht´s geht`s	ˈɡeːts ˈɡeːts ˈɡeːts ˈɡeːts
 it-IT	l'amico l’amico l‘amico l`amico	laˈmiko laˈmiko laˈmiko laˈmiko
+# Emoji beside Mandarin and Japanese runs.
+zh-CN	我喜欢👍🏽北京	wo˧˥ ɕi˨˩˦xwan👍🏽peɪ˨˩˦tɕiŋ˥
 # Left single quote as apostrophe.
 de-DE	Das ist‘s	das ˈɪsts
 # Spanish acute accent used as an apostrophe keeps the word together
 es-ES	O´Donell	odoˈnel
+# Tags with a space before />, comments and references, in every script. An address ends at a letter of the script.
+zh-CN	我喜欢<b>北京</b>。	wo˧˥ ɕi˨˩˦xwan<b>peɪ˨˩˦tɕiŋ˥</b>。
+zh-CN	请看https://www.example.org/foo网站	tɕʰiŋ˨˩˦ kʰan˥˩ https://www.example.org/foo waŋ˨˩˦ʈʂan˥˩
+zh-CN	请写信到name@host.org。	tɕʰiŋ˧˥ ɕje˨˩˦ɕin˥˩ taʊ˥˩ name@host.org。
 # de-DE: more rows.
 de-DE	Hör auf – bitte	ˈhøːɐ ˈaʊf – ˈbɪtə
 # en-US: more rows.
@@ -785,6 +793,12 @@ es-ES	Schettino, Schipani, Schio, Schincariol y Schirò	eskeˈtino, eskiˈpani, 
 de-DE	kg/m/s, kN·s/kg, -5 m, 10-12 m, ½ m	ˈkiːloɡʁam/m/s, kN·s/ˈkiːloɡʁam, ˈmiːnʊs ˈfʏnf ˈmeːtɐ, ˈtseːn bɪs ˈtsvœlf ˈmeːtɐ, ½ m
 es-ES	el PwC. -10:30 am	el peubedobleˈθe. ˈmenos ˈdjeθ i ˈtɾejnta aˈeme
 # Numbers: years, dates, times, money, percent, counters, gender.
+zh-CN	共有1,350人参加。	kʊŋ˥˩joʊ˨˩˦ i˥˩ tɕʰjɛn˥ san˥paɪ˧˥u˨˩˦ʂɨ˧˥ ʐən˧˥ tsʰan˥tɕja˥。
+zh-CN	增长了3.5%。	tsəŋ˥ʈʂaŋ˨˩˦ lɤ paɪ˨˩˦fən˥ʈʂɨ˥ san˥ tjɛn˧˥ u˨˩˦。
+zh-CN	2024年5月3日	ə˞˥˩ liŋ˧˥ ə˞˥˩ sɨ˥˩ njɛn˧˥ u˨˩˦ɥe˥˩ san˥ ʐɨ˥˩
+zh-CN	我有2只猫，3行字。	wo˧˥ joʊ˧˥ ljaŋ˨˩˦ ʈʂɨ˥ maʊ˥，san˥ xaŋ˧˥ tsɨ˥˩。
+zh-CN	下午2点	ɕja˥˩u˨˩˦ ljaŋ˧˥tjɛn˨˩˦
+zh-CN	第1名	ti˥˩i˥ miŋ˧˥
 de-DE	Er wurde 1999 geboren.	eːɐ vʊʁdə ˈnɔʏntseːnhʊndɐtnɔʏnʊntnɔʏntsɪç ɡəˈboːʁən.
 en-US	It rose 3.5% to $40 on May 3rd.	ɪt ˈɹoʊz ˈθɹiː ˈpɔɪnt ˈfaɪv pəɹˈsɛnt tə ˈfɔɹti ˈdɑləɹz ɑn ˈmeɪ ˈθəɹd.
 ko-KR	6월과 10월	juwʌlkwa siwʌl
@@ -806,6 +820,12 @@ pt-BR	Foram 1.500 refeições.	ˈfoɾɐ̃w ˈmiw i kĩˈɲẽtɐz ʁefejˈsõjs.
 ko-KR	아이오닉 5를 샀다.	aionik pʰaipɯlɯl satt͈a.
 ko-KR	빅4 구단이 이겼다.	pikpʰo kutani ikjʌtt͈a.
 ko-KR	10번 홀에서 쳤다.	sipp͈ʌn holesʌ tɕʰʌtt͈a.
+zh-CN	Chang 2002，第181页	ˈtʃæŋ ə˞˥˩ liŋ˧˥ liŋ˧˥ ə˞˥˩，ti˥˩i˥ paɪ˨˩˦ pa˥ʂɨ˧˥ i˥ je˥˩
+zh-CN	杨荫榆（1884—1938）是	jaŋ˧˥ in˥ y˧˥（i˥ pa˥ pa˥ sɨ˥˩ ʈʂɨ˥˩ i˥ tɕjoʊ˨˩˦ san˥pa˥）ʂɨ˥˩
+zh-CN	並於1991到1993年任	piŋ˥˩ y˧˥ i˥tɕjoʊ˧˥tɕjoʊ˨˩˦ i˥ taʊ˥˩ i˥tɕjoʊ˧˥tɕjoʊ˨˩˦san˥njɛn˧˥ ʐən˥˩
+zh-CN	房间号是1203	faŋ˧˥tɕjɛn˥ xaʊ˥˩ ʂɨ˥˩ jaʊ˥ ə˞˥˩ liŋ˧˥ san˥
+zh-CN	5000年前 2000多年	u˨˩˦ tɕʰjɛn˥njɛn˧˥ tɕʰjɛn˧˥ ljaŋ˨˩˦ tɕʰjɛn˥ two˥njɛn˧˥
+zh-CN	3～5个 2到3个人	san˥ ʈʂɨ˥˩ u˨˩˦ kɤ˥˩ ljaŋ˨˩˦ taʊ˥˩ san˥ kɤ˥˩ʐən˧˥
 es-ES	Tiene 131 mil me gusta.	ˈtjene ˈθjento ˈtɾejnta i ˈun ˈmil me ˈɡusta.
 ko-KR	기호(13번) 후보.	kiho(sips͈ampʌn) hupo.
 # Heteronyms: words next to the cue word, hyphen words, typed accents. Signs between numbers and units.
@@ -889,6 +909,7 @@ it-IT	3 milioni €	ˈtre miˈljoni di ˈɛwro
 en-US	from 9am-5pm	fɹəm ˈnaɪn eɪˈɛm tə ˈfaɪv piːˈɛm
 en-US	press F1-F6	ˈpɹɛs ˈɛf ˈwən tuː ˈɛf ˈsɪks
 es-ES	20%-30%	ˈbejnte poɾ ˈθjento a ˈtɾejnta poɾ ˈθjento
+zh-CN	10%-20%	paɪ˨˩˦fən˥ʈʂɨ˥ ʂɨ˧˥ ʈʂɨ˥˩ paɪ˨˩˦fən˥ʈʂɨ˥ ə˞˥˩ʂɨ˧˥
 # am and pm that touch the number, also after a time, and No. as a word or before a number.
 en-US	at 7:15pm (EST)	ət ˈsɛvən fɪfˈtiːn piːˈɛm (iːɛsˈtiː)
 en-US	No. 2 in the world	ˈnəmbəɹ ˈtuː ɪn ðə ˈwəɹld
@@ -961,6 +982,7 @@ pt-BR	Costuma acabar às 7:30 hs. Já são 10:30 h	kosˈtũmɐ akaˈbaʁ as ˈs�
 es-ES	a las 8:00 h de la mañana	a las ˈotʃo de la maˈɲana
 de-DE	um 18:15 h, um 10.11% erhöhen, 3:30 Min.	ʊm ˈaxtseːn ˈuːɐ ˈfʏnftseːn, ʊm ˈtseːn ˈkɔma ˈaɪns ˈaɪns pʁoˈtsɛnt ɛɐˈhøːən, ˈdʁaɪ ˈuːɐ ˈdʁaɪsɪç miˈnuːtən.
 # A hyphen U+2011 before a number, en dashes in a date, times with seconds, a reference of one digit
+zh-CN	14：45：15	ʂɨ˧˥sɨ˥˩ tjɛn˨˩˦ sɨ˥˩ ʂɨ˧˥u˨˩˦ fən˥ ʂɨ˧˥u˧˥ mjaʊ˨˩˦
 fr-FR	en 1h53:35	ɑ̃n yn œʁ sɛ̃kɑ̃ttʁwa e tʁɑ̃tsɛ̃k səɡɔ̃d
 # A group of three digits after a comma, an ordinal in capitals, a month with a zero, a time cue before an amount, an old kanji form.
 es-ES	2,330 habitantes	ˈdos ˈmil tɾesˈθjentos ˈtɾejnta abiˈtantes
@@ -984,6 +1006,7 @@ de-DE	die Voranmeldung, eine Rezeptidee	diː ˈfoːɐanmɛldʊŋ, aɪnə ʁeˈts
 ko-KR	5G를, 4K는, 3M은, G7, G20	pʰaipɯtɕilɯl, pʰokʰeinɯn, s͈ɯliemɯn, tɕisepɯn, tɕiisip
 ko-KR	10개, 열 개, 여덟 살, 8시, 열 명	jʌlk͈ɛ, jʌl k͈ɛ, jʌtʌl s͈al, jʌtʌls͈i, jʌl mjʌŋ
 ko-KR	3040세대, 2030년, K리그1, -0.01%	samsasips͈etɛ, itɕʰʌnsamsimnjʌn, kʰeilikɯwʌn, mainʌsɯjʌŋt͈ɕʌmjʌŋilpʰʌsentʰɯ
+zh-CN	时速120km/h，-5℃，面积3m²	ʂɨ˧˥su˥˩ i˥˩ paɪ˨˩˦ ə˞˥˩ʂɨ˧˥ kʊŋ˥li˨˩˦ meɪ˧˥ ɕjaʊ˨˩˦ʂɨ˧˥，fu˥˩ u˨˩˦tu˥˩，mjɛn˥˩tɕi˥ san˥ pʰiŋ˧˥faŋ˥mi˨˩˦
 de-DE	A1-A3, MP3-MP4, 5-HT1A, 3-H2O	ˈaː ˈaɪns bɪs ˈaː ˈdʁaɪ, ɛmˈpeː ˈdʁaɪ bɪs ɛmˈpeː ˈfiːɐ, ˈfʏnfhaːteːaɪnsaː, ˈdʁaɪhaːtsvaɪoː
 en-US	a blessed day, beloved by all, of his own free will, undertaking a project	ə ˈblɛsɪd ˈdeɪ, bɪˈləvd baɪ ˈɔl, əv hɪz ˈoʊn ˈfɹiː ˈwɪl, əndəɹˈteɪkɪŋ ə ˈpɹɑdʒɛkt
 en-US	a $50 bill, a $1 million bonus, a 9mm bolt, it cost $50	ə ˈfɪfti ˈdɑləɹ ˈbɪl, ə ˈwən ˈmɪljən ˈdɑləɹ ˈboʊnəs, ə ˈnaɪn ˈmɪləmiːtəɹ ˈboʊlt, ɪt ˈkɔst ˈfɪfti ˈdɑləɹz
@@ -994,6 +1017,7 @@ es-ES	14:45:15	kaˈtoɾθe i kwaˈɾenta i ˈθinko i ˈkinθe seˈɡundos
 it-IT	14:45:15	kwatˈtorditʃi e kwarantaˈtʃinkwe e ˈkwinditʃi seˈkondi
 pt-BR	14:45:15	kaˈtoʁzi ˈɔɾɐs kwaˈɾẽtɐ i ˈsĩku miˈnutuz i ˈkĩzi seˈɡũdus
 ko-KR	14:45:15	sips͈asisasipopunsipotɕʰo
+zh-CN	14:45:15	ʂɨ˧˥sɨ˥˩ tjɛn˨˩˦ sɨ˥˩ ʂɨ˧˥u˨˩˦ fən˥ ʂɨ˧˥u˧˥ mjaʊ˨˩˦
 # Chains of numbers, quotes as minutes, scores, spelled abbreviations, dont, fortress names.
 en-US	a minute amount	ə maɪˈnuːt əˈmaʊnt
 en-US	Will went home.	ˈwɪl ˈwɛnt ˈhoʊm.
@@ -1731,7 +1755,165 @@ fr-FR	Ceux qui résident ici veulent gagner plus.	sø ki ʁezid isi vœl ɡaɲe 
 it-IT	I piloti perdono secondi, cose che capitano.	i piˈlɔti ˈpɛrdono seˈkondi, ˈkɔze ke ˈkapitano.
 it-IT	I principi azzurri hanno subito un torto.	i ˈprintʃipi adˈdzurri ˈanno suˈbito un ˈtɔrto.
 
-# == Mandarin, Cantonese and Japanese
-# The spell section (ko-KR): its word list first, then letter names. Other words stay as written.
+# == Mandarin
+# Mandarin, Cantonese and Japanese sentences: Latin words, digits, tone sandhi, simplified and half-width forms.
+zh-CN	我们明天去北京。	wo˨˩˦mən miŋ˧˥tʰjɛn˥ tɕʰy˥˩ peɪ˨˩˦tɕiŋ˥。
+zh-CN	他用iPhone给我发了一条微信。	tʰa˥ jʊŋ˥˩ ˈaɪfoʊn keɪ˧˥ wo˨˩˦ fa˥ lɤ i˥˩ tʰjaʊ˧˥ weɪ˥ɕin˥˩。
+zh-CN	我在Google工作，用Python写代码。	wo˨˩˦ tsaɪ˥˩ ˈɡuːɡəl kʊŋ˥tswo˥˩，jʊŋ˥˩ ˈpaɪθɑn ɕje˨˩˦ taɪ˥˩ma˨˩˦。
+zh-CN	银行门口有很多行人。	in˧˥xaŋ˧˥ mən˧˥kʰoʊ˨˩˦ joʊ˧˥ xən˨˩˦ two˥ ɕiŋ˧˥ʐən˧˥。
+zh-CN	长城很长。	ʈʂʰaŋ˧˥ʈʂʰəŋ˧˥ xən˨˩˦ ʈʂʰaŋ˧˥。
+zh-CN	我不要一个苹果。	wo˨˩˦ pu˧˥jaʊ˥˩ i˧˥kɤ˥˩ pʰiŋ˧˥kwo˨˩˦。
+zh-CN	他觉得很好。	tʰa˥ tɕɥe˧˥tɤ xən˧˥ xaʊ˨˩˦。
+zh-CN	这很重要，请重新开始。	ʈʂɤ˥˩ xən˨˩˦ ʈʂʊŋ˥˩jaʊ˥˩，tɕʰiŋ˨˩˦ ʈʂʰʊŋ˧˥ɕin˥ kʰaɪ˥ʂɨ˨˩˦。
+zh-CN	我有3本书。	wo˧˥ joʊ˨˩˦ san˥ pən˨˩˦ ʂu˥。
+zh-CN	一万五千块	i˧˥ wan˥˩ u˨˩˦ tɕʰjɛn˥ kʰwaɪ˥˩
+zh-CN	一万个人	i˧˥ wan˥˩ kɤ˥˩ʐən˧˥
+zh-CN	你好，世界！	ni˧˥xaʊ˨˩˦，ʂɨ˥˩tɕje˥˩！
+# Mandarin: readings that depend on the words around them.
+zh-CN	他为人很好。	tʰa˥ weɪ˧˥ ʐən˧˥ xən˧˥ xaʊ˨˩˦。
+zh-CN	为人民服务。	weɪ˥˩ʐən˧˥min˧˥fu˧˥u˥˩。
+zh-CN	该校为国家培养了大批人才。	kaɪ˥ ɕjaʊ˥˩ weɪ˥˩ kwo˧˥tɕja˥ pʰeɪ˧˥jaŋ˨˩˦ lɤ ta˥˩pʰi˥ ʐən˧˥tsʰaɪ˧˥。
+zh-CN	一楼为大厅和商场。	i˥ loʊ˧˥ weɪ˧˥ ta˥˩tʰiŋ˥ xɤ˧˥ ʂaŋ˥ʈʂʰaŋ˨˩˦。
+zh-CN	公司聘老李为法律顾问。	kʊŋ˥sɨ˥ pʰin˥˩ laʊ˧˥li˨˩˦ weɪ˧˥ fa˨˩˦ly˥˩ ku˥˩wən˥˩。
+zh-CN	他成为了一名老师。	tʰa˥ ʈʂʰəŋ˧˥weɪ˧˥ lɤ i˥˩ miŋ˧˥ laʊ˨˩˦ʂɨ˥。
+zh-CN	这件东西很贵。	ʈʂɤ˥˩ tɕjɛn˥˩ tʊŋ˥ɕi xən˨˩˦ kweɪ˥˩。
+zh-CN	教他游泳。	tɕjaʊ˥ tʰa˥ joʊ˧˥jʊŋ˨˩˦。
+zh-CN	昨天下了一场大雨。	tswo˧˥tʰjɛn˥ ɕja˥˩ lɤ i˥˩ ʈʂʰaŋ˨˩˦ ta˥˩y˨˩˦。
+zh-CN	这场战争持续了三年。	ʈʂɤ˥˩ ʈʂʰaŋ˨˩˦ ʈʂan˥˩ʈʂəŋ˥ ʈʂʰɨ˧˥ɕy˥˩ lɤ san˥ njɛn˧˥。
+zh-CN	开车要会换档。	kʰaɪ˥ʈʂʰɤ˥ jaʊ˥˩ xweɪ˥˩ xwan˥˩taŋ˨˩˦。
+zh-CN	把文件存入档案。	pa˨˩˦ wən˧˥tɕjɛn˥˩ tsʰwən˧˥ʐu˥˩ taŋ˥˩an˥˩。
+zh-CN	我们一起数一数。	wo˨˩˦mən i˥˩tɕʰi˧˥ ʂu˨˩˦i˥˩ʂu˨˩˦。
+zh-CN	任正非创立了华为。	ʐən˧˥ ʈʂəŋ˥˩ feɪ˥ ʈʂʰwaŋ˥˩li˥˩ lɤ xwa˧˥weɪ˧˥。
+zh-CN	单雄信是隋末名将。	ʂan˥˩ɕjʊŋ˧˥ɕin˥˩ ʂɨ˥˩ sweɪ˧˥mwo˥˩ miŋ˧˥tɕjaŋ˥˩。
+zh-CN	从网上下载文件。	tsʰʊŋ˧˥ waŋ˨˩˦ʂaŋ˥˩ ɕja˥˩tsaɪ˨˩˦ wən˧˥tɕjɛn˥˩。
+zh-CN	把它当作礼物。	pa˨˩˦ tʰa˥ taŋ˥tswo˥˩ li˨˩˦u˥˩。
+zh-CN	经济增长强劲。	tɕiŋ˥tɕi˥˩ tsəŋ˥ʈʂaŋ˨˩˦ tɕʰjaŋ˧˥tɕin˥˩。
+zh-CN	心宽体胖。	ɕin˥kʰwan˥tʰi˨˩˦pʰaŋ˥˩。
+zh-CN	他拽住了我的手。	tʰa˥ ʈʂwaɪ˥˩ ʈʂu˥˩ lɤ wo˨˩˦ tɤ ʂoʊ˨˩˦。
+zh-CN	这对你有好处。	ʈʂɤ˥˩ tweɪ˥˩ ni˧˥ joʊ˧˥ xaʊ˨˩˦ʈʂʰu˥˩。
+zh-CN	两千一百人	ljaŋ˨˩˦ tɕʰjɛn˥ i˥˩ paɪ˨˩˦ ʐən˧˥
+# Mandarin: 东西, 下载, 调出, 露, 哄.
+zh-CN	这条街东西长三公里。	ʈʂɤ˥˩ tʰjaʊ˧˥ tɕje˥ tʊŋ˥ɕi˥ʈʂʰaŋ˧˥ san˥ kʊŋ˥li˨˩˦。
+zh-CN	东西两侧	tʊŋ˥ɕi˥ljaŋ˨˩˦tsʰɤ˥˩
+zh-CN	我想下载这个软件。	wo˧˥ ɕjaŋ˨˩˦ ɕja˥˩tsaɪ˨˩˦ ʈʂɤ˥˩kɤ ʐwan˨˩˦tɕjɛn˥˩。
+zh-CN	生猪调出大省。	ʂəŋ˥ʈʂu˥ tjaʊ˥˩ʈʂʰu˥ ta˥˩ ʂəŋ˨˩˦。
+zh-CN	表露出不满。	pjaʊ˨˩˦lu˥˩ʈʂʰu˥ pu˥˩man˨˩˦。
+zh-CN	他在哄一个孩子。	tʰa˥ tsaɪ˥˩ xʊŋ˨˩˦ i˧˥kɤ˥˩ xaɪ˧˥tsɨ。
+zh-CN	这东西长得真奇怪。	ʈʂɤ˥˩ tʊŋ˥ɕiʈʂaŋ˨˩˦tɤ ʈʂən˥ tɕʰi˧˥kwaɪ˥˩。
+zh-CN	他强调出勤。	tʰa˥ tɕʰjaŋ˧˥tjaʊ˥˩ ʈʂʰu˥tɕʰin˧˥。
+zh-CN	很容易为一些小事而发脾气。	xən˨˩˦ ʐʊŋ˧˥i˥˩ weɪ˥˩ i˥˩ɕje˥ ɕjaʊ˨˩˦ʂɨ˥˩ ə˞˧˥ fa˥pʰi˧˥tɕʰi˥˩。
+zh-CN	总数为一百人。	tsʊŋ˨˩˦ʂu˥˩ weɪ˧˥ i˥˩ paɪ˨˩˦ ʐən˧˥。
+zh-CN	别为一点儿小事生气。	pje˧˥ weɪ˥˩ i˥˩tjɐ˞˧˥ ɕjaʊ˨˩˦ʂɨ˥˩ ʂəŋ˥tɕʰi˥˩。
+zh-CN	他第一次为国家队上场。	tʰa˥ ti˥˩i˥tsʰɨ˥˩ weɪ˥˩ kwo˧˥tɕja˥tweɪ˥˩ ʂaŋ˥˩ʈʂʰaŋ˨˩˦。
+zh-CN	他可以为孩子做饭。	tʰa˥ kʰɤ˧˥i˨˩˦ weɪ˥˩ xaɪ˧˥tsɨ tswo˥˩fan˥˩。
+zh-CN	她为两个女儿梳头。	tʰa˥ weɪ˥˩ ljaŋ˨˩˦ kɤ˥˩ ny˨˩˦ə˞˧˥ ʂu˥tʰoʊ˧˥。
+zh-CN	总数为两个。	tsʊŋ˨˩˦ʂu˥˩ weɪ˧˥ ljaŋ˨˩˦ kɤ˥˩。
+zh-CN	青春为使命燃烧。	tɕʰiŋ˥ʈʂʰwən˥ weɪ˥˩ ʂɨ˨˩˦miŋ˥˩ ʐan˧˥ʂaʊ˥。
+zh-CN	勤政为民。	tɕʰin˧˥ʈʂəŋ˥˩ weɪ˥˩ min˧˥。
+# Latin words of the run models are read with en-US or en-GB. Other scripts stay as written.
+zh-CN	签署RCEP，GDP增长，A股和B站，Lyft表示	tɕʰjɛn˥ʂu˨˩˦ ɑɹsiːiːˈpiː，dʒiːdiːˈpiː tsəŋ˥ʈʂaŋ˨˩˦，ˈeɪ ku˨˩˦ xɤ˧˥ ˈbiː ʈʂan˥˩，ˈlɪft pjaʊ˨˩˦ʂɨ˥˩
+zh-CN	由穆雷（Jamal Murray）领军，莫斯科（Москва）	joʊ˧˥ mu˥˩ leɪ˧˥（dʒəˈmɑl ˈməɹi）liŋ˨˩˦tɕyn˥，mwo˥˩sɨ˥kʰɤ˥（Москва）
+zh-CN	他冷冷地道：“走吧。”	tʰa˥ ləŋ˧˥ləŋ˨˩˦ tɤtaʊ˥˩：“tsoʊ˨˩˦ pa。”
+zh-CN	他是个地道的北京人。	tʰa˥ ʂɨ˥˩ kɤ˥˩ ti˥˩taʊ˥˩ tɤ peɪ˨˩˦tɕiŋ˥ ʐən˧˥。
+zh-CN	从地道里走出去。	tsʰʊŋ˧˥ ti˥˩taʊ˥˩ li˧˥ tsoʊ˨˩˦ ʈʂʰu˥tɕʰy˥˩。
+zh-CN	胡塞武装发动了攻击。	xu˧˥ saɪ˥˩ u˨˩˦ʈʂwaŋ˥ fa˥tʊŋ˥˩ lɤ kʊŋ˥tɕi˥。
+zh-CN	没有啦，我怎么会不理你呢。	meɪ˧˥joʊ˨˩˦ la，wo˧˥ tsən˨˩˦mɤ xweɪ˥˩ pu˥˩li˧˥ ni˨˩˦ nɤ。
+zh-CN	车手一个急刹，转向一旁。	ʈʂʰɤ˥ʂoʊ˨˩˦ i˧˥kɤ˥˩ tɕi˧˥ ʈʂʰa˥˩，ʈʂwan˨˩˦ɕjaŋ˥˩ i˥˩pʰaŋ˧˥。
+zh-CN	这只吸食鸟一定会坠落。	ʈʂɤ˥˩ ʈʂɨ˥ ɕi˥ʂɨ˧˥ njaʊ˨˩˦ i˧˥tiŋ˥˩ xweɪ˥˩ ʈʂweɪ˥˩lwo˥˩。
+# The spell section (ja-JP, ko-KR): its word list first, then letter names. Other words stay as written.
 ko-KR	A씨가 LG에서 TV를 봤다.	eis͈ika elt͈ɕiesʌ tʰipilɯl pwatt͈a.
 ko-KR	NC가 KBO리그 R&D CCTV NATO 5G	ens͈ika kʰeipiolikɯ alɛnti s͈is͈itʰipi natʰo pʰaipɯtɕi
+# Mandarin characters with several readings, names, neutral tone, third tone sandhi.
+zh-CN	他穿着一件大衣。	tʰa˥ ʈʂʰwan˥ʈʂɤ i˧˥ tɕjɛn˥˩ ta˥˩i˥。
+zh-CN	曾国藩是湖南人。	tsəŋ˥kwo˧˥fan˥ ʂɨ˥˩ xu˧˥nan˧˥ ʐən˧˥。
+zh-CN	尽快完成	tɕin˨˩˦kʰwaɪ˥˩ wan˧˥ʈʂʰəŋ˧˥
+zh-CN	给予帮助	tɕi˧˥y˨˩˦ paŋ˥ʈʂu˥˩
+zh-CN	华罗庚是数学家。	xwa˥˩lwo˧˥kəŋ˥ ʂɨ˥˩ ʂu˥˩ɕɥe˧˥tɕja˥。
+zh-CN	重头戏	ʈʂʊŋ˥˩tʰoʊ˧˥ɕi˥˩
+zh-CN	有的放矢	joʊ˨˩˦ti˥˩faŋ˥˩ʂɨ˨˩˦
+zh-CN	死心塌地	sɨ˨˩˦ɕin˥tʰa˥ti˥˩
+zh-CN	待会儿见	taɪ˥xwə˞˥˩ tɕjɛn˥˩
+zh-CN	相差很大	ɕjaŋ˥ʈʂʰa˥˩ xən˨˩˦ ta˥˩
+zh-CN	少不了你	ʂaʊ˨˩˦puljaʊ˧˥ ni˨˩˦
+zh-CN	我没空。	wo˨˩˦ meɪ˧˥ kʰʊŋ˥˩。
+zh-CN	运气很好	yn˥˩tɕʰi xən˧˥ xaʊ˨˩˦
+zh-CN	展览馆	ʈʂan˧˥lan˧˥kwan˨˩˦
+zh-CN	重庆银行行长	ʈʂʰʊŋ˧˥tɕʰiŋ˥˩ in˧˥xaŋ˧˥ xaŋ˧˥ʈʂaŋ˨˩˦
+zh-CN	我还没还钱	wo˨˩˦ xaɪ˧˥ meɪ˧˥ xwan˧˥ tɕʰjɛn˧˥
+zh-CN	音乐很快乐	in˥ɥe˥˩ xən˨˩˦ kʰwaɪ˥˩lɤ˥˩
+zh-CN	一俟	i˧˥ sɨ˥˩
+# Mandarin characters with several readings
+zh-CN	觉得，睡觉	tɕɥe˧˥tɤ，ʂweɪ˥˩tɕjaʊ˥˩
+zh-CN	银行行长	in˧˥xaŋ˧˥ xaŋ˧˥ʈʂaŋ˨˩˦
+zh-CN	还没还书	xaɪ˧˥ meɪ˧˥ xwan˧˥ ʂu˥
+zh-CN	睡着了	ʂweɪ˥˩ʈʂaʊ˧˥ lɤ
+zh-CN	当天，好处	taŋ˥˩tʰjɛn˥，xaʊ˨˩˦ʈʂʰu˥˩
+zh-CN	大厦，厦门	ta˥˩ʂa˥˩，ɕja˥˩mən˧˥
+zh-CN	曾先生和任先生	tsəŋ˥ ɕjɛn˥ʂəŋ xɤ˧˥ ʐən˧˥ ɕjɛn˥ʂəŋ
+zh-CN	人人为己	ʐən˧˥ʐən˧˥ weɪ˧˥ tɕi˨˩˦
+zh-CN	音乐，快乐	in˥ɥe˥˩，kʰwaɪ˥˩lɤ˥˩
+zh-CN	便宜，方便	pʰjɛn˧˥i，faŋ˥pjɛn˥˩
+# Mandarin digits: phone number one by one, 2 before a measure word
+zh-CN	13800138000	jaʊ˥ san˥pa˥ liŋ˧˥ liŋ˧˥ jaʊ˥ san˥pa˥ liŋ˧˥ liŋ˧˥ liŋ˧˥
+# Mandarin emoji does not disturb the neighbours
+zh-CN	你好👍世界	ni˧˥xaʊ˨˩˦👍ʂɨ˥˩tɕje˥˩
+# zh-CN: more rows.
+zh-CN	他淡淡地道：“好。”	tʰa˥ tan˥˩tan˥˩ tɤtaʊ˥˩：“xaʊ˨˩˦。”
+zh-CN	MP3a	MP3a
+zh-CN	MP3	ɛmˈpiː san˥
+zh-CN	1到2到3	i˧˥ taʊ˥˩ ə˞˥˩ taʊ˥˩ san˥
+zh-CN	1万亿-1万亿	i˧˥ wan˥˩i˥˩-i˧˥ wan˥˩i˥˩
+zh-CN	COVID-19a	ˈkoʊvəd-19a
+zh-CN	US$007	juːˈɛs$liŋ˧˥ liŋ˧˥ tɕʰi˥
+zh-CN	US$1/2	juːˈɛs$1/2
+zh-CN	US$20-30万	ə˞˥˩ʂɨ˧˥ ʈʂɨ˥˩ san˥ ʂɨ˧˥wan˥˩ meɪ˨˩˦ɥɛn˧˥
+zh-CN	US$2:1	juːˈɛs$ə˞˥˩ pi˨˩˦ i˥
+zh-CN	超过9:30	ʈʂʰaʊ˥kwo˥˩ tɕjoʊ˧˥tjɛn˨˩˦ san˥ ʂɨ˧˥fən˥
+zh-CN	查先生来了	ʈʂa˥ ɕjɛn˥ʂəŋ laɪ˧˥ lɤ
+zh-CN	雪儿和双儿	ɕɥe˨˩˦ ə˞˧˥ xɤ˧˥ ʂwaŋ˥ ə˞˧˥
+zh-CN	他吐了一口血。	tʰa˥ tʰu˨˩˦ lɤ i˥˩kʰoʊ˧˥ ɕje˨˩˦。
+zh-CN	一口血箭	i˥˩kʰoʊ˨˩˦ ɕɥe˥˩ tɕjɛn˥˩
+zh-CN	报仇的仇先生	paʊ˥˩ʈʂʰoʊ˧˥ tɤ tɕʰjoʊ˧˥ ɕjɛn˥ʂəŋ
+zh-CN	你懂么？	ni˧˥ tʊŋ˨˩˦ ma？
+zh-CN	2024-03-05	ə˞˥˩ liŋ˧˥ ə˞˥˩ sɨ˥˩ njɛn˧˥ san˥ɥe˥˩ u˨˩˦ ʐɨ˥˩
+zh-CN	2024/3/5	ə˞˥˩ liŋ˧˥ ə˞˥˩ sɨ˥˩ njɛn˧˥ san˥ɥe˥˩ u˨˩˦ ʐɨ˥˩
+zh-CN	2024.3.5	ə˞˥˩ liŋ˧˥ ə˞˥˩ sɨ˥˩ njɛn˧˥ san˥ɥe˥˩ u˨˩˦ ʐɨ˥˩
+zh-CN	气温-5℃	tɕʰi˥˩wən˥ fu˥˩ u˨˩˦tu˥˩
+zh-CN	今天-5度	tɕin˥tʰjɛn˥ fu˥˩ u˨˩˦tu˥˩
+zh-CN	2勺盐	ljaŋ˨˩˦ ʂaʊ˧˥ jɛn˧˥
+zh-CN	2碗饭	ljaŋ˧˥wan˨˩˦ fan˥˩
+zh-CN	2把椅子	ljaŋ˧˥pa˧˥ i˨˩˦tsɨ
+zh-CN	2米	ljaŋ˧˥mi˨˩˦
+zh-CN	2年级	ə˞˥˩ njɛn˧˥tɕi˧˥
+zh-CN	2季度	ə˞˥˩ tɕi˥˩tu˥˩
+zh-CN	2级台风	ə˞˥˩tɕi˧˥ tʰaɪ˧˥fəŋ˥
+zh-CN	2号	ə˞˥˩xaʊ˥˩
+zh-CN	2室1厅	ljaŋ˨˩˦ ʂɨ˥˩ i˥˩ tʰiŋ˥
+zh-CN	3胜2负	san˥ ʂəŋ˥˩ ljaŋ˨˩˦ fu˥˩
+zh-CN	2天2夜	ljaŋ˨˩˦ tʰjɛn˥ ljaŋ˨˩˦ je˥˩
+zh-CN	2018晚会	ə˞˥˩ liŋ˧˥ i˥ pa˥ wan˨˩˦xweɪ˥˩
+zh-CN	1号线	i˥xaʊ˥˩ ɕjɛn˥˩
+zh-CN	10号线	ʂɨ˧˥ xaʊ˥˩ ɕjɛn˥˩
+zh-CN	1路	i˧˥lu˥˩
+zh-CN	85折	pa˥ u˨˩˦ ʈʂɤ˧˥
+zh-CN	8折	pa˥ ʈʂɤ˧˥
+zh-CN	1米75	i˥˩ mi˨˩˦ tɕʰi˥ u˨˩˦
+zh-CN	小米14	ɕjaʊ˧˥mi˨˩˦ ʂɨ˧˥sɨ˥˩
+zh-CN	08年	liŋ˧˥ pa˥ njɛn˧˥
+zh-CN	10年	ʂɨ˧˥ njɛn˧˥
+zh-CN	1000	i˥˩ tɕʰjɛn˥
+zh-CN	2010年	ə˞˥˩ liŋ˧˥ i˥ liŋ˧˥ njɛn˧˥
+zh-CN	1500字	i˥˩tɕʰjɛn˥u˧˥paɪ˨˩˦ tsɨ˥˩
+zh-CN	10w	ʂɨ˧˥wan˥˩
+zh-CN	月薪8k	ɥe˥˩ɕin˥ pa˥ ˈkeɪ
+zh-CN	5kg	u˨˩˦ kʊŋ˥tɕin˥
+zh-CN	打110	ta˨˩˦ jaʊ˥ jaʊ˥ liŋ˧˥
+zh-CN	120急救	jaʊ˥ ə˞˥˩ liŋ˧˥ tɕi˧˥tɕjoʊ˥˩
+zh-CN	120分钟	i˥˩ paɪ˨˩˦ ə˞˥˩ʂɨ˧˥ fən˥ʈʂʊŋ˥
+zh-CN	501室	u˨˩˦ liŋ˧˥ jaʊ˥ ʂɨ˥˩
+zh-CN	12345热线	jaʊ˥ ə˞˥˩ san˥ sɨ˥˩ u˨˩˦ ʐɤ˥˩ɕjɛn˥˩
+zh-CN	12345万元	i˧˥ wan˥˩ ə˞˥˩ tɕʰjɛn˥ san˥ paɪ˨˩˦ sɨ˥˩ ʂɨ˧˥u˨˩˦ wan˥˩ ɥɛn˧˥
+zh-CN	211工程	ə˞˥˩ jaʊ˥ jaʊ˥ kʊŋ˥ʈʂʰəŋ˧˥
+zh-CN	618大促	ljoʊ˥˩ i˥ pa˥ ta˥˩ tsʰu˥˩
+zh-CN	315晚会	san˥ i˥ u˧˥ wan˨˩˦xweɪ˥˩
+zh-CN	138-1234-5678	jaʊ˥ san˥pa˥ jaʊ˥ ə˞˥˩ san˥ sɨ˥˩ u˨˩˦ ljoʊ˥˩ tɕʰi˥ pa˥

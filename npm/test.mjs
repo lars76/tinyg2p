@@ -22,6 +22,20 @@ test("ipa gives the Python cases", async () => {
   }
 });
 
+test("the run models give the runs cases", async () => {
+  // <U+XXXX> is the character of that code point. The spans count characters, start and end count UTF-16 code units.
+  const unescape = (s) => s.replace(/<U\+([0-9A-Fa-f]+)>/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+  const chars = (s) => Array.from(s).length;
+  // A case without words has no spans column.
+  for (const [lang, raw, want, spans = ""] of rows("runs_cases.tsv")) {
+    const g = await reader(lang);
+    const text = unescape(raw);
+    assert.equal(g.ipa(text), unescape(want), `${lang} ${text}`);
+    const got = g.read(text).map((w) => `${chars(text.slice(0, w.start))}-${chars(text.slice(0, w.end))}`);
+    assert.equal(got.join(" "), spans, `${lang} ${text}`);
+  }
+});
+
 test("read gives the Python read cases", async () => {
   for (const [lang, text, k, want] of rows("read_cases.tsv")) {
     const [w] = (await reader(lang)).read(text, Number(k));
@@ -46,7 +60,9 @@ test("read agrees with ipa and keeps the probability rules", async () => {
         assert.deepEqual([a.start, a.end, a.alternatives], [w.start, w.end, []]);
       }
     }
-    assert.equal(out + text.slice(at), g.ipa(text));
+    // A model of a script without spaces writes a gap between words that touch.
+    const bare = (s) => (/^(zh|yue|ja)/.test(lang) ? s.replaceAll(" ", "") : s);
+    assert.equal(bare(out + text.slice(at)), bare(g.ipa(text)));
   }
 });
 
@@ -90,10 +106,12 @@ test("fromBytes takes a model gzipped or not, load rejects an unknown tag, k mus
   assert.ok(en.read("the", MAX_K).length);
 });
 
-test("load takes a path or a URL", async () => {
+test("load takes a path or a URL, and two loads at once give equal readers", async () => {
   const url = new URL("./models/es-ES.model.gz", import.meta.url);
   for (const u of [url, url.pathname]) assert.equal((await G2P.load("es-ES", { url: u })).ipa("chico"), "ˈtʃiko");
   await assert.rejects(G2P.load("es-ES", { url: "./no-such.model.gz" }));
+  const [a, b] = await Promise.all([G2P.load("zh-CN"), G2P.load("zh-CN")]);
+  assert.equal(a.ipa("我用iPhone上网"), b.ipa("我用iPhone上网"));
 });
 
 test("the demo starts a browser in its own model, else in the main model of its language", () => {

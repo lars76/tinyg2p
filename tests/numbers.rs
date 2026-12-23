@@ -61,6 +61,19 @@ fn numbers_read_as_their_words() {
         ("fr-FR", "1 000 000", "un million"),
         ("fr-FR", "3,05", "trois virgule zéro cinq"),
         ("fr-FR", "3,141", "trois virgule un quatre un"),
+        ("zh-CN", "2020-2024年", "二零二零至二零二四年"),
+        ("zh-CN", "1991到1993年", "一九九一到一九九三年"),
+        ("zh-CN", "Chang 2002，", "Chang 二零零二，"),
+        ("zh-CN", "2个人", "两个人"),
+        ("zh-CN", "1025个", "一千零二十五个"),
+        ("zh-CN", "2200万", "两千二百万"),
+        ("zh-CN", "-5", "负五"),
+        ("zh-CN", "110", "一百一十"),
+        ("zh-CN", "110路", "幺幺零路"),
+        ("zh-CN", "01105", "零幺幺零五"),
+        ("zh-CN", "13912345678", "幺三九幺二三四五六七八"),
+        ("zh-CN", "5%", "百分之五"),
+        ("zh-CN", "１２３个", "一百二十三个"),
         // Ordinals and dates.
         ("en-US", "the 3rd time", "the third time"),
         ("en-US", "3 e-mails", "three e-mails"),
@@ -71,6 +84,7 @@ fn numbers_read_as_their_words() {
         ("de-DE", "am 18.06.2023 in", "am achtzehnten Juni zweitausenddreiundzwanzig in"),
         ("de-DE", "Mittwoch, 6.9.", "Mittwoch, sechsten September."),
         ("fr-FR", "la 1re fois", "la première fois"),
+        ("zh-CN", "第2个", "第二个"),
         // Money.
         ("en-US", "$1", "one dollar"),
         ("en-US", "$3.50 and $1.05", "three dollars and fifty cents and one dollar and five cents"),
@@ -135,15 +149,17 @@ fn numbers_that_stay() {
     }
 }
 
-/// A number is one word of read, p 1 and no other readings. A model without a numbers section leaves digits as
-/// written, with no word.
+/// A number is one word of read with its counter or suffix, p 1 and no other readings. A model without a numbers
+/// section leaves digits as written, with no word.
 #[test]
 fn a_number_is_one_word() {
-    let en = Reader::language("en-US").unwrap();
+    let (en, zh) = (Reader::language("en-US").unwrap(), Reader::language("zh-CN").unwrap());
+    let w = zh.read("他2024年来", 3).unwrap();
+    assert_eq!((w[1].start, w[1].end, w[1].reading.ipa()), (3, 10, "ə˞˥˩ liŋ˧˥ ə˞˥˩ sɨ˥˩ njɛn˧˥"));
+    assert!(w[1].reading.p == 1.0 && w[1].alternatives.is_empty());
     let w = en.read("In 1984 we", 3).unwrap();
     assert_eq!((w[1].start, w[1].end), (3, 7));
     assert_eq!(w[1].reading.phones().iter().filter(|p| **p == " ").count(), 1);
-    assert!(w[1].reading.p == 1.0 && w[1].alternatives.is_empty());
     let without = with_section("de-DE", None);
     assert_eq!((without.ipa("1984"), without.read("1984", 3).unwrap().len()), ("1984".into(), 0));
 }
@@ -155,6 +171,7 @@ fn every_byte_is_given_once() {
     for (tag, s) in [
         ("en-US", "A\u{308} 1984 people, in 1984 A\u{308}, $5 and 3.14, the 3rd 0301234."),
         ("de-DE", "Im Jahr 1984 kamen 2,5 Mio. Euro am 3. Oktober um 10:30 Uhr, 5 %."),
+        ("zh-CN", "他2024年有2个人，第2个，110路，３.１４，5%。"),
         // A sign after the number that is not NFC in the text (é as e and U+0301).
         ("fr-FR", "le 20 fe\u{301}vrier, l’œil"),
     ] {

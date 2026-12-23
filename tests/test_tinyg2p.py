@@ -26,6 +26,10 @@ def rows(name, lang):
 def test_tables(lang):
     g, wrong = reader(lang), []
     wrong += [(text, got, want) for text, want in rows("cases.tsv", lang) if (got := g.ipa(text)) != want]
+    for text, want, *spans in rows("runs_cases.tsv", lang):
+        got = g.ipa(text), " ".join(f"{w.start}-{w.end}" for w in g.read(text))
+        if got != (want, "".join(spans)):
+            wrong.append((text, got, want, spans))
     for text, spans in rows("spans.tsv", lang):
         if (got := " ".join(f"{w.start}-{w.end}" for w in g.read(text))) != spans:
             wrong.append((text, got, spans))
@@ -60,8 +64,8 @@ def test_wrong_types():
 
 
 def test_copies_and_threads_read_alike():
-    text = "Ich habe ein iPhone, also with English words."
-    g = G2P("de-DE")
+    text = "我用iPhone上网，also with English words。"
+    g = G2P("zh-CN")
     want = g.ipa(text), g.read(text, 3)
     for c in copy.copy(g), copy.deepcopy(g), pickle.loads(pickle.dumps(g)):
         assert (c.ipa(text), c.read(text, 3)) == want
@@ -106,17 +110,25 @@ def test_unknown_language(lang):
         G2P(lang)
 
 
-def rebuild(s, words):
-    # The text between two words stays as written. The words of a sign right after a letter (HK$5) stand apart.
+@functools.cache
+def gap(lang):
+    # What ipa writes between two words that touch: the gap of a run model (zh-CN), else nothing.
+    head = gzip.open(os.path.join(MODELS, f"{lang}.model.gz")).read().partition(b"\0")[0]
+    return json.loads(head).get("runs", {}).get("gap", "")
+
+
+def rebuild(s, words, between=""):
+    # The text between two words stays as written, between that touch the gap. The words of a sign right after a letter
+    # (HK$5) stand apart in every model.
     out, at = [], 0
     for i, w in enumerate(words):
         assert at <= w.start < w.end <= len(s) and "".join(w.phones) == w.ipa
         assert all(p == "ˈ" or "ˈ" not in p for p in w.phones)
         mid = s[at:w.start]
         sign = " " if i and not mid and s[at - 1].isalpha() and not s[at].isalnum() else ""
-        out += [sign, mid, w.ipa]
+        out += [between * (i > 0 and (not mid or mid[0].isalnum())) or sign, mid, between * mid[-1:].isalnum(), w.ipa]
         at = w.end
-    return "".join(out) + s[at:]
+    return "".join(out) + between * (bool(words) and s[at:at + 1].isalnum()) + s[at:]
 
 
 @pytest.mark.parametrize("lang", LANGS)
@@ -124,10 +136,10 @@ def test_random_text(lang):
     g, rng = G2P(lang), random.Random(0)
     for _ in range(2000):
         s = "".join(rng.choice(POOL) for _ in range(rng.randrange(200)))
-        assert g.ipa(s) == rebuild(s, g.read(s))
+        assert g.ipa(s) == rebuild(s, g.read(s), gap(lang))
     for s in "a\ud800 the", "中国人\ud800東京\ufffd行く\udfff":
         t = s.replace("\ud800", "\ufffd").replace("\udfff", "\ufffd")
-        assert g.ipa(s) == rebuild(s, g.read(s)) and g.read(s) == g.read(t)
+        assert g.ipa(s) == rebuild(s, g.read(s), gap(lang)) and g.read(s) == g.read(t)
 
 
 def jamo(spelling={}, **sections):
