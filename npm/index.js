@@ -56,14 +56,21 @@ export class G2P {
     return new this(new Model(b));
   }
 
-  /** The reader of the shipped model of lang, from options.url if given. */
+  /** The reader of the shipped model of lang, with the models of its foreign words (index.d.ts). */
   static async load(lang, options = {}) {
     // hasOwn, so a name that every object inherits (toString) is an unknown language too.
     const url = options.url ?? (Object.hasOwn(MODELS, lang) ? MODELS[lang]() : undefined);
     if (!url) {
       throw new Error(`unknown language ${JSON.stringify(lang)}, expected one of ${LANGUAGES.join(", ")}`);
     }
-    return this.fromBytes(await this.bytes(url));
+    const g = await this.fromBytes(await this.bytes(url));
+    for (const tag of g.#model.foreign()) {
+      // The model of other stays with g after other is freed.
+      const other = await this.load(tag);
+      g.#model.readForeign(tag, other.#model);
+      other.free();
+    }
+    return g;
   }
 
   read(text, k = 1) {

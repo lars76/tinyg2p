@@ -1,6 +1,7 @@
 //! The reading cache: key to packed reading and set bits (context.rs), and for read key to its readings with
 //! probabilities (dist.rs). Its locks are never held while words are read.
 
+use crate::model::runs::RunUnits;
 use crate::packed::Packed;
 use crate::stages::context::Bits;
 use rustc_hash::FxHashMap;
@@ -27,8 +28,16 @@ pub struct Cache {
     pub(crate) spreads: RwLock<FxHashMap<Box<str>, SpreadSlot>>,
 }
 
-/// The readings of a key for read with k = n: n and the readings.
-type SpreadSlot = (usize, Choices);
+impl Cache {
+    /// Forget every reading.
+    pub(crate) fn clear(&self) {
+        *self.words.write().unwrap_or_else(PoisonError::into_inner) = FxHashMap::default();
+        *self.spreads.write().unwrap_or_else(PoisonError::into_inner) = FxHashMap::default();
+    }
+}
+
+/// The readings of a key for read with k = n: n, the readings, and for a run its units (Runs::read_units).
+type SpreadSlot = (usize, Choices, Option<RunUnits>);
 
 /// Empty m if it holds more than cap words.
 pub(crate) fn trim<V>(m: &RwLock<FxHashMap<Box<str>, V>>, cap: usize) {

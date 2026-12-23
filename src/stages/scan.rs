@@ -3,19 +3,31 @@
 //! - Key: the string that is read and cached for a word (Token::key).
 
 use crate::model::Language;
-use crate::model::classes::{ACCENT, APOSTROPHE, CURRENCY, Classes, HYPHEN, MODIFIER, ORDINAL, STOP, UNIT, UNIT_JOIN};
+use crate::model::classes::{
+    ACCENT, APOSTROPHE, CURRENCY, Classes, HYPHEN, MODIFIER, ORDINAL, RUN, STOP, UNIT, UNIT_JOIN,
+};
 use crate::stages::guess::features::Form;
+use rustc_hash::FxHashSet;
 use std::borrow::Cow;
+use std::sync::Arc;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 use unicode_script::UnicodeScript;
 
-/// The longest token in characters. A longer word is not read.
+/// The longest token in characters. A longer word is not read, a longer run is cut into pieces (Runs::cuts).
 pub(crate) const LONG: usize = 128;
 /// The first character of the cache key of a word in capitals on a line in capitals (Token::key).
 pub(crate) const CAPS: char = '\u{1}';
 /// The hyphen that shape.rs capital_run puts before a run of capitals it splits off (MotoGP). No text has it.
 pub(crate) const SPLIT: char = '\u{2}';
+/// The first code of the edge marks in the key of a run: the text edge, then 1 + the index of each kind.
+const MARK: u32 = 0xE000;
+/// The first code of the joined marks: the left edge mark of a run that starts where the run before it ends, after a
+/// letter. Its reading starts with the gap.
+const JOINED: u32 = 0xE100;
+/// The first code of the number marks (Runs::number_marks): after the right edge mark of a run key, per written number
+/// the letter offsets of its start and end plus NUMBER. A run has at most LONG letters, so the codes stay in plane 15.
+pub(crate) const NUMBER: u32 = 0xF0000;
 
 /// A character inside a word: alphanumeric, or a combining mark other than a variation selector.
 pub(crate) fn is_letter(c: char) -> bool {
@@ -273,6 +285,15 @@ pub struct Token {
     /// Whether the word is in capitals on a line in capitals, and whether it is on such a line (see mark_capitals).
     caps: bool,
     line: bool,
+    /// For a run of a run model, the edge marks of its key (Scan::edge).
+    pub(crate) edge: Option<[char; 2]>,
+}
+
+/// The first character beside a run that has a width, None at the text edge or a line break.
+fn beside(cs: impl Iterator<Item = char>) -> Option<char> {
+    let mut cs = cs.filter(|&c| !zero_width(c));
+    let c = cs.next()?;
+    if space(c) && cs.find(|&c| !space(c)).is_none_or(|c| line_breaks(c, false) > 0) { None } else { Some(c) }
 }
 
 /// The end of the letters of s from byte i on, those that letter holds, with an apostrophe between two of them (Don't).
@@ -293,10 +314,170 @@ pub(crate) fn letters_end(
     }
 }
 
+/// The runs of a run model in s: stretches of letters (Scan::cluster), a long one cut into pieces (Runs::cuts), and the
+/// foreign words between them (2024, iPhone, Wi-Fi) of at most LONG characters. The key of a token is its text between
+/// two edge marks (Scan::edge), without zero-width characters. Runs::read_with reads both. All other text stays as
+/// written.
+fn scan_runs(s: &str, runs: &crate::model::runs::Runs) -> Vec<Token> {
+    let u = &runs.scan;
+    let before = |i: usize| beside(s[..i].chars().rev());
+    let after = |i: usize| beside(s[i..].chars());
+    let mut out: Vec<Token> = vec![];
+    let mut i = 0;
+    // The letters of the run from i: byte offset and letter.
+    let mut letters: Vec<(usize, char)> = vec![];
+    let mut memo = (0, None);
+    while let Some(c) = s[i..].chars().next() {
+        letters.clear();
+        let mut j = i;
+        loop {
+            if let Some((n, x)) = u.cluster(&s[j..]) {
+                letters.push((j, x));
+                j += n;
+                continue;
+            }
+            if letters.is_empty() {
+                break;
+            }
+            let k = s.len() - s[j..].trim_start_matches(zero_width).len();
+            if k == j || u.cluster(&s[k..]).is_none() {
+                break;
+            }
+            j = k;
+        }
+        let joined = out.last().is_some_and(|t| t.end == i) && s[..i].chars().next_back().is_some_and(is_letter);
+        if letters.is_empty() {
+            // A tag or a comment (<!-- 我们 -->) stays.
+            if let Some(e) = tag_end(s, i) {
+                i = e;
+                continue;
+            }
+            if c.is_ascii_alphanumeric()
+                && let Some(e) = own_address(s, i, |c| u.is_letter(c), &mut memo)
+            {
+                // An address is a foreign word that no model reads. Tags and references have no gap around them.
+                if !s[..e].ends_with(['>', ';']) {
+                    let edge = Some([u.edge(before(i), joined), u.edge(after(e), false)]);
+                    out.push(Token { edge, ..Token::word(i, e, i, e) });
+                }
+                i = e;
+                continue;
+            }
+            let mut j = i;
+            if c.is_alphanumeric() && !is_combining_mark(c) {
+                let other = |x: char| is_letter(x) && !u.is_letter(x);
+                j = letters_end(s, i, other, |x| u.classes.is(x, APOSTROPHE));
+                // A hyphen joins two words of one foreign model (Wi-Fi).
+                while j > i && s[j..].starts_with('-') {
+                    let end = letters_end(s, j + 1, other, |x| u.classes.is(x, APOSTROPHE));
+                    if end == j + 1 || !runs.foreign.iter().any(|x| x.holds(&s[i..end])) {
+                        break;
+                    }
+                    j = end;
+                }
+            }
+            if (1..=LONG).contains(&s[i..j].chars().count()) {
+                out.push(Token {
+                    edge: Some([u.edge(before(i), joined), u.edge(after(j), false)]),
+                    ..Token::word(i, j, i, j)
+                });
+            }
+            i = j.max(i + c.len_utf8());
+            continue;
+        }
+        let n = letters.len();
+        let cuts = if n > LONG { runs.cuts(&letters.iter().map(|x| x.1).collect::<Vec<char>>()) } else { vec![0, n] };
+        for w in cuts.windows(2) {
+            let (a, b) = (letters[w[0]].0, letters.get(w[1]).map_or(j, |x| x.0));
+            // A cut is the text edge for the decisions.
+            let l = if w[0] == 0 { u.edge(before(i), joined) } else { u.edge(None, is_letter(letters[w[0] - 1].1)) };
+            let r = u.edge(if w[1] == n { after(j) } else { None }, false);
+            out.push(Token { edge: Some([l, r]), ..Token::word(a, b, a, b) });
+        }
+        i = j;
+    }
+    out
+}
+
+/// The runs of a model and the kinds of the characters beyond them (scan_runs).
+pub struct Scan {
+    /// The letters as a bit set by code point.
+    letters: Vec<u64>,
+    /// The character classes of the model, with the edge and script kinds.
+    pub classes: Arc<Classes>,
+}
+
+impl Scan {
+    /// The scanner of the letters of the model that have the role run. A zero-width character is no letter.
+    pub(crate) fn new(classes: Arc<Classes>, letters: FxHashSet<char>) -> Scan {
+        let mut bits = vec![];
+        for c in letters.into_iter().filter(|&c| classes.is(c, RUN) && !zero_width(c)) {
+            let i = c as usize;
+            if bits.len() <= i / 64 {
+                bits.resize(i / 64 + 1, 0);
+            }
+            bits[i / 64] |= 1 << (i % 64);
+        }
+        Scan { letters: bits, classes }
+    }
+
+    pub(crate) fn is_letter(&self, c: char) -> bool {
+        let i = c as usize;
+        self.letters.get(i / 64).is_some_and(|w| w >> (i % 64) & 1 == 1)
+    }
+
+    /// The first character of rest and its byte length, if it is a letter. The text is in NFC.
+    pub fn cluster(&self, rest: &str) -> Option<(usize, char)> {
+        let c = rest.chars().next()?;
+        self.is_letter(c).then_some((c.len_utf8(), c))
+    }
+
+    /// The edge kind in the key mark c: 0 at the text edge, a line break or a cut, else 1 + its index in the kinds.
+    pub(crate) fn kind(&self, c: char) -> Option<usize> {
+        let k = c as u32;
+        let base = if k >= JOINED { JOINED } else { MARK };
+        k.checked_sub(base).map(|k| k as usize).filter(|&k| k <= self.classes.edge_names.len())
+    }
+
+    /// Whether the key mark c is joined (Scan::edge): the reading of the run after it starts with the gap.
+    pub(crate) fn joined(&self, c: char) -> bool {
+        c as u32 >= JOINED
+    }
+
+    /// The name of the edge kind k, of a run's edge before it (left) or after it.
+    pub fn name(&self, k: usize, left: bool) -> &str {
+        match k {
+            0 if left => &self.classes.edge_text.0,
+            0 => &self.classes.edge_text.1,
+            k => &self.classes.edge_names[k - 1],
+        }
+    }
+
+    /// The key mark of the edge beyond a run, from the character next to it, joined or not (JOINED). None and a line
+    /// break are the text edge: a line reads as it does alone.
+    pub fn edge(&self, c: Option<char>, joined: bool) -> char {
+        let kind = c.filter(|&c| line_breaks(c, false) == 0).map_or(0, |c| 1 + self.classes.of(c).edge as u32);
+        // There are at most 254 kinds (classes.rs edge_table), so the code is a private-use character before JOINED.
+        char::from_u32(if joined { JOINED } else { MARK } + kind).expect("U+E000 to U+E1FE are characters")
+    }
+
+    /// A run key as its two edge marks, the run and the number marks after them (NUMBER).
+    pub(crate) fn parse_key<'a>(&self, key: &'a str) -> (char, &'a str, char, &'a str) {
+        let head = key.trim_end_matches(|c| c as u32 >= NUMBER);
+        let mut it = head.chars();
+        match (it.next(), it.next_back()) {
+            (Some(a), Some(b)) if self.kind(a).is_some() && self.kind(b).is_some() && !it.as_str().is_empty() => {
+                (a, it.as_str(), b, &key[head.len()..])
+            }
+            _ => unreachable!("a run key has its two edge marks"),
+        }
+    }
+}
+
 impl Token {
-    /// A word of bytes start..end, its key at bytes key_start..key_end, not on a line in capitals.
+    /// A word of bytes start..end, its key at bytes key_start..key_end, not on a line in capitals and no run.
     fn word(start: usize, end: usize, key_start: usize, key_end: usize) -> Token {
-        Token { start, end, key_start, key_end, caps: false, line: false }
+        Token { start, end, key_start, key_end, caps: false, line: false, edge: None }
     }
 
     /// The string that is read and cached for this token (Key): the word with the marks around it that change its
@@ -308,6 +489,14 @@ impl Token {
     ///   (F-).
     pub(crate) fn key<'a>(&self, s: &'a str) -> Cow<'a, str> {
         let k = &s[self.key_start..self.key_end];
+        if let Some([a, b]) = self.edge {
+            // A run without its zero-width characters (scan_runs).
+            let mut key = String::with_capacity(k.len() + 6);
+            key.push(a);
+            key.extend(k.chars().filter(|&c| !zero_width(c)));
+            key.push(b);
+            return Cow::Owned(key);
+        }
         if self.caps { Cow::Owned(format!("{CAPS}{k}")) } else { Cow::Borrowed(k) }
     }
 }
@@ -406,7 +595,10 @@ fn camel_cuts(run: &str) -> Option<Vec<(usize, usize)>> {
 /// Scan s for words and return their tokens in order. A word starts at an alphanumeric character. nums are the written
 /// numbers of s.
 pub(crate) fn scan(s: &str, lang: &Language, nums: &[(usize, usize)]) -> Vec<Token> {
-    let cl = &lang.classes;
+    if let Some(u) = &lang.runs {
+        return scan_runs(s, u);
+    }
+    let cl = &*lang.classes;
     // A letter of another script that is no letter of the alphabet. Apostrophes and modifier letters (ʻ) are not
     // foreign.
     let foreign = |c: char| {

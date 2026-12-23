@@ -51,7 +51,7 @@ impl Reader {
         Ok(Reader { lang: Arc::new(load::file(model).map_err(Error)?), cache: Cache::default() })
     }
 
-    /// The reader of the shipped model of lang, one of LANGUAGES.
+    /// The reader of the shipped model of lang, one of LANGUAGES, with the shipped models of its foreign tags.
     #[cfg(feature = "models")]
     pub fn language(lang: &str) -> Result<Reader, Error> {
         use std::io::Read;
@@ -61,7 +61,27 @@ impl Reader {
             .ok_or_else(|| Error(format!("unknown language {lang:?}, expected one of {}", LANGUAGES.join(", "))))?;
         let mut model = vec![];
         flate2::read::GzDecoder::new(MODELS[i]).read_to_end(&mut model).map_err(|e| Error(e.to_string()))?;
-        Reader::new(&model)
+        let r = Reader::new(&model)?;
+        for tag in r.foreign() {
+            r.read_foreign(tag, &Reader::language(tag)?)?;
+        }
+        Ok(r)
+    }
+
+    /// The tags of the models that read the foreign words of this model, such as Latin words in Mandarin text. Each
+    /// reads them once given to read_foreign.
+    pub fn foreign(&self) -> Vec<&str> {
+        self.lang.runs.as_ref().map_or(vec![], |r| r.foreign.iter().map(|x| &*x.tag).collect())
+    }
+
+    /// Read the foreign words of tag, one of foreign, with the model of other from now on. Empties the cache. An
+    /// error if the model has no such tag or its model was given already.
+    pub fn read_foreign(&self, tag: &str, other: &Reader) -> Result<(), Error> {
+        let x = self.lang.runs.as_ref().and_then(|r| r.foreign.iter().find(|x| &*x.tag == tag));
+        let x = x.ok_or_else(|| Error(format!("the model has no foreign tag {tag:?}")))?;
+        x.reader.set(other.lang.clone()).map_err(|_| Error(format!("the model of {tag} was given already")))?;
+        self.cache.clear();
+        Ok(())
     }
 
     /// A reader on the same model with an empty cache.
@@ -78,8 +98,8 @@ impl Reader {
     }
 
     /// s with each word and number that has a reading replaced by its phone string in context. The dot of an
-    /// abbreviation inside a sentence is dropped. Everything else stays as it was. Text typed in NFD reads as the same
-    /// text in NFC.
+    /// abbreviation inside a sentence is dropped, and in an unspaced script a space parts two words that touch.
+    /// Everything else stays as it was. Text typed in NFD reads as the same text in NFC.
     ///
     /// A text of 1 MiB or more is read in pieces on all cores, cut at blank lines and sentence ends, so the result is
     /// the same as in one piece.

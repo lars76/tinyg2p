@@ -7,10 +7,11 @@ mod pool;
 use crate::dist::Dist;
 use crate::model::Language;
 use crate::model::classes::{Classes, HYPHEN};
+use crate::model::runs::RunUnits;
 use crate::packed::Packed;
 use crate::stages::context::{Bits, Walk, apart};
 use crate::stages::heteronym::Text;
-use crate::stages::scan::{Token, cut_at, is_letter, line_breaks, scan, space};
+use crate::stages::scan::{NUMBER, Token, cut_at, is_letter, line_breaks, scan, space, zero_width};
 pub(crate) use cache::Cache;
 use cache::{Choices, Slot, trim};
 use pool::{map, pool};
@@ -162,19 +163,26 @@ impl<'a> Composed<'a> {
     /// other letters and its signs. Each is a changed stretch without splits, so a span inside it maps to all of it in
     /// s.
     fn numbered(self, lang: &Language) -> Composed<'a> {
+        let run = |c: char| lang.runs.as_ref().is_some_and(|r| r.scan.is_letter(c));
+        let first = |t: &str| lang.runs.as_ref().map_or(0, |r| r.first_unit(t));
         let letter = |c: char| {
             c.to_lowercase()
                 .all(|l| lang.letter_names.contains_key(&l) || lang.spell.as_ref().is_some_and(|x| x.names(l)))
         };
         // The letters of a Roman numeral that no rule read (XIV2) stay as written.
-        let named = |w: &str| w.chars().all(letter) && (w.chars().count() == 1 || !lang.word(w).is_empty());
+        let named = |w: &str| match &lang.runs {
+            Some(r) => w.chars().all(|c| letter(c) || r.foreign.iter().any(|x| x.holds(c.encode_utf8(&mut [0; 4])))),
+            None => w.chars().all(letter) && (w.chars().count() == 1 || !lang.word(w).is_empty()),
+        };
         let romans = lang.numbers.as_ref().and_then(|x| x.romans(&self.text, &|w| lang.roman_value(w)));
         let n = self.replaced(romans, false);
-        let numbers = lang.numbers.as_ref().and_then(|x| x.rewrite(&n.text, &|_| false, &|_| 0, &named));
+        let numbers = lang.numbers.as_ref().and_then(|x| x.rewrite(&n.text, &run, &first, &named));
         let n = n.replaced(numbers, false);
         let free = |n: &Composed, a: usize, b: usize| {
             n.changed.get(n.changed.partition_point(|x| x[1] <= a)).is_none_or(|x| x[0] >= b)
         };
+        let glosses = lang.runs.as_ref().and_then(|r| r.glosses(&n.text, |a, b| free(&n, a, b)));
+        let n = n.replaced(glosses, true);
         let spelled = lang.spell.as_ref().and_then(|x| x.rewrite(&n.text, |a, b| free(&n, a, b)));
         n.replaced(spelled, true)
     }
@@ -255,11 +263,12 @@ impl<'a> Composed<'a> {
         let (mut out, mut last): (Vec<Word>, usize) = (vec![], 0);
         // The written number of the last word of out and its end in text.
         let (mut num, mut end): (Option<usize>, usize) = (None, 0);
+        let gap = lang.runs.as_ref().map_or(" ", |r| &r.gap);
         // The readings after that of the last word of out that join it, put together once.
         let mut parts: Vec<Packed> = vec![];
         let join = |out: &mut Vec<Word>, parts: &mut Vec<Packed>| {
             if let Some(w) = out.last_mut().filter(|_| !parts.is_empty()) {
-                let rest = parts.iter().flat_map(|x| std::iter::once(" ").chain(x.phones()));
+                let rest = parts.iter().flat_map(|x| std::iter::once(gap).chain(x.phones()));
                 w.reading.packed = Packed::new(w.reading.packed.phones().chain(rest));
                 parts.clear();
             }
@@ -344,13 +353,13 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
     trim(&cache.spreads, CAP / k);
     let guard = cache.spreads.read().unwrap_or_else(PoisonError::into_inner);
     let mut seen: FxHashMap<&str, u32> = FxHashMap::default();
-    let mut have: Vec<Option<Choices>> = vec![];
+    let mut have: Vec<Option<(Choices, Option<RunUnits>)>> = vec![];
     let mut missing: Vec<(u32, &str)> = vec![];
     let mut ids: Vec<u32> = Vec::with_capacity(tokens.len());
     for w in &keys {
         let w: &str = w;
         ids.push(*seen.entry(w).or_insert_with(|| {
-            let e = guard.get(w).filter(|e| e.0 == k).map(|e| e.1.clone());
+            let e = guard.get(w).filter(|e| e.0 == k).map(|e| (e.1.clone(), e.2.clone()));
             if e.is_none() {
                 missing.push((have.len() as u32, w));
             }
@@ -361,22 +370,23 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
     drop(guard);
     if !missing.is_empty() {
         let got = map((missing.len() >= PAR).then(pool).flatten(), &missing, |&(_, w)| {
-            lang.spread(w, k).0.into_iter().map(|(r, p)| (slot(lang, w, r), p)).collect::<Choices>()
+            let (dist, units) = lang.spread(w, k);
+            (dist.0.into_iter().map(|(r, p)| (slot(lang, w, r), p)).collect::<Choices>(), units)
         });
         // The pick is the reading ipa gives, so ipa finds these words in its own map too.
         trim(&cache.words, CAP);
         let mut words = cache.words.write().unwrap_or_else(PoisonError::into_inner);
-        for (&(_, w), e) in missing.iter().zip(&got) {
+        for (&(_, w), (e, _)) in missing.iter().zip(&got) {
             words.entry(w.into()).or_insert_with(|| e[0].0.clone());
         }
         drop(words);
         let mut guard = cache.spreads.write().unwrap_or_else(PoisonError::into_inner);
-        for (&(id, w), e) in missing.iter().zip(got) {
-            guard.insert(w.into(), (k, Choices::clone(&e)));
-            have[id as usize] = Some(e);
+        for (&(id, w), (e, units)) in missing.iter().zip(got) {
+            guard.insert(w.into(), (k, Choices::clone(&e), units.clone()));
+            have[id as usize] = Some((e, units));
         }
     }
-    let have: Vec<Choices> = have.into_iter().map(|e| e.unwrap()).collect();
+    let (have, units): (Vec<Choices>, Vec<_>) = have.into_iter().map(|e| e.unwrap()).unzip();
     let pick = |j: usize| &have[ids[j] as usize][0];
     // The readings of each word in the sentence, the pick first: those of a heteronym, else those of the word, whose
     // pick changes if it is an ending written apart (apart).
@@ -426,6 +436,13 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
         if ctx[j].is_none() && own.is_empty() {
             continue;
         }
+        // A run gives one word per unit, each with its own reading.
+        if let (Some(runs), Some(us), true, None) = (&lang.runs, &units[ids[j] as usize], t.edge.is_some(), &ctx[j]) {
+            for (start, end, packed) in runs.unit_words(s, t.start, t.end, us) {
+                out.push(Word { start, end, reading: Reading { packed, p }, alternatives: vec![] });
+            }
+            continue;
+        }
         let end = past_dot(s, t.end, ctx[j].is_none() && pick(j).0.dot, &nums);
         let r = ctx[j].take().unwrap_or_else(|| own.clone());
         let mix = std::iter::once((r.clone(), p)).chain(std::mem::take(&mut others[j]));
@@ -455,10 +472,30 @@ fn cuts(s: &str, n: usize, cl: &Classes) -> Vec<usize> {
 /// The words of a text and their keys.
 type Scanned<'a> = (Vec<Token>, Vec<Cow<'a, str>>);
 
-/// The words of s and their keys. nums are the written numbers of s (Composed::marks).
+/// The words of s and their keys. nums are the written numbers of s. With number marks (Runs::number_marks) the key of
+/// a run carries, per number, the letters before its start and before its end.
 fn scanned<'a>(s: &'a str, lang: &Language, nums: &[(usize, usize)]) -> Scanned<'a> {
     let tokens = scan(s, lang, nums);
-    let keys = tokens.iter().map(|t| t.key(s)).collect();
+    let nums = if lang.runs.as_ref().is_some_and(|r| r.number_marks()) { nums } else { &[] };
+    let keys = tokens
+        .iter()
+        .map(|t| {
+            let (a, b) = (t.key_start, t.key_end);
+            let from = nums.partition_point(|x| x.1 <= a);
+            let mut inside = nums[from..].iter().take_while(|x| x.0 < b && t.edge.is_some()).peekable();
+            if inside.peek().is_none() {
+                return t.key(s);
+            }
+            let letters = |i: usize| s[a..i.clamp(a, b)].chars().filter(|&c| !zero_width(c)).count() as u32;
+            let mut key = t.key(s).into_owned();
+            for x in inside {
+                key.extend(
+                    [x.0, x.1].map(|i| char::from_u32(NUMBER + letters(i)).expect("a run has at most LONG letters")),
+                );
+            }
+            Cow::Owned(key)
+        })
+        .collect();
     (tokens, keys)
 }
 

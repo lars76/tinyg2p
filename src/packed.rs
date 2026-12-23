@@ -13,8 +13,8 @@ pub(crate) const MAX: usize = 0x10F800;
 /// The byte length of a reading is stored as its quotient and its remainder by HALF.
 const HALF: usize = 0x8000;
 
-/// The character that stores the byte length n: the code n, or n + 0x800 from 0xD800 on, past the surrogate codes,
-/// which are no characters. No phone reaches MAX bytes (the assert at load.rs PHONES).
+/// The character that stores the byte length n: the code n, or n + 0x800 from 0xD800 on, past the surrogate codes. No
+/// phone reaches MAX bytes (load.rs PHONES, runs.rs READING).
 fn length(n: usize) -> char {
     let code = if n < 0xD800 { n } else { n + 0x800 };
     char::from_u32(code as u32).filter(|_| n < MAX).expect("a phone of fewer than MAX bytes")

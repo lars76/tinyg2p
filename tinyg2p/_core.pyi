@@ -14,6 +14,11 @@ class Core:
     def __new__(cls, model: bytes) -> Core:
         """Parse a model file after gunzip: UTF-8 JSON text, followed by a NUL and binary sections.
         Raises ValueError on a malformed model."""
+    def foreign(self) -> list[str]:
+        """The tags of the models that read the foreign words of this model (Latin words in Mandarin text)."""
+    def read_foreign(self, tag: str, other: Core) -> None:
+        """Read the foreign words of tag, one of foreign(), with other from now on. Raises ValueError for a tag the
+        model does not name or one given already."""
     def fork(self) -> Core:
         """A Core on the same model with an empty word cache, for use after os.fork()."""
     def read[T: tuple[int, int, str, tuple[str, ...], float, tuple[object, ...]]](

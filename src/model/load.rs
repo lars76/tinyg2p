@@ -4,6 +4,7 @@
 //! 0, and a transition with an unknown label or letter, which is ignored.
 
 use crate::model::classes::{Classes, ClassesFile, UNIT};
+use crate::model::runs::{Codec, Runs, RunsFile};
 use crate::model::{At, Ending, Language, LetterName, Marks, Respell};
 use crate::packed::{MAX, Packed};
 use crate::stages::context::{Context, ContextFile, PairMap};
@@ -25,7 +26,7 @@ use unicode_script::{Script, UnicodeScript};
 #[serde(deny_unknown_fields)]
 struct File {
     /// The spelling facts of the CRF. This field, marks, stress_onsets, letters, transitions and stress_weights are
-    /// all six given.
+    /// all six given, or none in a model with runs.
     spelling: Option<Spelling>,
     /// The prosodic marks (model/mod.rs Marks).
     marks: Option<MarksFile>,
@@ -39,10 +40,12 @@ struct File {
     transitions: Option<Vec<(String, String, char, f64)>>,
     /// `[key, weight]` for the stress keys, in their stored order, which fixes the order of summation.
     stress_weights: Option<Vec<(String, f64)>>,
-    /// The roles of the characters (classes.rs ClassesFile).
+    /// The reader of runs of an unspaced script (runs.rs RunsFile).
+    runs: Option<RunsFile>,
+    /// The roles, edge kinds and script kinds of the characters (classes.rs ClassesFile).
     classes: ClassesFile,
     /// The binary sections after the JSON text and its NUL, as [name, byte length] in order. They fill
-    /// the rest of the file.
+    /// the rest of the file. A section whose name ends in .txt is UTF-8 text (text).
     #[serde(default)]
     binary: Vec<(String, usize)>,
     /// The compound segmenter (segment/lattice.rs), absent for a language without one.
@@ -128,10 +131,35 @@ pub(crate) fn packed_map<K: Eq + std::hash::Hash>(m: FxHashMap<K, String>) -> Re
     m.into_iter().map(|(k, v)| Ok((k, packed(&v)?))).collect()
 }
 
+/// The unsigned LEB128 number at b[at..], at moved past it. None if b ends first or it does not fit in 32 bits.
+pub(crate) fn varint(b: &[u8], at: &mut usize) -> Option<u32> {
+    let mut n = 0u32;
+    for shift in (0..35).step_by(7) {
+        let x = *b.get(*at)?;
+        *at += 1;
+        if shift == 28 && x & 0x70 != 0 {
+            return None;
+        }
+        n |= ((x & 0x7f) as u32) << shift;
+        if x & 0x80 == 0 {
+            return Some(n);
+        }
+    }
+    None
+}
+
 /// The binary section that the string at names ("@name").
 pub(crate) fn section<'a>(at: &str, what: &str, binary: &FxHashMap<String, &'a [u8]>) -> Result<&'a [u8], String> {
     let name = at.strip_prefix('@').ok_or_else(|| format!("model {what} must name a binary section"))?;
     binary.get(name).copied().ok_or_else(|| format!("model {what}: no binary section {name}"))
+}
+
+/// The text s of the model file, or that of binary section NAME.txt where s is "@NAME.txt", which compresses better.
+pub(crate) fn text<'a>(s: &'a str, binary: &FxHashMap<String, &'a [u8]>) -> Result<&'a str, String> {
+    if !s.starts_with('@') || !s.ends_with(".txt") {
+        return Ok(s);
+    }
+    std::str::from_utf8(section(s, "text", binary)?).map_err(|e| format!("model binary section {}: {e}", &s[1..]))
 }
 
 /// The error of an item of the model file that the reader does not know, what giving the item and its name.
@@ -147,6 +175,11 @@ pub(crate) fn refuse(bad: bool, msg: impl FnOnce() -> String) -> Result<(), Stri
 /// Err(msg(x)) if found is Some(x), a loader check that names what it found.
 pub(crate) fn none<T>(found: Option<T>, msg: impl FnOnce(T) -> String) -> Result<(), String> {
     found.map_or(Ok(()), |x| Err(msg(x)))
+}
+
+/// The number that the text x of a model line writes, None if it is none or not finite.
+pub(crate) fn finite(x: &str) -> Option<f64> {
+    x.parse::<f64>().ok().filter(|x| x.is_finite())
 }
 
 /// The marks section: the marks in order, the stress mark first, [] for none.
@@ -236,12 +269,14 @@ fn language(text: &str, tail: Option<&[u8]>) -> Result<Language, String> {
             }
         }
     }
+    // A model reads by its runs or by its CRF, never by both.
     let crf = (f.letters.take(), f.transitions.take(), f.stress_weights.take(), f.stress_onsets.take());
     let (letter_files, transition_rows, stress_weights, stress_onsets, spelling, marks) =
         match (crf, f.spelling.take(), f.marks.take()) {
-            ((Some(a), Some(b), Some(c), Some(d)), Some(s), Some(m)) => (a, b, c, d, s, m),
+            ((Some(a), Some(b), Some(c), Some(d)), Some(s), Some(m)) if f.runs.is_none() => (a, b, c, d, s, m),
+            ((None, None, None, None), None, None) if f.runs.is_some() => Default::default(),
             _ => {
-                return Err("model file: a model needs letters, transitions, stress_weights, \
+                return Err("model file: a model needs either runs, or letters, transitions, stress_weights, \
                     stress_onsets, spelling and marks"
                     .into());
             }
@@ -263,11 +298,18 @@ fn language(text: &str, tail: Option<&[u8]>) -> Result<Language, String> {
         return Err(format!("model joined_middles {e}: not one of joined_endings"));
     }
     let form = spelling.form;
-    let classes = Classes::new(f.classes)?;
+    let classes = std::sync::Arc::new(Classes::new(f.classes, &binary)?);
+    let runs = f.runs.take().map(|r| Runs::new(r, &binary, classes.clone()).map(Box::new));
+    let runs = runs.transpose()?;
     refuse(roman_numerals.is_empty() && f.numbers.as_ref().is_some_and(|n| n.roman.is_some()), || {
         "model numbers roman: without roman_numerals".into()
     })?;
-    let numbers = f.numbers.take().map(Numbers::new).transpose()?;
+    let mut numbers = f.numbers.take().map(Numbers::new).transpose()?;
+    if let (Some(n), Some(r)) = (numbers.as_mut(), runs.as_deref())
+        && matches!(r.codec, Codec::Text(_))
+    {
+        n.add_tails(&r.rows);
+    }
     // The reader compares these with words in the model's form without joiners (Language::straight). A letter cannot
     // change its form, so a letter key must be in it already.
     f.exceptions = formed(f.exceptions, form);
@@ -384,6 +426,7 @@ fn language(text: &str, tail: Option<&[u8]>) -> Result<Language, String> {
         stress_onsets: stress_onsets.iter().map(|x| x.split_terminator('.').map(String::from).collect()).collect(),
         crf,
         compounds: f.compound.map(Compounds::new).transpose()?,
+        runs,
         numbers,
         spell: f.spell.map(Spell::new).transpose()?,
         heteronyms: f.heteronyms.map(|h| Heteronyms::new(h, &binary)).transpose()?,

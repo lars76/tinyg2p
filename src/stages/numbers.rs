@@ -4,6 +4,7 @@
 
 use crate::model::load::refuse;
 use crate::model::rbnf::Rbnf;
+use crate::model::runs::{Readings, Row};
 use crate::stages::rewritten;
 use crate::stages::roman::{Roman, RomanFile};
 use crate::stages::scan::{addresses, first_word, is_letter, line_breaks, space};
@@ -193,9 +194,10 @@ pub struct Numbers {
     /// The shapes of codes, the longest first.
     codes: Vec<Code>,
     roman: Option<Roman>,
-    /// The counters without the wildcards: a word that starts where a number ends joins its word if it is one
-    /// (text/mod.rs Composed::spans).
+    /// The counters without the wildcards. A unit of a run that is one joins the number before it (Composed::spans).
     pub counters: FxHashSet<String>,
+    /// The rows of a text codec that start with an after sign, to the bytes of the sign and the rest of the reading.
+    tails: FxHashMap<String, (usize, String)>,
 }
 
 /// Whether c is a digit of a number span: ASCII or full width.
@@ -272,10 +274,9 @@ impl Span<'_> {
 
 /// What the model says of the letters around a number.
 struct Letters<'a> {
-    /// The letters that may touch a number: those that run tells (Numbers::rewrite) and the glue characters of the
-    /// section.
+    /// The letters that may touch a number: those of the runs of the model and the glue characters of the section.
     glue: &'a dyn Fn(char) -> bool,
-    /// The bytes of the first unit of the letters a text starts with.
+    /// The bytes of the first unit of the letters a text starts with (Runs::first_unit).
     first: &'a dyn Fn(&str) -> usize,
     /// Whether the model reads these letters, which may then stand before a number in its span (MP3, Ö3).
     named: &'a dyn Fn(&str) -> bool,
@@ -469,7 +470,41 @@ impl Numbers {
             counters: f.cues.counters.iter().filter(|w| !w.starts_with('*')).cloned().collect(),
             cues: f.cues,
             rbnf,
+            tails: FxHashMap::default(),
         })
+    }
+
+    /// The tails of the rows of a run model of the text codec: a row that starts with its longest after sign k, to k
+    /// and the rest of its first reading after that of k (月末 ゲツマツ: 月 and マツ).
+    pub fn add_tails(&mut self, rows: &FxHashMap<Box<str>, Row>) {
+        let text = |w: &str| match rows.get(w).map(|r| &r.readings) {
+            Some(Readings::Text(v)) => Some(v),
+            _ => None,
+        };
+        let keys: FxHashSet<&str> = self.after.iter().map(|x| x.0.as_str()).collect();
+        let mut tails = FxHashMap::default();
+        for (w, r) in rows {
+            let Some(k) = w.char_indices().skip(1).map(|x| &w[..x.0]).filter(|k| keys.contains(k)).last() else {
+                continue;
+            };
+            let (Some(ks), Readings::Text(rs)) = (text(k), &r.readings) else { continue };
+            let starts = |x: &str| ks.iter().find(|p| x.len() > p.len() && x.starts_with(&***p)).map(|p| p.len());
+            if let Some(t) = rs.iter().filter(|x| !x.contains(' ')).find_map(|x| Some(&x[starts(x)?..])) {
+                tails.insert(w.to_string(), (k.len(), t.to_string()));
+            }
+        }
+        self.tails = tails;
+    }
+
+    /// After the after sign of bytes k at the start of rest: the bytes and reading of the rest of a row of tails, where
+    /// the split of rest starts with that row (3月末: 末 マツ, not 人中 in 100人中).
+    fn tail(&self, k: usize, rest: &str, letters: &Letters) -> Option<(usize, &str)> {
+        if self.tails.is_empty() {
+            return None;
+        }
+        let u = (letters.first)(rest);
+        let (c, t) = self.tails.get(&rest[..u])?;
+        (u > k && *c == k).then(|| (u - k, t.as_str()))
     }
 
     /// s with its Roman numerals written out by the roman key (roman.rs Roman::rewrite), None if it has none that read.
@@ -1289,6 +1324,10 @@ impl Numbers {
                 && tail.is_empty()
             {
                 return Some((a - m, b + n, format!("{head}{w}")));
+            }
+            // The rest of a row that starts with the sign takes its part of the row's reading (3月末).
+            if let Some((m, t)) = self.tail(k.len(), &after[n - k.len()..], x.letters) {
+                return Some((a, b + n + m, w + t));
             }
             return Some(self.kept_sign(x, n, k, w));
         }

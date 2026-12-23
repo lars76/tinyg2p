@@ -42,13 +42,16 @@ class G2P:
     _pid: int
 
     def __init__(self, lang: str) -> None:
-        """Load the shipped model of lang, a BCP 47 tag such as de-DE. A ValueError lists the shipped tags."""
+        """Load the shipped model of lang, a BCP 47 tag such as de-DE, with the shipped models that read its foreign
+        words (Latin words in Mandarin text). A ValueError lists the shipped tags."""
         folder = os.path.join(os.path.dirname(__file__), "models")
         files = {f.removesuffix(".model.gz"): f for f in sorted(os.listdir(folder)) if f.endswith(".model.gz")}
         if lang not in files:
             raise ValueError(f'unknown language "{lang}", expected one of {", ".join(files)}')
         with open(os.path.join(folder, files[lang]), "rb") as fh:
             self._core = Core(gzip.decompress(fh.read()))
+        for tag in self._core.foreign():
+            self._core.read_foreign(tag, G2P(tag)._core)
         self._lang, self._pid = lang, os.getpid()
 
     def __reduce__(self) -> "tuple[type[G2P], tuple[str]]":

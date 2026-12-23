@@ -40,6 +40,17 @@ impl Model {
         Ok(Model(Reader::new(model)?))
     }
 
+    /// The tags of the models that read the foreign words of this model (tinyg2p::Reader::foreign).
+    pub fn foreign(&self) -> Vec<String> {
+        self.0.foreign().into_iter().map(str::to_string).collect()
+    }
+
+    /// Read the foreign words of tag with the model of other from now on (tinyg2p::Reader::read_foreign).
+    #[wasm_bindgen(js_name = readForeign)]
+    pub fn read_foreign(&self, tag: &str, other: &Model) -> Result<(), JsError> {
+        Ok(self.0.read_foreign(tag, &other.0)?)
+    }
+
     /// s with each word and number that has a reading replaced by its phone string in context.
     pub fn ipa(&self, s: &str) -> String {
         self.0.ipa(s)

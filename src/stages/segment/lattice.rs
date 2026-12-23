@@ -1,10 +1,7 @@
-//! The lattice: the cheapest cut of a string into pieces (best_path), with the pieces from a source of edges (Edges).
-//! The compound segmenter (Parts) uses it, which cuts a word only where its CRF reading has a probability below the
-//! gate (guess/mod.rs crf_pick).
-//!
-//! The compound segmenter cuts a word at its hyphens, and splits each hyphen part into known parts (from the model
-//! file) and unknown parts (scored by a letter bigram model). The split is kept only if it beats leaving the part
-//! whole. A cost is a negated log score, so the comparisons and sums are those of the scores, negated exactly.
+//! The lattice: the cheapest cut of a string into pieces (best_path), with the pieces from a source of edges (Edges):
+//! the rows of a run model (runs.rs Rows), or the parts of the compound segmenter (Parts). The segmenter cuts a
+//! word at its hyphens and splits each hyphen part into known parts and unknown ones, scored by a letter bigram model.
+//! It runs when the CRF reading has a probability below the gate. A cost is a negated log score.
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;

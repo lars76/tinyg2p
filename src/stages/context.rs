@@ -536,7 +536,7 @@ impl<'a> Walk<'a> {
     ) -> (Option<(Held<'a>, Option<Packed>)>, bool) {
         // The held word sees the pushed word only across a clean gap, else its chain ends. The bits of a word follow
         // the reading it takes (a one-phone Korean word with a new onset has a new last phone).
-        let cl = &self.lang.classes;
+        let cl = &*self.lang.classes;
         let (out, onset) = match self.held.take() {
             Some(h) => {
                 let (reading, onset) = self.take(
@@ -602,7 +602,7 @@ impl<'a> Walk<'a> {
         // prev is a number that the pass wrote right before, else the word before across a clean gap, else another
         // number right before, else the bound: Edge at the start of the text, Stop at a blank line, cut_at or a stop
         // (not before a lower-case word: U.S. that), else Break.
-        let cl = &self.lang.classes;
+        let cl = &*self.lang.classes;
         let stop = |c: char| cl.is(c, STOP);
         // The text between the two words, without HTML tags.
         let gap = h.prev.map_or(Cow::Borrowed(""), |(e, _)| gap_after(&s[..h.start], e));

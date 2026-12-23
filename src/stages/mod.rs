@@ -1,27 +1,26 @@
-//! The stages of a reading: scan (text to tokens), shape (what kind of piece), segment (cut into pieces), lookup
-//! (the exception list), guess (the letter CRF), join (one reading from parts) and context (between words). The file
-//! headers number them in this order. The numbers name the concerns, not the order of calls: the rules of shape.rs
-//! call lookup, segment and join where they need them.
-//!
-//! Before the scan, roman, numbers and spell rewrite the text (text/mod.rs Composed::numbered). heteronym picks the
-//! reading of a word by its sentence, before the context rules.
-//!
-//! word and spread read one token by the priority list of shape.rs.
+//! The stages of a reading, numbered 1 to 9 in the file headers: scan, shape, segment, lookup, guess, decide, join,
+//! output, context. The numbers name concerns, not the order of calls. decide and output run only in a run model.
+//! Before the scan, roman, numbers, the bracketed readings (runs.rs glosses) and spell rewrite the text (text/mod.rs
+//! Composed::numbered). heteronym picks a reading by the sentence before the context rules.
 
 pub(crate) mod context;
+pub(crate) mod decide;
 pub(crate) mod guess;
 pub(crate) mod heteronym;
 pub(crate) mod join;
 pub(crate) mod lookup;
 pub(crate) mod numbers;
+pub(crate) mod output;
 pub(crate) mod roman;
+pub(crate) mod run;
 pub(crate) mod scan;
 pub(crate) mod segment;
 pub(crate) mod shape;
 pub(crate) mod spell;
 
-use crate::dist::{Dist, Fast, Spread};
+use crate::dist::{Dist, Fast, Mode, Spread};
 use crate::model::Language;
+use crate::model::runs::RunUnits;
 use crate::packed::Packed;
 
 /// s with bytes a..b written as w for each edit (a, b, w), and per edit [a, b, start, end], its bytes in s and in the
@@ -41,12 +40,44 @@ pub(crate) fn rewritten(s: &str, edits: &[(usize, usize, String)]) -> (String, V
 impl Language {
     /// Read one word. raw is a cache key (scan.rs Token::key), so it may carry dots and marks.
     pub fn word(&self, raw: &str) -> Packed {
-        self.reading(&Fast, raw)
+        match &self.runs {
+            Some(u) => u.read(raw),
+            None => self.reading(&Fast, raw),
+        }
     }
 
-    /// The n most probable readings of a word as word reads it, with their probabilities (dist.rs).
-    pub fn spread(&self, raw: &str, n: usize) -> Dist {
-        self.reading(&Spread(n), raw)
+    /// The reading of w, a foreign word of a run model, in NFKC (ＡＢＣ as ABC), as ipa reads it alone on a line. Empty if
+    /// a part has none. A word of one letter reads by its name (A eɪ, not the article).
+    pub fn foreign_word(&self, w: &str) -> Packed {
+        use unicode_normalization::UnicodeNormalization;
+        let w: String = w.nfkc().collect();
+        let mut cs = w.chars();
+        if let (Some(c), None) = (cs.next(), cs.next())
+            && let Some(r) = self.spell(&c.to_uppercase().to_string(), 1)
+        {
+            return r;
+        }
+        let mut phones: Vec<String> = vec![];
+        for t in scan::scan(&w, self, &[]) {
+            let r = self.word(&t.key(&w));
+            if r.is_empty() {
+                return Packed::empty();
+            }
+            phones.extend((!phones.is_empty()).then(|| " ".to_string()));
+            phones.extend(r.phones().map(str::to_string));
+        }
+        Packed::new(&phones)
+    }
+
+    /// The n most probable readings of a word with their probabilities. A run has one reading and its units.
+    pub fn spread(&self, raw: &str, n: usize) -> (Dist, Option<RunUnits>) {
+        match &self.runs {
+            Some(u) => {
+                let (r, units) = u.read_units(raw);
+                (Spread(n).sure(r), Some(units))
+            }
+            None => (self.reading(&Spread(n), raw), None),
+        }
     }
 }
 

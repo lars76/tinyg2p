@@ -41,6 +41,16 @@ impl Core {
         Ok(Core { reader: Reader::new(model)?, pid: std::process::id() })
     }
 
+    /// Reader::foreign.
+    fn foreign(&self) -> Vec<String> {
+        self.reader.foreign().into_iter().map(str::to_string).collect()
+    }
+
+    /// Reader::read_foreign.
+    fn read_foreign(&self, tag: &str, other: &Core) -> PyResult<()> {
+        Ok(self.reader.read_foreign(tag, &other.reader)?)
+    }
+
     /// A Core on the same model with an empty cache, for the first use after a fork.
     fn fork(&self) -> Core {
         Core { reader: self.reader.fork(), pid: std::process::id() }
