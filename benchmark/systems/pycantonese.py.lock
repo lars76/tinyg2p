@@ -1,0 +1,35 @@
+version = 1
+revision = 5
+requires-python = ">=3.13"
+
+[manifest]
+requirements = [{ name = "pycantonese", specifier = "==5.0.0" }]
+
+[[package]]
+name = "pycantonese"
+version = "5.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "rustling" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/09/09/32e8000e39eb9ff034e1d55a86536a14abab90f2f4df176129fd90c43c29/pycantonese-5.0.0.tar.gz", hash = "sha256:8655ba3cd891b528d6b070245abed55b20a08d673f1056fcf9afad0adbc47c1d", size = 39584891, upload-time = "2026-05-26T05:59:49.252Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1e/80/9b7163e41a460c7455026b7ff000ac8c75469ce8992a1f711bccf5759fbe/pycantonese-5.0.0-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:587387ffe61969d95a5ee5f3f47eb74712c50e76dbc00d578dfb59b45934e3f5", size = 42475866, upload-time = "2026-05-26T05:59:33.656Z" },
+    { url = "https://files.pythonhosted.org/packages/d8/a9/cbc19623761136d7c8f7230d633bc4735acf685f12da78662f4c24206bbf/pycantonese-5.0.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:b33d794ea43c8bb7e18699e561fa51a0f48dfb5a033d569b99b733b6ffc30917", size = 42276871, upload-time = "2026-05-26T05:59:37.174Z" },
+    { url = "https://files.pythonhosted.org/packages/56/70/702c2edf2bd1dac56aef6236e30d977b83efe313e4a6b1ef9fa23004341a/pycantonese-5.0.0-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:609d14a588cb0b39fe1644347609677dbda77e25978dfd34f1f9de455f88637b", size = 42602997, upload-time = "2026-05-26T05:59:40.259Z" },
+    { url = "https://files.pythonhosted.org/packages/ee/fe/ee179a7336935d71d1db34183008a5362457d657e59c7a4c63e20c0b7852/pycantonese-5.0.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:4a010973683fb8d14313ef44cdf7a4ded1adbe1a1bc64c93d0f75e65f141dd1a", size = 42676646, upload-time = "2026-05-26T05:59:43.28Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/fd/c13baa1362c377552644f3558759fc4b87557a9d9e3f7a030b25b897bfe3/pycantonese-5.0.0-cp310-abi3-win_amd64.whl", hash = "sha256:8f7bdc1e9a37b5e164cd57f22aecae8532d4d0b74ff5b6f5e28480a657fa53f9", size = 42123344, upload-time = "2026-05-26T05:59:46.154Z" },
+]
+
+[[package]]
+name = "rustling"
+version = "0.10.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/8b/a1/3cdb51f14439550ef359bfe92d1e8467df06f622efbb43da575919ac351a/rustling-0.10.0.tar.gz", hash = "sha256:9203bd24e1dc768597ffee740bfe7c34498320429482a10df1af244000ab6534", size = 372957, upload-time = "2026-11-20T08:39:06.381Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c3/07/67ee7925d3cf749685d79d9194d1fbc46bad1e1111226471c8c3c35dd739/rustling-0.10.0-cp311-abi3-macosx_10_12_x86_64.whl", hash = "sha256:df2133776e26636b88d39d6fe99f668565efa09e1e92ad71f2c70d036ac9b173", size = 4318333, upload-time = "2026-11-20T08:38:58.277Z" },
+    { url = "https://files.pythonhosted.org/packages/de/98/f71c77f69d3a5eb100864ecaa3b0df03538bb3a435d79a73c09a74f0bf68/rustling-0.10.0-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:3cc58f7ccdd6de28f4efea42df2a1d0a53fc2bc212be1e5bdbf69afff2c8f6a3", size = 4069914, upload-time = "2026-11-20T08:39:00.251Z" },
+    { url = "https://files.pythonhosted.org/packages/b1/49/24a8eda1f7a1a8fa11fce6b6ce3b3138d8c727c02e94ca3fb639ac152813/rustling-0.10.0-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:3bc280474dbeb8c36e632b13616f07ce1237ee6dea7da50e6eb3f7f7a6b99984", size = 4700296, upload-time = "2026-11-20T08:39:01.652Z" },
+    { url = "https://files.pythonhosted.org/packages/68/d2/4029a8672d6d3b62d936fd51379e388b8785b6958b2948d15ff22195cc5c/rustling-0.10.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:e1a662f707666685ed8d0ce407b3616b2e53b48c13b0aac6b0cf04df51b7f1cf", size = 4718576, upload-time = "2026-11-20T08:39:03.279Z" },
+    { url = "https://files.pythonhosted.org/packages/1c/85/da995ae08b35fb5fbd0878eed836d0190bc5f8bef4727a6eb45eb4b0cd7b/rustling-0.10.0-cp311-abi3-win_amd64.whl", hash = "sha256:11f9cd93c8af9a5a7389c2139803f76abde35c4d3435a1a7933420e66d570d23", size = 3850907, upload-time = "2026-11-20T08:39:04.821Z" },
+]

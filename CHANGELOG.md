@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ipa` drops the dot of an abbreviation inside a sentence (Dr. Müller).
 - The model files are now `<tag>.model.gz` in a new format. Files of 0.2.0 do not load.
 - In Python, `Word` has no defaults for `p` and `alternatives`.
+- The models take 4.2 MB in the Rust crate (was 0.8 MB).
 
 ### Fixed
 - Decomposed Unicode (A and U+0308 for Ä) reads like the composed form.

@@ -1,7 +1,33 @@
-"""Tests of score.py."""
+"""Tests of score.py and run.py, and that the accuracy table of the README is the one of the shipped models. Run from the
+repository, with tinyg2p installed."""
 
+import functools
+from pathlib import Path
 import pytest
-import score
+import run, score
+from tinyg2p import G2P
+
+reader = functools.cache(G2P)
+
+
+def test_readme():
+    # Scored as run.py scores every system.
+    cells = []
+    for t in run.TAGS:
+        groups = score.bench(t)
+        out = [reader(t).ipa(s) for s, _ in groups]
+        iso = [reader(t).ipa(w) for _, rows in groups for _, _, w, _ in rows]
+        cells.append(run.errors(t, out, iso))
+    # The table of tinyg2p alone bolds every cell, the README only the best per language: compare without bold.
+    row = run.table({"tinyg2p": cells}, min).splitlines()[-1].replace("**", "")
+    text = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
+    assert row in text.replace("**", "")
+    # In each language column of the README table the bold cells are those with the fewest errors.
+    table = text[text.index("## Accuracy"):text.index("## Speed")].splitlines()
+    rows = [[c.strip() for c in r.strip("|").split("|")[1:]] for r in table if r.startswith("| ")]
+    for column in zip(*rows[1:]):
+        got = [(float(c.replace("*", "")), c.startswith("**")) for c in column if c]
+        assert all(bold == (x == min(got)[0]) for x, bold in got)
 
 
 @pytest.mark.parametrize("gold, reading, right", [
