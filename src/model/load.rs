@@ -9,6 +9,7 @@ use crate::packed::{MAX, Packed};
 use crate::stages::context::{Context, ContextFile, PairMap};
 use crate::stages::guess::crf::{Crf, LetterFile};
 use crate::stages::guess::features::{Form, Spelling, Stress};
+use crate::stages::heteronym::{Heteronyms, HeteronymsFile};
 use crate::stages::scan::{LONG, is_letter, unjoined};
 use crate::stages::segment::lattice::{CompoundFile, Compounds};
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -38,6 +39,10 @@ struct File {
     stress_weights: Option<Vec<(String, f64)>>,
     /// The roles of the characters (classes.rs ClassesFile).
     classes: ClassesFile,
+    /// The binary sections after the JSON text and its NUL, as [name, byte length] in order. They fill
+    /// the rest of the file.
+    #[serde(default)]
+    binary: Vec<(String, usize)>,
     /// The compound segmenter (segment/lattice.rs), absent for a language without one.
     compound: Option<CompoundFile>,
     /// Word to its phones joined by spaces.
@@ -84,6 +89,8 @@ struct File {
     context: Option<ContextFile>,
     #[serde(default)]
     transliteration: FxHashMap<char, String>,
+    /// The words whose reading depends on the sentence (stages/heteronym.rs HeteronymsFile). Absent: none.
+    heteronyms: Option<HeteronymsFile>,
 }
 
 /// The longest phone list of the model file in bytes. A token has at most LONG letters, each with a few such lists, so
@@ -113,6 +120,12 @@ pub(crate) fn packed(s: &str) -> Result<Packed, String> {
 /// The map m with its readings packed (packed).
 pub(crate) fn packed_map<K: Eq + std::hash::Hash>(m: FxHashMap<K, String>) -> Result<FxHashMap<K, Packed>, String> {
     m.into_iter().map(|(k, v)| Ok((k, packed(&v)?))).collect()
+}
+
+/// The binary section that the string at names ("@name").
+pub(crate) fn section<'a>(at: &str, what: &str, binary: &FxHashMap<String, &'a [u8]>) -> Result<&'a [u8], String> {
+    let name = at.strip_prefix('@').ok_or_else(|| format!("model {what} must name a binary section"))?;
+    binary.get(name).copied().ok_or_else(|| format!("model {what}: no binary section {name}"))
 }
 
 /// The error of an item of the model file that the reader does not know, what giving the item and its name.
@@ -166,16 +179,21 @@ fn least(m: &mut FxHashMap<String, String>, key: String, k: &String, rank: impl 
 
 /// Parse the bytes of a model file after gunzip: UTF-8 JSON text, perhaps followed by a NUL and the binary sections.
 pub fn file(model: &[u8]) -> Result<Language, String> {
-    std::str::from_utf8(model)
+    let (text, tail) = match model.iter().position(|&b| b == 0) {
+        Some(i) => (&model[..i], Some(&model[i + 1..])),
+        None => (model, None),
+    };
+    std::str::from_utf8(text)
         .map_err(|e| match model {
             [0x1f, 0x8b, ..] => "model file: gzipped bytes, Reader::new takes them gunzipped".to_string(),
+            _ if tail.is_some() => format!("model file: no UTF-8 text before the first NUL ({e})"),
             _ => format!("model file: no UTF-8 text ({e})"),
         })
-        .and_then(language)
+        .and_then(|t| language(t, tail))
 }
 
-/// Parse a whole model file into a Language.
-fn language(text: &str) -> Result<Language, String> {
+/// Parse a whole model file into a Language: the JSON text, and the bytes after its NUL (tail) if it has one.
+fn language(text: &str, tail: Option<&[u8]>) -> Result<Language, String> {
     // serde names an unknown field or enum value in backticks.
     let json = |e: serde_json::Error| {
         let m = e.to_string();
@@ -190,7 +208,28 @@ fn language(text: &str) -> Result<Language, String> {
     };
     // serde reads a File from an array by position too.
     refuse(!text.trim_start().starts_with('{'), || "model file (JSON): the text is no JSON object".into())?;
+    let mut binary: FxHashMap<String, &[u8]> = FxHashMap::default();
     let mut f: File = serde_json::from_str(text).map_err(json)?;
+    match tail {
+        None => refuse(!f.binary.is_empty(), || "model file: binary sections need a NUL after the JSON text".into())?,
+        Some(tail) => {
+            let mut at = 0usize;
+            for (name, n) in &f.binary {
+                let end = at.checked_add(*n).filter(|&e| e <= tail.len());
+                let end = end.ok_or_else(|| format!("model binary section {name}: truncated"))?;
+                if binary.insert(name.clone(), &tail[at..end]).is_some() {
+                    return Err(format!("model binary section {name}: twice"));
+                }
+                at = end;
+            }
+            if at != tail.len() {
+                return Err("model file: the binary sections do not fill the bytes after the JSON text".into());
+            }
+            if let Some(name) = binary.keys().find(|n| !text.contains(&format!("\"@{n}\""))) {
+                return Err(format!("model binary section {name}: no string of the JSON text names it"));
+            }
+        }
+    }
     let crf = (f.letters.take(), f.transitions.take(), f.stress_weights.take(), f.stress_onsets.take());
     let (letter_files, transition_rows, stress_weights, stress_onsets, spelling, marks) =
         match (crf, f.spelling.take(), f.marks.take()) {
@@ -335,6 +374,7 @@ fn language(text: &str) -> Result<Language, String> {
         stress_onsets: stress_onsets.iter().map(|x| x.split_terminator('.').map(String::from).collect()).collect(),
         crf,
         compounds: f.compound.map(Compounds::new).transpose()?,
+        heteronyms: f.heteronyms.map(|h| Heteronyms::new(h, &binary)).transpose()?,
         classes,
     })
 }

@@ -141,6 +141,13 @@ pub(crate) fn tag_end(s: &str, i: usize) -> Option<usize> {
     tag.then(|| s.len() - name.len() + n + e + 1)
 }
 
+/// The start of the HTML tag (tag_end) that ends at the end of s, if one does.
+pub(crate) fn tag_start(s: &str) -> Option<usize> {
+    let near = s.ends_with('>').then(|| s.char_indices().rev().nth(512).map_or(0, |x| x.0))?;
+    let from = near + s[near..].rfind(if s.ends_with("-->") { "<!--" } else { "<" })?;
+    (tag_end(s, from) == Some(s.len())).then_some(from)
+}
+
 /// The text of s from byte from to its next word, with the first character of that word, without HTML tags.
 pub(crate) fn gap_after(s: &str, from: usize) -> Cow<'_, str> {
     let mut kept = String::new();
@@ -722,11 +729,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn tags_end() {
+    fn tags_end_and_start() {
         for tag in ["<i>", "</B>", "<h1>", "<br/>", "<br />", "<a href=\"x.html\">", "<p\tid=é>", "<!-- a > b\nc -->"]
         {
             let s = format!("é{tag}");
-            assert_eq!(tag_end(&s, 2), Some(s.len()), "{tag}");
+            assert_eq!((tag_end(&s, 2), tag_start(&s)), (Some(s.len()), Some(2)), "{tag}");
         }
         let long = format!("<a b=\"{}\">", "é".repeat(600));
         for text in
@@ -734,6 +741,7 @@ mod tests {
         {
             assert_eq!(tag_end(text, 0), None, "{text}");
         }
+        assert_eq!((tag_start("a > b >"), tag_start("a b"), tag_start("")), (None, None, None));
     }
 
     #[test]

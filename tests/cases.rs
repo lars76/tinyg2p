@@ -58,6 +58,22 @@ fn big_text_keeps_its_comments() {
     assert_eq!(g.ipa(&unit.repeat(n)), g.ipa(unit).repeat(n));
 }
 
+/// The same for a heteronym: a blank line is an edge of the text for it. Without one the words before change the
+/// reading.
+#[test]
+fn heteronyms_read_as_in_pieces() {
+    let g = Reader::language("en-US").unwrap();
+    for (before, after) in [("They", "Record sales."), ("He had", "Read this."), ("It is my", "Use it.")] {
+        assert!(!g.ipa(&format!("{before} {after}")).ends_with(&g.ipa(after)), "{before} {after}");
+        let unit = format!("{before}\n\n{after}\n\n");
+        assert!(g.ipa(&unit).ends_with(&g.ipa(&format!("{after}\n\n"))), "{unit}");
+    }
+    // Mostly lines without words: the network is slow without optimization, and other tests measure time meanwhile.
+    let unit = format!("They\n\nRecord sales.\n\n{}", "----------\n\n".repeat(400));
+    let n = (1 << 20) / unit.len() + 2;
+    assert_eq!(g.ipa(&unit.repeat(n)), g.ipa(&unit).repeat(n));
+}
+
 /// Text typed in NFD (A and U+0308 for Ä) reads as the same text in NFC, and the spans of read hold the text of the
 /// caller. Text that stays as written stays in NFD, so both are compared in NFC.
 #[test]
@@ -173,11 +189,44 @@ fn unpacked(lang: &str) -> Vec<u8> {
     model
 }
 
-/// The en-US model with its JSON changed.
+/// The en-US model with its JSON changed. The text of a model file ends at a zero byte if binary sections follow.
 fn changed(change: impl FnOnce(&mut serde_json::Value)) -> Result<Reader, String> {
-    let mut v: serde_json::Value = serde_json::from_slice(&unpacked("en-US")).unwrap();
+    let mut model = unpacked("en-US");
+    let binary = model.split_off(model.iter().position(|&b| b == 0).unwrap_or(model.len()));
+    let mut v: serde_json::Value = serde_json::from_slice(&model).unwrap();
     change(&mut v);
-    Reader::new(&serde_json::to_vec(&v).unwrap()).map_err(|e| e.to_string())
+    Reader::new(&[serde_json::to_vec(&v).unwrap(), binary].concat()).map_err(|e| e.to_string())
+}
+
+/// A heteronyms section whose words or sizes do not fit the weights is an error, not a panic at the first such word.
+#[test]
+fn malformed_heteronyms_are_errors() {
+    use serde_json::json;
+    assert!(changed(|v| v["heteronyms"]["side"] = json!(1_000_000_000_000u64)).unwrap_err().contains("out of range"));
+    assert!(changed(|v| v["heteronyms"]["sizes"][1] = json!(0)).unwrap_err().contains("out of range"));
+    assert!(changed(|v| v["heteronyms"]["sizes"][0] = json!(1)).is_err());
+    let cut = |v: &mut serde_json::Value| v["heteronyms"]["sizes"][3] = json!(4000);
+    assert!(changed(cut).unwrap_err().contains("cut off"));
+    let twice = |v: &mut serde_json::Value| {
+        let near = v["heteronyms"]["near"].as_str().unwrap();
+        let (first, rest) = near.split_once(' ').unwrap();
+        let (_, rest) = rest.split_once(' ').unwrap();
+        v["heteronyms"]["near"] = json!(format!("{first} {first} {rest}"));
+    };
+    assert!(changed(twice).unwrap_err().contains("twice"));
+}
+
+/// The probabilities of a heteronym are those of the network: they sum to 1 and the likeliest reading comes first.
+#[test]
+fn heteronyms_have_probabilities() {
+    let g = Reader::language("en-US").unwrap();
+    for (text, at, want) in [("They want to record it.", 3, "ɹɪˈkɔɹd"), ("This is a record.", 3, "ˈɹɛkəɹd")] {
+        let w = &g.read(text, 3).unwrap()[at];
+        assert_eq!(w.reading.ipa(), want, "{text}");
+        let all: Vec<f64> = std::iter::once(&w.reading).chain(&w.alternatives).map(|r| r.p).collect();
+        assert!(all.len() > 1 && all[0] > 0.9 && all[0] < 1.0, "{text} {all:?}");
+        assert!((all.iter().sum::<f64>() - 1.0).abs() < 1e-9, "{text} {all:?}");
+    }
 }
 
 /// A word without a vowel that holds a symbol letter of the model reads empty and prints as written (hmm). Without

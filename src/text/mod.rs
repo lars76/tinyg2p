@@ -9,6 +9,7 @@ use crate::model::Language;
 use crate::model::classes::{Classes, HYPHEN};
 use crate::packed::Packed;
 use crate::stages::context::{Bits, Walk, apart};
+use crate::stages::heteronym::Text;
 use crate::stages::scan::{Token, cut_at, is_letter, line_breaks, scan, space};
 pub(crate) use cache::Cache;
 use cache::{Choices, Slot, trim};
@@ -29,11 +30,23 @@ const BIG: usize = 1 << 20;
 /// The cache entry of a reading of key w: with its set bits and whether it takes in the dot at the end of w.
 fn slot(lang: &Language, w: &str, reading: Packed) -> Slot {
     let dot = !w.ends_with(is_letter) && !reading.is_empty() && lang.takes_dot(w);
-    Slot { bits: lang.bits(w, &reading), reading, dot }
+    let heteronym = lang.heteronyms.as_ref().and_then(|h| h.find(w, &lang.classes));
+    Slot { bits: lang.bits(w, &reading), reading, dot, heteronym }
 }
 
 /// A reading of a word in the sentence, with its set bits (Language::bits) and its probability.
 type Read<'a> = (&'a Packed, (Bits, Bits), f64);
+
+/// The readings of token t of s, the pick first, if it is a heteronym. nums are the written numbers of s.
+fn heteronym<'a>(
+    lang: &'a Language,
+    s: &str,
+    (t, e): (&Token, &Slot),
+    nums: &[(usize, usize)],
+) -> Option<Vec<(&'a Packed, f64)>> {
+    let text = Text { s, nums, classes: &lang.classes };
+    Some(lang.heteronyms.as_ref()?.choose(e.heteronym?, &text, (t.start, t.end)))
+}
 
 /// The end of a word that ends at byte end of s, past the dot after it if its reading takes that dot in (Dr. Müller).
 /// The dot stays at the end of the text or a line (Er ist Dr.) and before a letter (St.Gallen). The dot of a written
@@ -275,12 +288,17 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
     }
     let have: Vec<Choices> = have.into_iter().map(|e| e.unwrap()).collect();
     let pick = |j: usize| &have[ids[j] as usize][0];
-    // The readings of each word in the sentence with their set bits and probabilities, the pick first: those of the
-    // word, whose pick changes if it is an ending written apart (apart).
+    // The readings of each word in the sentence, the pick first: those of a heteronym, else those of the word, whose
+    // pick changes if it is an ending written apart (apart).
     let read: Vec<Vec<Read>> = (0..tokens.len())
         .map(|j| {
             let before = j.checked_sub(1).map(|i| (tokens[i].key_end, &pick(i).0.reading));
             let own = apart(lang, s, &tokens[j], &keys[j], before);
+            if own.is_none()
+                && let Some(list) = heteronym(lang, s, (&tokens[j], &pick(j).0), &nums)
+            {
+                return list.into_iter().map(|(r, p)| (r, lang.bits(&keys[j], r), p)).collect();
+            }
             let mut list: Vec<_> = have[ids[j] as usize].iter().map(|(e, p)| (&e.reading, e.bits, *p)).collect();
             if let Some(r) = own {
                 (list[0].0, list[0].1) = (r, lang.bits(&keys[j], r));
@@ -375,7 +393,7 @@ fn chunk<'a, 'b>(
     // Whether the word pushed last takes in the dot after it. A word that changes in context (Lady Di.) does not.
     let mut held_dot = false;
     for ((t, w), e) in tokens.iter().zip(keys).zip(slots) {
-        let own = apart(lang, s, t, w, prev);
+        let own = apart(lang, s, t, w, prev).or_else(|| heteronym(lang, s, (t, e), nums).map(|x| x[0].0));
         prev = Some((t.key_end, &e.reading));
         let (r, bits) = own.map_or((&e.reading, e.bits), |r| (r, lang.bits(w, r)));
         let (held, hold) = walk.push(s, 0, (t.start, t.end), w, r, bits);

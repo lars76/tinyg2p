@@ -3,10 +3,13 @@
 //! headers number them in this order. The numbers name the concerns, not the order of calls: the rules of shape.rs
 //! call lookup, segment and join where they need them.
 //!
+//! heteronym picks the reading of a word by its sentence, before the context rules.
+//!
 //! word and spread read one token by the priority list of shape.rs.
 
 pub(crate) mod context;
 pub(crate) mod guess;
+pub(crate) mod heteronym;
 pub(crate) mod join;
 pub(crate) mod lookup;
 pub(crate) mod scan;

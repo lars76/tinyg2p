@@ -45,8 +45,8 @@ impl std::fmt::Debug for Reader {
 }
 
 impl Reader {
-    /// Parse model, the bytes of a model file (`<L>.model.gz`) after gunzip: UTF-8 JSON text.
-    /// The error says what is malformed.
+    /// Parse model, the bytes of a model file (`<L>.model.gz`) after gunzip: UTF-8 JSON text, followed by a NUL
+    /// and binary sections where the model has some. The error says what is malformed.
     pub fn new(model: &[u8]) -> Result<Reader, Error> {
         Ok(Reader { lang: Arc::new(load::file(model).map_err(Error)?), cache: Cache::default() })
     }

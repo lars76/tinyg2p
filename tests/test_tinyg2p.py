@@ -40,8 +40,8 @@ def test_spans():
     # Offsets count characters, also after one of four bytes, and each alternative has the span of its word.
     words = reader("en-US").read("😀 the 😀 read", 3)
     assert [(w.start, w.end) for w in words] == [(2, 5), (8, 12)]
-    assert [(a.start, a.end, a.alternatives) for a in words[1].alternatives] == [(8, 12, ())] * 2
-    assert words[1].phones == ("ˈ", "ɹ", "iː", "d") and 0 < words[1].p < 1
+    assert [(a.start, a.end, a.alternatives) for a in words[1].alternatives] == [(8, 12, ())]
+    assert words[1].phones == ("ˈ", "ɹ", "ɛ", "d") and 0 < words[1].p < 1
 
 
 def test_wrong_types():

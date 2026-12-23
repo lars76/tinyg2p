@@ -7,12 +7,13 @@ use rustc_hash::FxHashMap;
 use std::sync::{Arc, PoisonError, RwLock};
 
 /// A cache entry: the reading, its set bits as (target, next) (Language::bits), whether it takes in the dot at the end
-/// of its key (text/mod.rs slot).
+/// of its key (text/mod.rs slot), and its row in the heteronyms if its reading depends on the sentence.
 #[derive(Clone)]
 pub struct Slot {
     pub(crate) reading: Packed,
     pub(crate) bits: (Bits, Bits),
     pub(crate) dot: bool,
+    pub(crate) heteronym: Option<u32>,
 }
 
 /// The readings of one key for read, each with its probability, the pick first (dist.rs Dist).

@@ -48,9 +48,10 @@ en-US	x < y and y > z, if a<b and c>d, 3<5	ˈɛks < ˈwaɪ ənd ˈwaɪ > ˈziː,
 en-US	[the link](https://example.com/a_b) and ![alt text](img.png) here	[ðə ˈlɪŋk](https://example.com/a_b) ənd ![alt text](img.png) ˈhɪɹ
 # A lower-case word after . ! ? … goes on with the sentence, but not after a bracket, a quote or a blank line.
 en-US	We left.\r\nblessed are the poor	wi ˈlɛft.\r\nˈblɛst əɹ ðə ˈpʊɹ
+en-US	Hi. (that is)	ˈhaɪ. (ˈðæt ˈɪz)
 de-DE	ver.di und E.ON, die ARD.Dann	ˈvɛʁdi ʊnt ˈeː.ˈɔn, diː aːɛʁˈdeː.ˈdan
 en-US	see gov.uk and example.com, a M.Sc. and B.Sc., J.Street, the U.S.A.Then	ˈsiː ˈɡəv.uk ənd ɪɡˈzæmpəl.ˈkɑm, ə M.Sc. ənd B.Sc., ˈdʒeɪ.ˈstɹiːt, ðə juːɛsˈeɪ.ˈðɛn
-en-US	Co.Ltd. and e.g.this, i.e. that, Ph.D. student	Co.ˈlɪmətɪd ənd fəɹɪɡˈzæmpəl.ˈðɪs, ˈðætɪz ðət, piːeɪtʃˈdiː ˈstuːdənt
+en-US	Co.Ltd. and e.g.this, i.e. that, Ph.D. student	Co.ˈlɪmətɪd ənd fəɹɪɡˈzæmpəl.ˈðɪs, ˈðætɪz ˈðæt, piːeɪtʃˈdiː ˈstuːdənt
 fr-FR	les étudiant.e.s et ami.e.s, M.Dupont, il va.Il part	lez etydjɑ̃.e.s e ami.e.s, məsjø.dypɔ̃, il va.il paʁ
 fr-FR	sur lemonde.fr, John F.Kennedy et E.Leclerc	syʁ ləmɔ̃d.fr, dʒɔn ɛf.kenedi e ə.ləklɛʁ
 # Markup in more languages: tags, entities, addresses and Markdown.
@@ -319,6 +320,11 @@ de-DE	Der Sponsor hat gesponsert.	deːɐ ˈspɔnzoːɐ hat ɡəˈspɔnzɐt.
 de-DE	D-Day und B-Jugend	ˈdeːdɛɪ ʊnt ˈbeːjuːɡənt
 # German compound seams: s+s, d+sch, t+sch, nk+m must not merge
 de-DE	Messergebnis, Handschuhe, Gutschein, Trinkmilch	ˈmɛsɛɐɡeːpnɪs, ˈhantʃuːə, ˈɡuːtʃaɪn, ˈtʁɪŋkmɪlç
+# English tear, close, produce, refuse
+en-US	She has a tear in her eye.	ʃi ˈhæz ə ˈtɪɹ ɪn həɹ ˈaɪ.
+en-US	local produce	ˈloʊkəl ˈpɹoʊduːs
+en-US	Refuse to go. The refuse.	ɹɪˈfjuːz tə ˈɡoʊ. ðə ˈɹɛfjuːs.
+en-US	his legacy lives on	hɪz ˈlɛɡəsi ˈlɪvz ˈɑn
 # British lexicon and linking r
 en-GB	far away and far.	ˈfɑːɹ əˈweɪ ənd ˈfɑː.
 en-GB	FTSE	ɛftiːɛsˈiː
@@ -461,10 +467,12 @@ en-GB	the idea of it	ði aɪˈdɪə əv ɪt
 en-GB	for us	fəɹ əs
 en-GB	her own	həɹ ˈəʊn
 en-GB	your answer	jəɹ ˈɑːnsə
+en-GB	another live vaccine	əˈnʌðə ˈlaɪv ˈvæksiːn
 en-GB	their lives	ðɛə ˈlaɪvz
 en-GB	on Fri. and Sat.	ɒn ˈfɹaɪdi ənd ˈsætədi.
 en-GB	BioNTech said	biːˈɒntɛk ˈsɛd
 en-GB	Dr. Smith said	ˈdɒktə ˈsmɪθ ˈsɛd
+en-GB	He lives in St. Louis.	hi ˈlɪvz ɪn ˈseɪnt ˈluːi.
 en-GB	with A.J. Smith	wɪð eɪˈdʒeɪ ˈsmɪθ
 # fr-FR: more rows.
 fr-FR	casher obus trans apparent Stendhal Perceval juill.	kaʃɛʁ ɔby tʁɑ̃s apaʁɑ̃ stɛ̃dal pɛʁsval ʒɥijɛ.
@@ -681,6 +689,7 @@ en-US	a 5 yr old ran 450 yd, for 120 yds.	ə 5 ˈjɪɹ ˈoʊld ˈɹæn 450 ˈjɑ
 en-US	Celine Dion sang, Dion DiMucci	səˈliːn diˈɑn ˈsæŋ, ˈdaɪən dɪˈmuːtʃi
 en-US	Warren Buffet said the buffet	ˈwɔɹən ˈbəfət ˈsɛd ðə bəˈfeɪ
 en-US	Jimmy Buffet.	ˈdʒɪmi ˈbəfət.
+en-US	she lies and suspects them, he suspects nothing, who updates it, who upgrades.	ʃi ˈlaɪz ənd səˈspɛkts ðəm, hi səˈspɛkts ˈnəθɪŋ, ˈhuː əpˈdeɪts ɪt, ˈhuː əpˈɡɹeɪdz.
 # Exceptions: day ranges, chat words, abbreviations with endings, names, St- and Ste-, -ent verbs.
 de-DE	Follower*in, Mo-So und Mo-Mi	ˈfɔlɔʊəʁɪn, moːntaːkbɪsˈzɔntaːk ʊnt moːntaːkbɪsˈmɪtvɔx
 de-DE	Fussball	ˈfuːsbal
@@ -822,6 +831,8 @@ en-US	JSON YAML Ubuntu CRISPR	ˈdʒeɪsən ˈjæməl ʊˈbʊntuː ˈkɹɪspəɹ
 # English the and to take their form before a vowel sound, decided by the next word's first phone.
 en-US	the apple, the hour, the one, the university	ði ˈæpəl, ði ˈaʊəɹ, ðə ˈwən, ðə juːnəˈvəɹsəti
 en-US	the "image"	ði "ˈɪmɪdʒ"
+# English use and uses before of are nouns.
+en-US	the use of force and the uses of the word	ðə ˈjuːs əv ˈfɔɹs ənd ðə ˈjuːsɪz əv ðə ˈwəɹd
 # A rule acts across whitespace with at most one line break. Most other text stops it.
 fr-FR	les « encierros » et ses "ennemis"	lez « ɑ̃sjeʁo » e sez "ɛnmi"
 # Korean words, with commas between them so no rule acts across words: verb forms, a noun, exceptions, loans, Latin.
@@ -865,6 +876,7 @@ fr-FR	ceux qui y résident	sø ki i ʁezid
 fr-FR	tous horizons, tous âges, à tous égards	tuz ɔʁizɔ̃, tuz aʒ, a tuz eɡaʁ
 fr-FR	du moins en partie, du moins. l'un des plus.	dy mwɛ̃ ɑ̃ paʁti, dy mwɛ̃. lɛ̃ de ply.
 # English use, abuse and conduct as nouns. French moyen links only in fixed pairs.
+en-US	drug abuse, code of conduct, to conduct	ˈdɹəɡ əˈbjuːs, ˈkoʊd əv ˈkɑndəkt, tə kənˈdəkt
 fr-FR	un moyen efficace, le Moyen Orient	ɛ̃ mwajɛ̃ efikas, lə mwajɛn ɔʁjɑ̃
 de-DE	die APIs, die gGmbH, grammatisch	diː aːpeːˈiːs, diː ɡeːɡeːɛmbeːˈhaː, ɡʁaˈmatɪʃ
 fr-FR	Il lit <i>Le Monde</i> et <b>Libération</b>, a < b > c.	il li <i>lə mɔ̃d</i> e <b>libeʁasjɔ̃</b>, a < be > c.
@@ -883,7 +895,7 @@ it-IT	Secondo art. 3 della legge, ecc.	seˈkondo arˈtikolo 3 della ˈleddʒe, e
 pt-BR	O Sr. Silva, a Sra. Souza e o Dr. Lima, pág. 3, Av. Paulista.	u sẽˈɲoʁ ˈsiwvɐ, a sẽˈɲɔɾɐ ˈsowzɐ i u dowˈtoʁ ˈlĩmɐ, ˈpaʒinɐ 3, aveˈnidɐ pawˈlistɐ.
 it-IT	Il 2024 è stato un anno difficile, e il 3 è dispari.	il 2024 ˈɛ ˈstato un ˈanno difˈfitʃile, e il 3 ˈɛ ˈdispari.
 it-IT	La Cgil, la Tv e il DNA dell'HPV.	la tʃiddʒiˈɛlle, la tivˈvu e il dienneˈa dellakkapivˈvu.
-# Heteronyms by context rules.
+# Heteronyms: English and Portuguese by the network, the other languages by context rules.
 de-DE	Es sieht aus wie neu.	ɛs ˈziːt ˈaʊs viː ˈnɔʏ.
 de-DE	Weg da! Der Weg ist weit.	ˈvɛk ˈdaː! deːɐ ˈveːk ɪst ˈvaɪt.
 de-DE	Was meinen Sie? Ich sehe meinen Vater.	vas ˈmaɪnən ziː? ɪç ˈzeːə maɪnən ˈfaːtɐ.
@@ -897,9 +909,17 @@ es-ES	Quiero mas pan. La comida esta en la mesa.	ˈkjeɾo ˈmas ˈpan. la koˈmi
 ko-KR	신발을 신고 있어. 경찰에 신고 했다.	sinpalɯl sink͈o is͈ʌ. kjʌŋtɕʰale sinko hɛtt͈a.
 ko-KR	여길 봐. 그렇게 여길 수 있어.	jʌkil pwa. kɯlʌkʰe jʌkil s͈u is͈ʌ.
 ko-KR	참고 자료. 참고 살았다.	tɕʰamko tɕaljo. tɕʰamk͈o salatt͈a.
+en-US	Excuse me. That is no excuse.	ɪkˈskjuːz mi. ˈðæt ɪz ˈnoʊ ɪkˈskjuːs.
+en-US	I have seen it. We have food. Yes, I have.	aɪ həv ˈsiːn ɪt. wi ˈhæv ˈfuːd. ˈjɛs, aɪ ˈhæv.
+en-US	We live here. It was live music.	wi ˈlɪv ˈhɪɹ. ɪt wəz ˈlaɪv ˈmjuːzɪk.
 en-US	Prices rose to record highs.	ˈpɹaɪsɪz ˈɹoʊz tə ˈɹɛkəɹd ˈhaɪz.
 en-US	a can of beans, the Blessed Virgin	ə ˈkæn əv ˈbiːnz, ðə ˈblɛsɪd ˈvəɹdʒən
 en-US	dogged by injuries, dogged determination	ˈdɔɡd baɪ ˈɪndʒəɹiz, ˈdɔɡɪd dɪtəɹməˈneɪʃən
+en-GB	The estimate is high. We estimate the cost.	ði ˈɛstəmət ɪz ˈhaɪ. wi ˈɛstəmeɪt ðə ˈkɒst.
+en-GB	They produce wine. The produce is fresh.	ðeɪ pɹəˈdjuːs ˈwaɪn. ðə ˈpɹɒdjuːs ɪz ˈfɹɛʃ.
+pt-BR	Eu gosto de você. O gosto é bom.	ˈew ˈɡɔstu dʒi voˈse. u ˈɡostu ˈɛ ˈbõ.
+pt-BR	Eu jogo o jogo.	ˈew ˈʒɔɡu u ˈʒoɡu.
+pt-BR	Eu começo amanhã. O começo do filme.	ˈew koˈmɛsu amɐ̃ˈɲɐ̃. u koˈmesu du ˈfiwmi.
 pt-BR	A Suprema Corte decidiu. O corte de cabelo.	a suˈpɾẽmɐ ˈkoʁtʃi desiˈdʒiw. u ˈkɔʁtʃi dʒi kaˈbelu.
 pt-BR	Estou com sede. A empresa com sede em Lisboa.	isˈtow kõ ˈsedʒi. a ẽˈpɾezɐ kõ ˈsɛdʒi ẽj lizˈboɐ.
 it-IT	Fermati! Li hanno fermati ieri.	ˈfermati! li ˈanno ferˈmati ˈjɛri.
@@ -916,12 +936,23 @@ ko-KR	문제라는 지적. 지적 능력.	muntɕelanɯn tɕitɕʌk. tɕit͈ɕʌ�
 ko-KR	나는 안다. 고가 도로. 고가 아파트.	nanɯn anta. koka tolo. kok͈a apʰatʰɯ.
 # A heteronym in quotes, a comma at the end of the text, and foreign names.
 de-DE	Herr Lopez und Jane aus Seattle, zum x-ten Mal	ˈhɛʁ ˈloːpɛs ʊnt ˈdʒɛɪn aʊs siˈɛtəl, tsʊm ˈɪkstən ˈmaːl
+# Homographs see through Markdown stars and quotes.
+en-US	I’ve read it, I've read it	aɪv ˈɹɛd ɪt, aɪv ˈɹɛd ɪt
+en-US	They said 'record it'. He 'read it yesterday'	ðeɪ ˈsɛd 'ɹɪˈkɔɹd ɪt'. hi 'ˈɹɛd ɪt ˈjɛstəɹdeɪ'
+en-US	to – record it	ˈtuː – ɹɪˈkɔɹd ɪt
 # German separable and inseparable verbs, Band as a music group, vowel length.
 de-DE	Sucht er etwas?	ˈzuːxt eːɐ ˈɛtvas?
 de-DE	Er spielt innerhalb der Band.	eːɐ ˈʃpiːlt ˈɪnɐhalp deːɐ ˈbɛnt.
 de-DE	Er unterstand dem Minister.	eːɐ ʊntɐˈʃtant deːm miˈnɪstɐ.
 # English homographs in both readings.
 en-US	The tools are used to build houses.	ðə ˈtuːlz əɹ ˈjuːzd tə ˈbɪld ˈhaʊzɪz.
+en-US	They present the award.	ðeɪ pɹɪˈzɛnt ði əˈwɔɹd.
+en-US	The path winds through the valley.	ðə ˈpæθ ˈwaɪndz ˈθɹuː ðə ˈvæli.
+en-US	A very learned scholar spoke.	ə ˈvɛɹi ˈləɹnɪd ˈskɑləɹ ˈspoʊk.
+en-US	The lawyer objects to the plan.	ðə ˈlɔjəɹ əbˈdʒɛkts tə ðə ˈplæn.
+en-US	I might here close the argument.	aɪ maɪt ˈhɪɹ ˈkloʊz ði ˈɑɹɡjəmənt.
+en-US	The CMS estimates that premiums will drop.	ðə siːɛmˈɛs ˈɛstəmeɪts ðət ˈpɹiːmiəmz wəl ˈdɹɑp.
+en-US	She dove into the pool.	ʃi ˈdoʊv ˈɪntuː ðə ˈpuːl.
 # French homographs couvent, lis, fier, reporter, -ent.
 fr-FR	le couvent	lə kuvɑ̃
 fr-FR	Quand je lis de tels articles.	kɑ̃ ʒə li də tɛlz aʁtikl.
@@ -939,13 +970,15 @@ pt-BR	pode-se, diz-se, tornou-se	ˈpɔdʒisi, ˈdʒisi, toʁˈnowsi
 pt-BR	STF e IBGE	ɛsiteˈɛfi i ibeʒeˈɛ
 # Markup is no neighbour: a tag, a quote or stars around a word leave its reading in context.
 en-US	They have "arrived" now.	ðeɪ həv "əˈɹaɪvd" ˈnaʊ.
-# Words near the context rules that keep their reading.
+en-US	I **read** it yesterday.	aɪ **ˈɹɛd** ɪt ˈjɛstəɹdeɪ.
+# Words near the heteronym rules that keep their reading.
 ko-KR	성적 부진	sʌŋtɕʌk p͈utɕin
 # read, the present of a habit, and its participle.
 en-US	I read books.	aɪ ˈɹiːd ˈbʊks.
 en-US	The scandal has dogged Smith for years.	ðə ˈskændəl həz ˈdɔɡd ˈsmɪθ fəɹ ˈjɪɹz.
 en-GB	The scandal has dogged Smith for years.	ðə ˈskændəl həz ˈdɒɡd ˈsmɪθ fə ˈjɪəz.
 en-US	It is in widespread use as a drug.	ɪt ɪz ɪn waɪdˈspɹɛd ˈjuːs əz ə ˈdɹəɡ.
+en-US	I have <b>read</b> it.	aɪ həv <b>ˈɹɛd</b> ɪt.
 # Compounds with an inserted n, with a particle, and 안과 as clinic and as inside and.
 ko-KR	강남역에서 솜이불을 샀다.	kaŋnamnjʌkesʌ somnipulɯl satt͈a.
 ko-KR	기존 안과 달리	kitɕon ankwa talli
@@ -984,6 +1017,7 @@ de-DE	Um das Problem zu umgehen	ʊm das pʁoˈbleːm tsuː ʊmˈɡeːən
 # en-US: more rows.
 en-US	Des Moines	də ˈmɔɪn
 en-US	ON FRI., 6 OZ. IN N.Y.	ɑn ˈfɹaɪdeɪ, 6 ˈaʊnsɪz. ɪn ɛnˈwaɪ.
+en-US	They discharge water into the river.	ðeɪ dɪsˈtʃɑɹdʒ ˈwɔtəɹ ˈɪntuː ðə ˈɹɪvəɹ.
 en-US	do I know	duː aɪ ˈnoʊ
 en-US	what do they want	ˈwət də ðeɪ ˈwɑnt
 en-US	widespread use as	waɪdˈspɹɛd ˈjuːs ˈæz
@@ -993,22 +1027,37 @@ en-US	Where are you from?	ˈwɛɹ əɹ jə ˈfɹəm?
 en-US	From there he left	fɹəm ˈðɛɹ hi ˈlɛft
 en-US	There is a cat	ðəɹ ɪz ə ˈkæt
 en-US	for some time	fəɹ səm ˈtaɪm
+en-US	He records songs.	hi ɹɪˈkɔɹdz ˈsɔŋz.
+en-US	It imports oil.	ɪt ɪmˈpɔɹts ˈɔɪl.
+en-US	She protests the law.	ʃi pɹoʊˈtɛsts ðə ˈlɔ.
+en-US	alternate between	ˈɔltəɹneɪt bɪˈtwiːn
+en-US	the misuse of drugs	ðə mɪsˈjuːs əv ˈdɹəɡz
 en-US	Thank you.	ˈθæŋk juː.
+en-US	an increase in prices	ən ˈɪnkɹiːs ɪn ˈpɹaɪsɪz
+en-US	the consensus estimate	ðə kənˈsɛnsəs ˈɛstəmət
+en-US	a close associate	ə ˈkloʊs əˈsoʊsiət
 en-US	Do you read books?	də jə ˈɹiːd ˈbʊks?
+en-US	to house the	tə ˈhaʊz ðə
 en-US	The curate overdosed	ðə ˈkjʊɹət ˈoʊvəɹdoʊst
 en-US	what it was for – nothing	ˈwət ɪt wəz ˈfɔɹ – ˈnəθɪŋ
 en-US	He saw St. Basil there.	hi ˈsɔ ˈseɪnt ˈbæzəl ˈðɛɹ.
 en-US	Mon to Fri	ˈməndeɪ tə ˈfɹaɪdeɪ
 en-US	A or B?	ˈeɪ əɹ ˈbiː?
 # en-GB: more rows.
+en-GB	Experts attribute this to the weather.	ˈɛkspɜːts əˈtɹɪbjuːt ˈðɪs tə ðə ˈwɛðə.
 en-GB	to eat	tuː ˈiːt
 en-GB	I do not know	aɪ də ˈnɒt ˈnəʊ
 en-GB	what do they want	ˈwɒt də ðeɪ ˈwɒnt
+en-GB	the use of force	ðə ˈjuːs əv ˈfɔːs
 en-GB	a 5 yr old	ə 5 ˈjɪəɹ ˈəʊld
 en-GB	for 120 yds.	fə 120 ˈjɑːdz.
+en-GB	drug abuse is	ˈdɹʌɡ əˈbjuːs ˈɪz
 en-GB	to and from	ˈtuː ənd ˈfɹɒm
 en-GB	I have to go	aɪ ˈhæf tə ˈɡəʊ
+en-GB	they have a car	ðeɪ ˈhæv ə ˈkɑː
+en-GB	we will present it	wi wəl pɹɪˈzɛnt ɪt
 en-GB	Where are you from?	ˈwɛəɹ ə jə ˈfɹɒm?
+en-GB	That year	ˈðæt ˈjɪə
 en-GB	From there he left	fɹəm ˈðɛə hi ˈlɛft
 en-GB	for some time	fə səm ˈtaɪm
 en-GB	there are two	ðəɹ ə ˈtuː
@@ -1018,10 +1067,18 @@ en-GB	for and against	ˈfɔːɹ ənd əˈɡɛnst
 en-GB	the centre of town	ðə ˈsɛntəɹ əv ˈtaʊn
 en-GB	the fire is hot	ðə ˈfaɪəɹ ɪz ˈhɒt
 en-GB	the foyer is big	ðə ˈfɔɪeɪ ɪz ˈbɪɡ
+en-GB	to transfer it	tə tɹænsˈfɜːɹ ɪt
+en-GB	the suspect	ðə ˈsʌspɛkt
+en-GB	alternate between	ˈɔːltəneɪt bɪˈtwiːn
+en-GB	the misuse of drugs	ðə mɪsˈjuːs əv ˈdɹʌɡz
 en-GB	do I know	duː aɪ ˈnəʊ
 en-GB	if you, too	ɪf juː, ˈtuː
+en-GB	an increase in prices	ən ˈɪnkɹiːs ɪn ˈpɹaɪsɪz
+en-GB	a close associate	ə ˈkləʊs əˈsəʊsiət
+en-GB	she has read it	ʃi həz ˈɹɛd ɪt
 en-GB	I read books	aɪ ˈɹiːd ˈbʊks
 en-GB	Do you read books?	də jə ˈɹiːd ˈbʊks?
+en-GB	to house the	tə ˈhaʊz ðə
 en-GB	The curate overdosed	ðə ˈkjʊəɹət ˈəʊvədəʊst
 en-GB	He saw St. Basil there.	hi ˈsɔː ˈseɪnt ˈbæzəl ˈðɛə.
 en-GB	Mon to Fri	ˈmʌndi tə ˈfɹaɪdi
@@ -1096,6 +1153,7 @@ it-IT	Venti forti e venti giorni	ˈvɛnti ˈfɔrti e ˈventi ˈdʒorni
 it-IT	Non me l'ho, te lo dico	non me ˈlɔ, te lo ˈdiko
 it-IT	usato come esca, che esca	uˈzato ˈkome ˈeska, ke ˈɛska
 # pt-BR: more rows.
+pt-BR	a colher de pau	a koˈʎɛʁ dʒi ˈpaw
 pt-BR	meia colher	ˈmejɐ koˈʎɛʁ
 pt-BR	1 colher (sopa)	1 koˈʎɛʁ (ˈsopɐ)
 pt-BR	o problema é seu.	u pɾoˈblẽmɐ ˈɛ ˈsew.

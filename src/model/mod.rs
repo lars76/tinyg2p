@@ -6,6 +6,7 @@ pub(crate) mod load;
 use crate::packed::Packed;
 use crate::stages::context::Context;
 use crate::stages::guess::crf::Crf;
+use crate::stages::heteronym::Heteronyms;
 use crate::stages::segment::lattice::Compounds;
 use classes::Classes;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -159,6 +160,8 @@ pub struct Language {
     pub compounds: Option<Compounds>,
     pub stress_onsets: FxHashSet<Vec<String>>,
     pub marks: Marks,
+    /// The words whose reading depends on the sentence (stages/heteronym.rs), in a model with a heteronyms section.
+    pub heteronyms: Option<Heteronyms>,
     /// The roles of the characters (classes.rs).
     pub classes: Classes,
 }

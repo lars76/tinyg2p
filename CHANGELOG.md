@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - British English (`en-GB`).
+- Words with several readings are read by their context (I read it, to read. die Band,
+  das Band).
 
 ### Changed
 - New models for all languages. The README has the accuracy.
