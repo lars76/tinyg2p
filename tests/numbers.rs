@@ -112,6 +112,13 @@ fn numbers_read_as_their_words() {
         ("de-DE", "§ 5a", "Paragraf fünf a"),
         ("de-DE", "Ö3 und MP3", "Ö drei und MP drei"),
         ("de-DE", "3 zu 5", "drei zu fünf"),
+        // Japanese: a numeral of kanji before a counter as digits, 末 as in 月末 but 中 alone, names.
+        ("ja-JP", "3本", "三本"),
+        ("ja-JP", "二〇一一年", "2011年"),
+        ("ja-JP", "一月二十八日", "1月28日"),
+        ("ja-JP", "100人中", "百人 中"),
+        ("ja-JP", "J1の", "ジェーワンの"),
+        ("ja-JP", "B2Bの", "ビーツービーの"),
         ("ko-KR", "５·１８", "5·18"),
     ] {
         let r = readers.entry(tag).or_insert_with(|| Reader::language(tag).unwrap());
@@ -154,12 +161,20 @@ fn numbers_that_stay() {
 #[test]
 fn a_number_is_one_word() {
     let (en, zh) = (Reader::language("en-US").unwrap(), Reader::language("zh-CN").unwrap());
+    let ja = Reader::language("ja-JP").unwrap();
     let w = zh.read("他2024年来", 3).unwrap();
     assert_eq!((w[1].start, w[1].end, w[1].reading.ipa()), (3, 10, "ə˞˥˩ liŋ˧˥ ə˞˥˩ sɨ˥˩ njɛn˧˥"));
     assert!(w[1].reading.p == 1.0 && w[1].alternatives.is_empty());
     let w = en.read("In 1984 we", 3).unwrap();
     assert_eq!((w[1].start, w[1].end), (3, 7));
     assert_eq!(w[1].reading.phones().iter().filter(|p| **p == " ").count(), 1);
+    assert_eq!(words(&ja, "３日に"), [(0, 6, "mikka".into()), (6, 9, "ɲi".into())]);
+    for s in ["3月末", "三億五千万人"] {
+        assert_eq!(words(&ja, s).iter().map(|w| (w.0, w.1)).collect::<Vec<_>>(), [(0, s.len())], "{s}");
+    }
+    // Two or three days are no 23. The day of a date is no time per day, as 1日3回 is.
+    assert_ne!(ja.ipa("二三日"), ja.ipa("23日"));
+    assert!(ja.ipa("2月1日3回").contains("tsɯitatɕi") && !ja.ipa("1日3回").contains("tsɯitatɕi"));
     let without = with_section("de-DE", None);
     assert_eq!((without.ipa("1984"), without.read("1984", 3).unwrap().len()), ("1984".into(), 0));
 }
@@ -172,6 +187,7 @@ fn every_byte_is_given_once() {
         ("en-US", "A\u{308} 1984 people, in 1984 A\u{308}, $5 and 3.14, the 3rd 0301234."),
         ("de-DE", "Im Jahr 1984 kamen 2,5 Mio. Euro am 3. Oktober um 10:30 Uhr, 5 %."),
         ("zh-CN", "他2024年有2个人，第2个，110路，３.１４，5%。"),
+        ("ja-JP", "３日に3月の10分、2024年頃に3本，3.14\u{200b}日"),
         // A sign after the number that is not NFC in the text (é as e and U+0301).
         ("fr-FR", "le 20 fe\u{301}vrier, l’œil"),
     ] {
@@ -188,13 +204,16 @@ fn every_byte_is_given_once() {
     }
 }
 
-/// A text of 1 MiB or more is read in pieces (text/mod.rs cuts), and reads as its lines do.
+/// A text of 1 MiB or more is read in pieces (text/mod.rs cuts), the number marks of the run keys cut to each piece,
+/// and reads as its lines do.
 #[test]
 fn big_text_reads_as_its_lines() {
-    let r = Reader::language("en-US").unwrap();
-    let unit = "In 1984 we had 1984 people.\n\n";
-    let n = (1 << 20) / unit.len() + 2;
-    assert_eq!(r.ipa(&unit.repeat(n)), r.ipa(unit).repeat(n));
+    for (tag, unit) in [("ja-JP", "３日に3月の10分、2024年頃に3本\n\n"), ("en-US", "In 1984 we had 1984 people.\n\n")]
+    {
+        let r = Reader::language(tag).unwrap();
+        let n = (1 << 20) / unit.len() + 2;
+        assert_eq!(r.ipa(&unit.repeat(n)), r.ipa(unit).repeat(n));
+    }
 }
 
 /// A numeral read by the roman key has its own span, the ordinal point included. A model without the key leaves it as

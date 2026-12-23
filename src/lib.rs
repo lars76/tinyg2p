@@ -1,5 +1,5 @@
 //! Fast, small and accurate grapheme-to-phoneme conversion: text to IPA, for German, English (American and
-//! British), French, Spanish, Italian, Brazilian Portuguese, Korean, Mandarin and Cantonese. A [`Reader`]
+//! British), French, Spanish, Italian, Brazilian Portuguese, Korean, Mandarin, Cantonese and Japanese. A [`Reader`]
 //! holds one language model.
 //!
 //! With the feature `models`, the shipped models are in the crate:
@@ -150,4 +150,4 @@ macro_rules! models {
         pub const LANGUAGES: [&str; MODELS.len()] = [$($tag),*];
     };
 }
-models!["de-DE", "en-GB", "en-US", "es-ES", "fr-FR", "it-IT", "ko-KR", "pt-BR", "yue", "zh-CN"];
+models!["de-DE", "en-GB", "en-US", "es-ES", "fr-FR", "it-IT", "ja-JP", "ko-KR", "pt-BR", "yue", "zh-CN"];

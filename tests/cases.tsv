@@ -68,6 +68,7 @@ de-DE	geht's geht’s geht´s geht`s	ˈɡeːts ˈɡeːts ˈɡeːts ˈɡeːts
 it-IT	l'amico l’amico l‘amico l`amico	laˈmiko laˈmiko laˈmiko laˈmiko
 # Emoji beside Mandarin and Japanese runs.
 zh-CN	我喜欢👍🏽北京	wo˧˥ ɕi˨˩˦xwan👍🏽peɪ˨˩˦tɕiŋ˥
+ja-JP	東京👍🏽です	toːkjoː👍🏽desɯ
 # Left single quote as apostrophe.
 de-DE	Das ist‘s	das ˈɪsts
 # Spanish acute accent used as an apostrophe keeps the word together
@@ -77,6 +78,8 @@ zh-CN	我喜欢<b>北京</b>。	wo˧˥ ɕi˨˩˦xwan<b>peɪ˨˩˦tɕiŋ˥</b>。
 zh-CN	请看https://www.example.org/foo网站	tɕʰiŋ˨˩˦ kʰan˥˩ https://www.example.org/foo waŋ˨˩˦ʈʂan˥˩
 zh-CN	请写信到name@host.org。	tɕʰiŋ˧˥ ɕje˨˩˦ɕin˥˩ taʊ˥˩ name@host.org。
 yue	我鍾意<b>香港</b>。	ŋɔ˩˧ tsuŋ˥ji˧<b>hœŋ˥kɔŋ˧˥</b>。
+ja-JP	<b>東京</b>に行く。	<b>toːkjoː</b>ɲi ikɯ。
+ja-JP	https://example.org/TV/A?b=c を見て	https://example.org/TV/A?b=c o mite
 # de-DE: more rows.
 de-DE	Hör auf – bitte	ˈhøːɐ ˈaʊf – ˈbɪtə
 # en-US: more rows.
@@ -824,6 +827,8 @@ pt-BR	Foram 1.500 refeições.	ˈfoɾɐ̃w ˈmiw i kĩˈɲẽtɐz ʁefejˈsõjs.
 ko-KR	아이오닉 5를 샀다.	aionik pʰaipɯlɯl satt͈a.
 ko-KR	빅4 구단이 이겼다.	pikpʰo kutani ikjʌtt͈a.
 ko-KR	10번 홀에서 쳤다.	sipp͈ʌn holesʌ tɕʰʌtt͈a.
+ja-JP	AKB48のライブ	eːkeːbiːjoɴdʑɯːhatɕi no ɾaibɯ
+ja-JP	3～5人が来た。	saɴɲiɴkaɾaɡoɲiɴ ɡa kita。
 zh-CN	Chang 2002，第181页	ˈtʃæŋ ə˞˥˩ liŋ˧˥ liŋ˧˥ ə˞˥˩，ti˥˩i˥ paɪ˨˩˦ pa˥ʂɨ˧˥ i˥ je˥˩
 zh-CN	杨荫榆（1884—1938）是	jaŋ˧˥ in˥ y˧˥（i˥ pa˥ pa˥ sɨ˥˩ ʈʂɨ˥˩ i˥ tɕjoʊ˨˩˦ san˥pa˥）ʂɨ˥˩
 zh-CN	並於1991到1993年任	piŋ˥˩ y˧˥ i˥tɕjoʊ˧˥tɕjoʊ˨˩˦ i˥ taʊ˥˩ i˥tɕjoʊ˧˥tɕjoʊ˨˩˦san˥njɛn˧˥ ʐən˥˩
@@ -993,6 +998,8 @@ fr-FR	en 1h53:35	ɑ̃n yn œʁ sɛ̃kɑ̃ttʁwa e tʁɑ̃tsɛ̃k səɡɔ̃d
 # A group of three digits after a comma, an ordinal in capitals, a month with a zero, a time cue before an amount, an old kanji form.
 es-ES	2,330 habitantes	ˈdos ˈmil tɾesˈθjentos ˈtɾejnta abiˈtantes
 en-US	the 13TH time	ðə ˈθəɹtiːnθ ˈtaɪm
+ja-JP	07月	ɕitɕiɡatsɯ
+ja-JP	學校	ɡakkoː
 # Signs in names, times, dates, French numbers before a noun, codes of letters and digits.
 en-US	AT&T, S&P 500, a Q&A, Salt & Pepper	eɪtiːəndˈtiː, ɛsəndˈpiː ˈfaɪv ˈhəndɹɪd, ə kjuːəndˈeɪ, ˈsɔlt ənd ˈpɛpəɹ
 en-US	2:00 PM, at 2:00, 9:00-10:00 am	ˈtuː piːˈɛm, ət ˈtuː əˈklɑk, ˈnaɪn tə ˈtɛn eɪˈɛm
@@ -1504,6 +1511,7 @@ en-US	I read books.	aɪ ˈɹiːd ˈbʊks.
 en-US	The scandal has dogged Smith for years.	ðə ˈskændəl həz ˈdɔɡd ˈsmɪθ fəɹ ˈjɪɹz.
 en-GB	The scandal has dogged Smith for years.	ðə ˈskændəl həz ˈdɒɡd ˈsmɪθ fə ˈjɪəz.
 en-US	It is in widespread use as a drug.	ɪt ɪz ɪn waɪdˈspɹɛd ˈjuːs əz ə ˈdɹəɡ.
+ja-JP	握った拳を振り上げた。	ɲiɡit takobɯɕi o ɸɯɾiaɡe ta。
 yue	個袋好重。	kɔ˧ tɔi˧˥ hou˧˥ tsʰuŋ˩˧。
 yue	呢件嘢太重，我搬唔郁。	ni˥ kin˨ jɛ˩˧ tʰai˧ tsʰuŋ˩˧，ŋɔ˩˧ pun˥ m̩˨˩ juk˥。
 yue	最重嘅元素。	tsɵy˧ tsʰuŋ˩˧ kɛ˧ jyn˨˩sou˧。
@@ -1772,7 +1780,7 @@ fr-FR	Ceux qui résident ici veulent gagner plus.	sø ki ʁezid isi vœl ɡaɲe 
 it-IT	I piloti perdono secondi, cose che capitano.	i piˈlɔti ˈpɛrdono seˈkondi, ˈkɔze ke ˈkapitano.
 it-IT	I principi azzurri hanno subito un torto.	i ˈprintʃipi adˈdzurri ˈanno suˈbito un ˈtɔrto.
 
-# == Mandarin and Cantonese
+# == Mandarin, Cantonese and Japanese
 # Mandarin, Cantonese and Japanese sentences: Latin words, digits, tone sandhi, simplified and half-width forms.
 zh-CN	我们明天去北京。	wo˨˩˦mən miŋ˧˥tʰjɛn˥ tɕʰy˥˩ peɪ˨˩˦tɕiŋ˥。
 zh-CN	他用iPhone给我发了一条微信。	tʰa˥ jʊŋ˥˩ ˈaɪfoʊn keɪ˧˥ wo˨˩˦ fa˥ lɤ i˥˩ tʰjaʊ˧˥ weɪ˥ɕin˥˩。
@@ -1797,6 +1805,18 @@ yue	銀行喺邊度？	ŋɐn˨˩hɔŋ˨˩ hɐi˧˥ pin˥tou˨？
 yue	我哋行路返屋企。	ŋɔ˩˧tei˨ haŋ˨˩lou˨ fan˥ uk˥kʰei˧˥。
 yue	佢話佢聽日唔得閒。	kʰɵy˩˧ wa˨ kʰɵy˩˧ tʰiŋ˥jɐt˨ m̩˨˩ tɐk˥han˨˩。
 yue	呢間餐廳嘅點心好好食。	ni˥kan˥ tsʰan˥tʰɛŋ˥ kɛ˧ tim˧˥sɐm˥ hou˧˥ hou˧˥sik˨。
+ja-JP	東京の学校に行った。	toːkjoː no ɡakkoː ɲi it ta。
+ja-JP	ラーメンを食べました。	ɾaːmeɴ o tabe maɕi ta。
+ja-JP	コンピューターが壊れた。	koɴpjɯːtaː ɡa kowaɾe ta。
+ja-JP	新しいスマートフォンを買いました。	ataɾaɕii sɯmaːtoɸoɴ o kai maɕi ta。
+ja-JP	私はiPhoneを使っています。	wataɕi wa aiɸoɴ o tsɯkat te i masɯ。
+ja-JP	今日は良い天気ですね。	kjoː wa joi teɴki desɯ ne。
+ja-JP	ジョン・スミスさんに会いました。	dʑoɴ・sɯmisɯ saɴ ɲi ai maɕi ta。
+ja-JP	ｶﾀｶﾅ	katakana
+ja-JP	「ありがとう」と言った。	「aɾiɡatoː」to it ta。
+ja-JP	明日、大阪へ行きます。	aɕita、oːsaka e iki masɯ。
+ja-JP	一万円	itɕimaɴeɴ
+ja-JP	3時に会いましょう。	saɴdʑi ɲi ai maɕoː。
 # Mandarin: readings that depend on the words around them.
 zh-CN	他为人很好。	tʰa˥ weɪ˧˥ ʐən˧˥ xən˧˥ xaʊ˨˩˦。
 zh-CN	为人民服务。	weɪ˥˩ʐən˧˥min˧˥fu˧˥u˥˩。
@@ -1840,6 +1860,34 @@ yue	生産	sɐŋ˥tsʰan˧˥
 yue	成交量	siŋ˨˩kau˥ lœŋ˨
 yue	佢考上咗大學。	kʰɵy˩˧ hau˧˥sœŋ˩˧ tsɔ˧˥ tai˨hɔk˨。
 yue	教下我點做。	kau˧ ha˩˧ ŋɔ˩˧ tim˧˥ tsou˨。
+# Japanese: counters, names, long vowels, bracketed readings.
+ja-JP	七分袖のシャツ	ɕitɕibɯsode no ɕatsɯ
+ja-JP	第6話	dai ɾokɯwa
+ja-JP	全国11カ所	dzeɴkokɯ dʑɯːikkaɕo
+ja-JP	3千万円	saɴdzeɴmaɴ eɴ
+ja-JP	1日当たり	itɕiɲitɕiataɾi
+ja-JP	1坪	çitotsɯbo
+ja-JP	2桁	ɸɯtaketa
+ja-JP	21世紀	ɲidʑɯːisseːki
+ja-JP	3本のペン	saɴboɴ no peɴ
+ja-JP	10分後	dʑɯppɯɴ ɡo
+ja-JP	2回目	ɲikaime
+ja-JP	3月に	saɴɡatsɯ ɲi
+ja-JP	5日付	itsɯkadzɯke
+ja-JP	2024年に3人	ɲiseɴɲidʑɯːjoneɴ ɲi saɴɲiɴ
+ja-JP	29日分かった	ɲidʑɯːkɯɲitɕiwakat ta
+ja-JP	宇野昌磨	ɯno ɕoːma
+ja-JP	神崎武法	kaɴdzaki takenoɾi
+ja-JP	決め台詞	kimedzeɾiɸɯ
+ja-JP	財務相	dzaimɯɕoː
+ja-JP	研究者	keɴkjɯːɕa
+ja-JP	国勢調査	kokɯseːtɕoːsa
+ja-JP	興南高	koːnaɴkoː
+ja-JP	円高	eɴdaka
+ja-JP	一歩	ippo
+ja-JP	疑問を抱いた。	ɡimoɴ o idai ta。
+ja-JP	金日成（キム・イルソン）	kimɯiɾɯsoɴ
+ja-JP	今大会	koɴtaikai
 # Cantonese: 為, 當, 著, 假, 來.
 yue	為甚麼你唔去？	wɐi˨sɐm˨mɔ˥ nei˩˧ m̩˨˩ hɵy˧？
 yue	你當冇事發生過啦。	nei˩˧ tɔŋ˧mou˩˧si˨ fat˧sɐŋ˥ kʷɔ˧ la˥。
@@ -1875,6 +1923,34 @@ yue	這是重要的組成部分。	tsɛ˧˥ si˨ tsuŋ˨jiu˧ tik˥ tsou˧˥siŋ
 yue	做為教師，我們要以身作則。	tsou˨wɐi˨˩ kau˧si˥，ŋɔ˩˧mun˨˩ jiu˧ ji˩˧sɐn˥tsɔk˧tsɐk˥。
 yue	他經常為學生演講。	tʰa˥ kiŋ˥sœŋ˨˩ wɐi˨ hɔk˨saŋ˥ jin˧˥kɔŋ˧˥。
 yue	他一直為香港服務。	tʰa˥ jɐt˥tsik˨ wɐi˨ hœŋ˥kɔŋ˧˥ fuk˨mou˨。
+# Japanese: verbs with two readings, 何 and 数 before katakana, long vowels, names.
+ja-JP	ドアが開く	doa ɡa akɯ
+ja-JP	ドアが開いた。	doa ɡa ai ta。
+ja-JP	イベントも行っている。	ibeɴto mo okonat te iɾɯ。
+ja-JP	東京にも行った。	toːkjoː ɲi mo it ta。
+ja-JP	損害を被った。	soɴɡai o koːmɯt ta。
+ja-JP	帽子を被る	boːɕi o kabɯɾɯ
+ja-JP	果汁が弾ける	kadʑɯː ɡa hadʑikeɾɯ
+ja-JP	何パーセント	naɴ paːseɴto
+ja-JP	数カ月後	sɯː kaɡetsɯ ɡo
+ja-JP	会員の方は無料です。	kaiiɴ no kata wa mɯɾjoː desɯ。
+ja-JP	内田正人前監督	ɯtɕida masato dzeɴkaɴtokɯ
+ja-JP	行政の長	ɡjoːseː no tɕoː
+ja-JP	五千万元を	ɡoseɴmaɴɡeɴ o
+ja-JP	菜の花館	nanohana kaɴ
+ja-JP	ぶどう畑	bɯdoːbatake
+ja-JP	三重塔	saɴdʑɯːnotoː
+ja-JP	郡上市美並町	ɡɯdʑoː ɕi minamitɕoː
+ja-JP	宇野昌磨が優勝した。	ɯno ɕoːma ɡa jɯːɕoː ɕi ta。
+# Japanese kanji numerals before a counter read as digits. Rows such as 八千代 and 十二分 stay.
+ja-JP	1日3回	itɕiɲitɕisaɴkai
+ja-JP	十五分後	dʑɯːɡoɸɯɴ ɡo
+ja-JP	一月二十八日の街	itɕiɡatsɯɲidʑɯːhatɕiɲitɕi no matɕi
+ja-JP	三億五千万円	saɴokɯɡoseɴmaɴeɴ
+ja-JP	二〇一一年	ɲiseɴdʑɯːitɕineɴ
+ja-JP	数千万円	sɯː seɴmaɴeɴ
+ja-JP	八千代市	jatɕijo ɕi
+ja-JP	十二分に	dʑɯːɲibɯɴ ɲi
 # Mandarin: 东西, 下载, 调出, 露, 哄.
 zh-CN	这条街东西长三公里。	ʈʂɤ˥˩ tʰjaʊ˧˥ tɕje˥ tʊŋ˥ɕi˥ʈʂʰaŋ˧˥ san˥ kʊŋ˥li˨˩˦。
 zh-CN	东西两侧	tʊŋ˥ɕi˥ljaŋ˨˩˦tsʰɤ˥˩
@@ -1909,8 +1985,16 @@ yue	他賺到很多錢。	tʰa˥ tsan˨ tou˧˥ hɐn˧˥ tɔ˥ tsʰin˧˥。
 yue	當時南寧城區多處受到冰雹。	tɔŋ˥si˨˩ nam˨˩niŋ˨˩ siŋ˨˩kʰɵy˥ tɔ˥ tsʰy˧ sɐu˨tou˧ piŋ˥pɔk˨。
 yue	白果喺開花時節，重可以用嚟做蜜源。	pak˨kʷɔ˧˥ hɐi˧˥ hɔi˥fa˥ si˨˩tsit˧，tsuŋ˨ hɔ˧˥ji˩˧ juŋ˨ lɐi˨˩ tsou˨ mɐt˨ jyn˨˩。
 # The spell section (ja-JP, ko-KR): its word list first, then letter names. Other words stay as written.
+ja-JP	ＪＲ東日本とＫＤＤＩ、AKB48のライブ	dʑeːaːɾɯ çiɡaɕiɲihoɴ to keːdiːdiːai、eːkeːbiːjoɴdʑɯːhatɕi no ɾaibɯ
+ja-JP	Ａ　ＢとSNSで	eː　biː to esɯenɯesɯ de
+ja-JP	ATMでNATOとiPhoneとFacebook、IPHONE、iphone	eːtiːemɯ de natoː to aiɸoɴ to ɸeisɯbɯkkɯ、aiɸoɴ、aiɸoɴ
+ja-JP	AさんとR&DとQ&A、caféとG7	eː saɴ to aːɾɯaɴdodiː to kjɯːaɴdoeː、café to dʑiːnana
+ja-JP	PouchとSHEINのWHO	Pouch to ɕiːiɴ no dabɯɾjɯːeitɕioː
+ja-JP	そして俺らはまた帝都へ帰っていった。	soɕite oɾe ɾa wa mata teːto e kaet te it ta。
 ko-KR	A씨가 LG에서 TV를 봤다.	eis͈ika elt͈ɕiesʌ tʰipilɯl pwatt͈a.
 ko-KR	NC가 KBO리그 R&D CCTV NATO 5G	ens͈ika kʰeipiolikɯ alɛnti s͈is͈itʰipi natʰo pʰaipɯtɕi
+# A Latin word with a letter outside the table stays whole, also with capitals beside it (spell.rs blocks).
+ja-JP	ATMéとÉA	ATMé to ÉA
 # Mandarin characters with several readings, names, neutral tone, third tone sandhi.
 zh-CN	他穿着一件大衣。	tʰa˥ ʈʂʰwan˥ʈʂɤ i˧˥ tɕjɛn˥˩ ta˥˩i˥。
 zh-CN	曾国藩是湖南人。	tsəŋ˥kwo˧˥fan˥ ʂɨ˥˩ xu˧˥nan˧˥ ʐən˧˥。
@@ -1947,6 +2031,18 @@ yue	著裝	tsœk˧tsɔŋ˥
 yue	猜度	tsʰai˥tɔk˨
 yue	收入率	sɐu˥jɐp˨ lɵt˧˥
 yue	重量	tsʰuŋ˩˧lœŋ˨
+# Japanese counters, suffix readings, reading in brackets.
+ja-JP	会議を行った。	kaiɡi o okonat ta。
+ja-JP	この方は先生です。	kono kata wa seɴseː desɯ。
+ja-JP	女子高	dʑoɕikoː
+ja-JP	3月末	saɴɡatsɯmatsɯ
+ja-JP	数キロ先	sɯː kiɾo saki
+ja-JP	何センチですか。	naɴseɴtɕi desɯ ka。
+ja-JP	漢字（かんじ）	kaɴdʑi
+ja-JP	沁（し）み入る	ɕimiiɾɯ
+ja-JP	1人と2人	çitoɾi to ɸɯtaɾi
+ja-JP	20歳	hatatɕi
+ja-JP	一日三回	itɕiɲitɕi saɴkai
 # Mandarin characters with several readings
 zh-CN	觉得，睡觉	tɕɥe˧˥tɤ，ʂweɪ˥˩tɕjaʊ˥˩
 zh-CN	银行行长	in˧˥xaŋ˧˥ xaŋ˧˥ʈʂaŋ˨˩˦
@@ -1972,6 +2068,23 @@ yue	出生率	tsʰɵt˥sɐŋ˥ lɵt˧˥
 yue	呢本書好重	ni˥ pun˧˥sy˥ hou˧˥ tsʰuŋ˩˧
 yue	係咪呀	hɐi˨ mɐi˨ a˧
 yue	講話。	kɔŋ˧˥ wa˨。
+# Japanese counters and number words
+ja-JP	三本、何本、三匹	saɴboɴ、naɴboɴ、saɴbiki
+ja-JP	一人、二人、四人	çitoɾi、ɸɯtaɾi、joɲiɴ
+ja-JP	3月に行く	saɴɡatsɯ ɲi ikɯ
+# More Japanese words
+ja-JP	お米、一歩	okome、ippo
+ja-JP	勉強机	beɴkjoːdzɯkɯe
+ja-JP	奉納相撲	hoːnoːdzɯmoː
+ja-JP	親思い	oja omoi
+# Japanese small tsu, long vowels, half-width kana
+ja-JP	ｶﾞｯｺｳ	ɡakkoː
+ja-JP	パーティー	paːtiː
+# Japanese particle after a noun and in a greeting; not in the word hai
+ja-JP	こんにちは。	koɴɲitɕiwa。
+ja-JP	東京へ行く	toːkjoː e ikɯ
+ja-JP	はい\nはい	ha i\nha i
+ja-JP	「では」	「de wa」
 # zh-CN: more rows.
 zh-CN	他淡淡地道：“好。”	tʰa˥ tan˥˩tan˥˩ tɤtaʊ˥˩：“xaʊ˨˩˦。”
 zh-CN	MP3a	MP3a
@@ -2085,3 +2198,44 @@ yue	1.5倍	jɐt˥ tim˧˥ ŋ̍˩˧ pʰui˩˧
 yue	1.5個鐘	jɐt˥ tim˧˥ ŋ̍˩˧ kɔ˧ tsuŋ˥
 yue	3k	sam˥ ˈkeɪ
 yue	小米14	siu˧˥ mɐi˩˧ sɐp˨sei˧
+# ja-JP: more rows.
+ja-JP	MP3	emɯpiːsɯɾiː
+ja-JP	1~2~3	1~2~3
+ja-JP	十五5年	dʑɯːɡo ɡoneɴ
+ja-JP	HK$5a	eitɕikeː$5a
+ja-JP	電話1	deɴwa itɕi
+ja-JP	電話1/2	deɴwa itɕiɲi
+ja-JP	10-12年	dʑɯːneɴkaɾadʑɯːɲineɴ
+ja-JP	1~2	itɕikaɾaɲi
+ja-JP	xTEL 2:1	xTEL ɲitaiitɕi
+ja-JP	電話9:30	deɴwa kɯdʑisaɴdʑɯppɯɴ
+ja-JP	女神様はもちろん嬉しい。	meɡamisama wa motɕiɾoɴ ɯɾeɕi i。
+ja-JP	ちなみに、こうした本。	tɕinamiɲi、koːɕita hoɴ。
+ja-JP	2024/3/5	ɲiseɴɲidʑɯːjoneɴsaɴɡatsɯitsɯka
+ja-JP	2024-03-05	ɲiseɴɲidʑɯːjoneɴsaɴɡatsɯitsɯka
+ja-JP	2024.3.5	ɲiseɴɲidʑɯːjoneɴsaɴɡatsɯitsɯka
+ja-JP	¥1,500	seɴɡoçakɯeɴ
+ja-JP	$100	çakɯdoɾɯ
+ja-JP	$1.5	itteɴɡodoɾɯ
+ja-JP	€50	ɡodʑɯːjɯːɾo
+ja-JP	100円	çakɯeɴ
+ja-JP	3-2で勝った	saɴɲi de kat ta
+ja-JP	2-1で勝った	ɲiːtɕi de kat ta
+ja-JP	2-0	ɲidzeɾo
+ja-JP	6-1 男子	ɾokɯitɕi daɴɕi
+ja-JP	3丁目2-1	saɴtɕoːmeɲiːtɕi
+ja-JP	渋谷区神南1-2-3	ɕibɯja kɯ dʑiɴnaɴ itɕiɲisaɴ
+ja-JP	10-15分	dʑɯppɯɴkaɾadʑɯːɡoɸɯɴ
+ja-JP	10-20人	dʑɯːɲiɴkaɾaɲidʑɯːɲiɴ
+ja-JP	3-4日	mikkakaɾajokka
+ja-JP	2023-2024	ɲiseɴɲidʑɯːsaɴkaɾaɲiseɴɲidʑɯːjoɴ
+ja-JP	9:00-17:00	kɯdʑikaɾadʑɯːɕitɕidʑi
+ja-JP	03-1234-5678	dzeɾosaɴitɕiɲisaɴjoɴɡoɾokɯnanahatɕi
+ja-JP	今日は-5℃です	kjoː wa mainasɯɡodo desɯ
+ja-JP	110番	çakɯtoːbaɴ
+ja-JP	2、3人	ɲisaɴɲiɴ
+ja-JP	4、5分	ɕiɡoɸɯɴ
+ja-JP	2、3回	ɲisaɴkai
+ja-JP	1、2年生	itɕiɲineɴsei
+ja-JP	16個人	dʑɯːɾokkodʑiɴ
+ja-JP	3人	saɴɲiɴ

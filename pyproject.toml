@@ -22,6 +22,7 @@ classifiers = [
   "Natural Language :: French",
   "Natural Language :: German",
   "Natural Language :: Italian",
+  "Natural Language :: Japanese",
   "Natural Language :: Korean",
   "Natural Language :: Portuguese (Brazilian)",
   "Natural Language :: Spanish",

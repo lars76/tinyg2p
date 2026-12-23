@@ -13,11 +13,10 @@ __all__ = ["G2P", "Word"]
 class Word(NamedTuple):
     """One word of a text read by G2P.read. start and end are character offsets into the text.
 
-    ipa and phones are the reading in context, the one G2P.ipa gives (French les in les amis reads lez).
-    p is its probability under the model, 1.0 when no model chose (an exception entry, letter names, a
-    number, a rule). It is not an accuracy estimate. alternatives are the next readings, most probable
-    first, each a Word with no alternatives. All p sum to at most 1, up to rounding. ipa comes first even
-    where an alternative is more probable.
+    ipa and phones are the reading in context, the one G2P.ipa gives (French les in les amis reads lez). p is its
+    probability under the model, 1.0 when no model chose (an exception entry, letter names, a number, a rule) and always
+    in zh-CN, yue and ja-JP. It is not an accuracy estimate. alternatives are the next readings, most probable first,
+    each a Word without alternatives. One of them may be more probable than ipa. All p sum to at most 1.
     """
 
     start: int

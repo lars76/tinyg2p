@@ -118,6 +118,10 @@ fn decomposed_text_reads_as_composed() {
     ] {
         same(g.get(lang), text);
     }
+    let ja = Reader::language("ja-JP").unwrap();
+    for text in ["ぱ\u{3099}", "が\u{3099}", "がっこうのぱん"] {
+        same(&ja, text);
+    }
 }
 
 /// Reads text(8 n) once in less than 3 times the time of eight reads of text(n), each with an empty cache. Linear time
@@ -147,7 +151,7 @@ fn reads_in_linear_time(r: &Reader, n: usize, text: impl Fn(usize) -> String) {
 /// starts a new stretch (text/mod.rs nfc_start).
 #[test]
 fn long_texts_read_in_linear_time() {
-    let readers = ["en-US", "zh-CN"].map(|l| Reader::language(l).unwrap());
+    let readers = ["en-US", "zh-CN", "ja-JP"].map(|l| Reader::language(l).unwrap());
     for piece in [
         "<b>",
         "<!-- ",
@@ -183,6 +187,42 @@ fn long_texts_read_in_linear_time() {
     .take(20_000)
     .collect();
     reads_in_linear_time(&readers[1], 2_500, |n| text.chars().take(n).collect());
+}
+
+/// Where NFC moves a mark across the edge of a word of a run model, each byte of the caller's text is in exactly one
+/// span of read or between them, and read rebuilds ipa. A Latin letter before a voicing mark is a foreign word with its
+/// marks, in NFC. A zero-width character inside a run is in the span of the unit before it, also where a long run is
+/// cut.
+#[test]
+fn every_byte_of_the_text_is_given_once() {
+    let (ja, zh) = (Reader::language("ja-JP").unwrap(), Reader::language("zh-CN").unwrap());
+    let given_once = |r: &Reader, s: &str| {
+        let (mut rebuilt, mut at, words) = (String::new(), 0, r.read(s, 3).unwrap());
+        for w in &words {
+            assert!(at <= w.start && w.start <= w.end && w.end <= s.len(), "{s:?}: {}-{} after {at}", w.start, w.end);
+            rebuilt.push_str(&s[at..w.start]);
+            rebuilt.push_str(w.reading.ipa());
+            at = w.end;
+        }
+        rebuilt.push_str(&s[at..]);
+        let ipa = r.ipa(s);
+        assert_eq!(rebuilt.replace(' ', ""), ipa.replace(' ', ""), "{s:?}");
+        (ipa, words.iter().map(|w| (w.start, w.end)).collect::<Vec<_>>())
+    };
+    for (s, want) in [
+        ("A\u{3099}\u{30a}", "\u{c5}\u{3099}"),
+        ("n\u{3099}\u{323}", "\u{1e47}\u{3099}"),
+        ("x\u{302}\u{3099}", "x\u{3099}\u{302}"),
+    ] {
+        assert_eq!((ja.ipa(s), ja.read(s, 3).unwrap().len()), (want.to_string(), 0), "{s:?}");
+    }
+    for (s, want, spans) in [("か\u{301}\u{3099}", "ɡa", vec![(0, 8)]), ("先生\u{200b}方", "seɴseːɡata", vec![(0, 12)])]
+    {
+        assert_eq!(given_once(&ja, s), (want.to_string(), spans), "{s:?}");
+    }
+    let long: Vec<&str> = (0..300).map(|i| ["我", "们", "得", "去"][i % 4]).collect();
+    let (_, spans) = given_once(&zh, &long.join("\u{200b}"));
+    assert!(spans.windows(2).all(|x| x[0].1 == x[1].0), "{spans:?}");
 }
 
 #[test]
@@ -293,7 +333,7 @@ fn unknown_language_unwraps_with_a_message() {
 }
 
 /// What ipa writes between two words that touch, and between a word and a letter next to it: the gap of a run model
-/// (zh-CN, yue), else nothing.
+/// (zh-CN, yue, ja-JP), else nothing.
 fn gap(lang: &str) -> String {
     let head: serde_json::Value = serde_json::from_slice(unpacked(lang).split(|&b| b == 0).next().unwrap()).unwrap();
     head["runs"]["gap"].as_str().unwrap_or_default().to_string()
