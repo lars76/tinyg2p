@@ -234,6 +234,34 @@ fn address_end(
     run.1.filter(|_| run.0 > i)
 }
 
+/// address_end in a script without spaces, whose letters are own: an address may touch them (请看https://x.org网站).
+pub(crate) fn own_address(
+    s: &str,
+    i: usize,
+    own: impl Fn(char) -> bool,
+    run: &mut (usize, Option<usize>),
+) -> Option<usize> {
+    let e = address_end(s, i, |c| is_letter(c) && !own(c), &own, run)?;
+    Some(if s[..e].ends_with('>') { e } else { i + s[i..e].find(own).unwrap_or(e - i) })
+}
+
+/// The addresses, markdown images, character references and tags of s (own_address), start and end, in order.
+pub(crate) fn addresses(s: &str, own: impl Fn(char) -> bool) -> Vec<(usize, usize)> {
+    let (mut out, mut memo, mut end, mut inside) = (vec![], (0, None), 0, false);
+    for (i, c) in s.char_indices() {
+        if i >= end
+            && c.is_alphanumeric()
+            && !inside
+            && let Some(e) = own_address(s, i, &own, &mut memo).filter(|&e| e > i)
+        {
+            out.push((i, e));
+            end = e;
+        }
+        inside = c.is_ascii_alphanumeric();
+    }
+    out
+}
+
 /// One word of a text: byte offsets start..end.
 #[derive(Clone, Copy)]
 pub struct Token {
@@ -245,6 +273,24 @@ pub struct Token {
     /// Whether the word is in capitals on a line in capitals, and whether it is on such a line (see mark_capitals).
     caps: bool,
     line: bool,
+}
+
+/// The end of the letters of s from byte i on, those that letter holds, with an apostrophe between two of them (Don't).
+pub(crate) fn letters_end(
+    s: &str,
+    i: usize,
+    letter: impl Fn(char) -> bool,
+    apostrophe: impl Fn(char) -> bool,
+) -> usize {
+    let mut j = i;
+    loop {
+        j = s.len() - s[j..].trim_start_matches(&letter).len();
+        let mut rest = s[j..].chars();
+        match (rest.next(), rest.next()) {
+            (Some(a), Some(b)) if j > i && apostrophe(a) && letter(b) && b.is_alphabetic() => j += a.len_utf8(),
+            _ => return j,
+        }
+    }
 }
 
 impl Token {

@@ -10,8 +10,10 @@ use crate::stages::context::{Context, ContextFile, PairMap};
 use crate::stages::guess::crf::{Crf, LetterFile};
 use crate::stages::guess::features::{Form, Spelling, Stress};
 use crate::stages::heteronym::{Heteronyms, HeteronymsFile};
+use crate::stages::numbers::{Numbers, NumbersFile};
 use crate::stages::scan::{LONG, is_letter, unjoined};
 use crate::stages::segment::lattice::{CompoundFile, Compounds};
+use crate::stages::spell::{Spell, SpellFile};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 use unicode_script::{Script, UnicodeScript};
@@ -89,6 +91,10 @@ struct File {
     context: Option<ContextFile>,
     #[serde(default)]
     transliteration: FxHashMap<char, String>,
+    /// The number pass (stages/numbers.rs NumbersFile). Absent: digits stay as written.
+    numbers: Option<NumbersFile>,
+    /// The spell pass (stages/spell.rs SpellFile). Absent: words of other letters stay as written.
+    spell: Option<SpellFile>,
     /// The words whose reading depends on the sentence (stages/heteronym.rs HeteronymsFile). Absent: none.
     heteronyms: Option<HeteronymsFile>,
 }
@@ -258,6 +264,10 @@ fn language(text: &str, tail: Option<&[u8]>) -> Result<Language, String> {
     }
     let form = spelling.form;
     let classes = Classes::new(f.classes)?;
+    refuse(roman_numerals.is_empty() && f.numbers.as_ref().is_some_and(|n| n.roman.is_some()), || {
+        "model numbers roman: without roman_numerals".into()
+    })?;
+    let numbers = f.numbers.take().map(Numbers::new).transpose()?;
     // The reader compares these with words in the model's form without joiners (Language::straight). A letter cannot
     // change its form, so a letter key must be in it already.
     f.exceptions = formed(f.exceptions, form);
@@ -374,6 +384,8 @@ fn language(text: &str, tail: Option<&[u8]>) -> Result<Language, String> {
         stress_onsets: stress_onsets.iter().map(|x| x.split_terminator('.').map(String::from).collect()).collect(),
         crf,
         compounds: f.compound.map(Compounds::new).transpose()?,
+        numbers,
+        spell: f.spell.map(Spell::new).transpose()?,
         heteronyms: f.heteronyms.map(|h| Heteronyms::new(h, &binary)).transpose()?,
         classes,
     })

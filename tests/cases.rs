@@ -74,6 +74,16 @@ fn heteronyms_read_as_in_pieces() {
     assert_eq!(g.ipa(&unit.repeat(n)), g.ipa(&unit).repeat(n));
 }
 
+/// A numbered list after a sentence, 1.4 MiB: the line break after must. is no cut, since blessed after the list number
+/// does not read as at the start of a sentence.
+#[test]
+fn big_text_with_a_list_reads_as_its_lines() {
+    let g = Reader::language("en-US").unwrap();
+    let unit = "He must.\n2. blessed are the poor.\n";
+    assert_eq!(g.ipa(unit), "hi ˈməst.\nˈtuː. ˈblɛst əɹ ðə ˈpʊɹ.\n");
+    assert_eq!(g.ipa(&unit.repeat(60_000)), g.ipa(unit).repeat(60_000));
+}
+
 /// Text typed in NFD (A and U+0308 for Ä) reads as the same text in NFC, and the spans of read hold the text of the
 /// caller. Text that stays as written stays in NFD, so both are compared in NFC.
 #[test]

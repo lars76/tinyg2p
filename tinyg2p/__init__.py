@@ -15,9 +15,9 @@ class Word(NamedTuple):
 
     ipa and phones are the reading in context, the one G2P.ipa gives (French les in les amis reads lez).
     p is its probability under the model, 1.0 when no model chose (an exception entry, letter names, a
-    rule). It is not an accuracy estimate. alternatives are the next readings, most probable first, each a
-    Word with no alternatives. All p sum to at most 1, up to rounding. ipa comes first even where an
-    alternative is more probable.
+    number, a rule). It is not an accuracy estimate. alternatives are the next readings, most probable
+    first, each a Word with no alternatives. All p sum to at most 1, up to rounding. ipa comes first even
+    where an alternative is more probable.
     """
 
     start: int
@@ -70,7 +70,7 @@ class G2P:
             return self._now.read(_SURROGATE.sub("\ufffd", s), Word, k)
 
     def ipa(self, s: str) -> str:
-        """s with each word replaced by its IPA reading in context. Lone surrogates stay as written."""
+        """s with each word and number replaced by its IPA reading in context. Lone surrogates stay as written."""
         try:
             return self._now.ipa(s)
         except UnicodeEncodeError:

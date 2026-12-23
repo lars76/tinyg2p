@@ -158,6 +158,65 @@ impl<'a> Composed<'a> {
         Composed { s, text: Cow::Owned(text), changed, pairs, numbers: vec![] }
     }
 
+    /// The text with its Roman numerals and digit spans written out, then its bracketed readings, then its words of
+    /// other letters and its signs. Each is a changed stretch without splits, so a span inside it maps to all of it in
+    /// s.
+    fn numbered(self, lang: &Language) -> Composed<'a> {
+        let letter = |c: char| {
+            c.to_lowercase()
+                .all(|l| lang.letter_names.contains_key(&l) || lang.spell.as_ref().is_some_and(|x| x.names(l)))
+        };
+        // The letters of a Roman numeral that no rule read (XIV2) stay as written.
+        let named = |w: &str| w.chars().all(letter) && (w.chars().count() == 1 || !lang.word(w).is_empty());
+        let romans = lang.numbers.as_ref().and_then(|x| x.romans(&self.text, &|w| lang.roman_value(w)));
+        let n = self.replaced(romans, false);
+        let numbers = lang.numbers.as_ref().and_then(|x| x.rewrite(&n.text, &|_| false, &|_| 0, &named));
+        let n = n.replaced(numbers, false);
+        let free = |n: &Composed, a: usize, b: usize| {
+            n.changed.get(n.changed.partition_point(|x| x[1] <= a)).is_none_or(|x| x[0] >= b)
+        };
+        let spelled = lang.spell.as_ref().and_then(|x| x.rewrite(&n.text, |a, b| free(&n, a, b)));
+        n.replaced(spelled, true)
+    }
+
+    /// self with its text replaced by a new text, self if there is none. Each of its spans [a, b, a2, b2] says that
+    /// bytes a..b became a2..b2. It becomes a changed stretch and takes in those inside it (août in NFD).
+    fn replaced(self, new: Option<(String, Vec<[usize; 4]>)>, gloss: bool) -> Composed<'a> {
+        let Some((text, spans)) = new else { return self };
+        // A byte of the old text outside the spans in text.
+        let moved = |i: usize| match spans.partition_point(|y| y[1] <= i).checked_sub(1) {
+            Some(k) => i + spans[k][3] - spans[k][1],
+            None => i,
+        };
+        let (mut changed, mut pairs, mut k) = (vec![], vec![], 0);
+        for x in self.changed.iter().map(Some).chain([None]) {
+            while let Some(&[a, b, a2, b2]) = spans.get(k).filter(|y| x.is_none_or(|x| y[0] < x[0])) {
+                changed.push([a2, b2, self.at(a, false), self.at(b, true), pairs.len(), pairs.len()]);
+                k += 1;
+            }
+            if let Some(&[a, b, sa, sb, p, q]) = x {
+                // A stretch inside a span (the û of 20 août in NFD) is part of the span's own stretch.
+                if k > 0 && spans[k - 1][0] <= a && b <= spans[k - 1][1] {
+                    continue;
+                }
+                let at = pairs.len();
+                pairs.extend(self.pairs[p..q].iter().map(|&(t, u)| (moved(t), u)));
+                changed.push([moved(a), moved(b), sa, sb, at, pairs.len()]);
+            }
+        }
+        let mut numbers: Vec<(usize, usize, bool)> =
+            self.numbers.iter().map(|x| (moved(x.0), moved(x.1), x.2)).collect();
+        numbers.extend(spans.iter().map(|y| (y[2], y[3], gloss)));
+        numbers.sort_unstable();
+        Composed { s: self.s, text: Cow::Owned(text), changed, pairs, numbers }
+    }
+
+    /// The written number that bytes a..b of text overlap, as its index in numbers.
+    fn number(&self, a: usize, b: usize) -> Option<usize> {
+        let k = self.numbers.partition_point(|x| x.1 <= a);
+        self.numbers.get(k).filter(|x| x.0 < b).map(|_| k)
+    }
+
     /// The ends of the written numbers in bytes lo..=hi of text, moved by -lo, for the context walk. A number joined by
     /// a hyphen to the letter before it is part of a name (F-16) and left out.
     fn ends(&self, lang: &Language, lo: usize, hi: usize) -> Vec<usize> {
@@ -190,20 +249,51 @@ impl<'a> Composed<'a> {
         if next.0 == i || up { next.1 } else { before.1 }
     }
 
-    /// The words of read with their spans in text moved to s, each after the span before, as ipa replaces them
-    /// (chunk).
-    fn spans(&self, words: Vec<Word>) -> Vec<Word> {
+    /// The words of read with their spans moved to s. The words that overlap a written number become one word, with the
+    /// counter that touches it. Its phones are theirs with the gap between them, its probability is 1.
+    fn spans(&self, lang: &Language, words: Vec<Word>) -> Vec<Word> {
         let (mut out, mut last): (Vec<Word>, usize) = (vec![], 0);
+        // The written number of the last word of out and its end in text.
+        let (mut num, mut end): (Option<usize>, usize) = (None, 0);
+        // The readings after that of the last word of out that join it, put together once.
+        let mut parts: Vec<Packed> = vec![];
+        let join = |out: &mut Vec<Word>, parts: &mut Vec<Packed>| {
+            if let Some(w) = out.last_mut().filter(|_| !parts.is_empty()) {
+                let rest = parts.iter().flat_map(|x| std::iter::once(" ").chain(x.phones()));
+                w.reading.packed = Packed::new(w.reading.packed.phones().chain(rest));
+                parts.clear();
+            }
+        };
         for w in words {
+            let k = self.number(w.start, w.end);
+            // The last written number the word overlaps, since a word may run over several (1조3308억27000만).
+            let k_last = k.map(|i| i + self.numbers[i + 1..].iter().take_while(|x| x.0 < w.end).count());
+            let counter = num.is_some_and(|i| self.numbers[i].1 == end && end == w.start && !self.numbers[i].2)
+                && lang.numbers.as_ref().is_some_and(|x| x.counters.contains(&self.text[w.start..w.end]));
+            if let Some(prev) = out.last_mut().filter(|_| num.is_some() && (k == num || k.is_none() && counter)) {
+                parts.push(w.reading.packed);
+                (num, end, last) = (k_last.or(num), w.end.max(end), self.at(w.end, true).max(last));
+                prev.end = last;
+                continue;
+            }
             let start = self.at(w.start, false).max(last);
-            last = self.at(w.end, true).max(start);
-            out.push(Word { start, end: last, ..w });
+            (num, end, last) = (k_last, w.end, self.at(w.end, true).max(start));
+            let (reading, alternatives) = match k {
+                Some(_) => (Reading { p: 1.0, ..w.reading }, vec![]),
+                None => (w.reading, w.alternatives),
+            };
+            join(&mut out, &mut parts);
+            out.push(Word { start, end: last, reading, alternatives });
         }
+        join(&mut out, &mut parts);
         out
     }
 
-    /// The caller's text at bytes a..b of text, the gap from the end of one span to the start of the next.
+    /// The caller's text at bytes a..b of text, a gap between two spans. Inside a written number it is the text itself.
     fn orig(&self, a: usize, b: usize) -> &str {
+        if a < b && self.number(a, b).is_some_and(|k| self.numbers[k].0 <= a && b <= self.numbers[k].1) {
+            return &self.text[a..b];
+        }
         let x = self.at(a, true);
         &self.s[x..self.at(b, false).max(x)]
     }
@@ -246,7 +336,7 @@ pub struct Word {
 /// walk runs over the picks, as in ipa. Each other reading is pushed into a copy of the walk, then the next word's
 /// pick, which gives that reading in context. Readings that become the same add up.
 pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word> {
-    let n = Composed::new(s);
+    let n = Composed::new(s).numbered(lang);
     let s = &*n.text;
     let nums = n.marks(0, s.len());
     let (tokens, keys) = scanned(s, lang, &nums);
@@ -343,7 +433,7 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
         let reading = readings.next().expect("Dist::new puts the pick first");
         out.push(Word { start: t.start, end, reading, alternatives: readings.collect() });
     }
-    n.spans(out)
+    n.spans(lang, out)
 }
 
 /// Byte offsets that cut s into at most n pieces, each at the first line break after its share of s where scan.rs
@@ -422,7 +512,7 @@ fn chunk<'a, 'b>(
 /// are all cached, then reads the missing words. The second round finishes, unless another call emptied the cache
 /// meanwhile.
 pub fn ipa(cache: &Cache, lang: &Language, s: &str) -> String {
-    let n = Composed::new(s);
+    let n = Composed::new(s).numbered(lang);
     let s = &*n.text;
     let pool = (s.len() >= BIG).then(pool).flatten();
     let cut = cuts(s, pool.as_ref().map_or(1, |p| (4 * p.current_num_threads()).max(s.len() / BIG)), &lang.classes);

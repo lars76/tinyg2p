@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - British English (`en-GB`).
+- Numbers are read as words in all languages: amounts, dates, times, money, units, phone
+  numbers. Version 0.2.0 left digits as written. English reads 2½ too, 1/2 still stays as
+  written.
+- Roman numerals in the European languages (Louis XIV, World War II).
 - Words with several readings are read by their context (I read it, to read. die Band,
   das Band).
+- & between two words is read in English and German (Salt & Pepper), and
+  in names of capitals (R&D).
 
 ### Changed
 - New models for all languages. The README has the accuracy.

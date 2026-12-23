@@ -77,7 +77,7 @@ impl Reader {
         std::mem::forget(std::mem::take(&mut self.cache));
     }
 
-    /// s with each word that has a reading replaced by its phone string in context. The dot of an
+    /// s with each word and number that has a reading replaced by its phone string in context. The dot of an
     /// abbreviation inside a sentence is dropped. Everything else stays as it was. Text typed in NFD reads as the same
     /// text in NFC.
     ///

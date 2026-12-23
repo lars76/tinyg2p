@@ -21,4 +21,4 @@ class Core:
     ) -> list[T]:
         """G2P.read with cls in place of Word."""
     def ipa(self, s: str) -> str:
-        """s with each word replaced by its IPA reading in context."""
+        """s with each word and number replaced by its IPA reading in context."""

@@ -4,11 +4,11 @@ export interface Word {
   end: number;
   /** The reading in context, the one G2P.ipa gives. */
   ipa: string;
-  /** The reading, one item per sound. ˈ is an item of its own. */
+  /** The reading, one item per sound. ˈ is an item of its own, and so is the space between the words of a number. */
   phones: string[];
   /**
    * The probability of ipa under the reader's own model, 1 when no model chose anything (an exception entry, letter
-   * names, a rule). Not an accuracy estimate.
+   * names, a number, a rule). Not an accuracy estimate.
    */
   p: number;
   /** At most k - 1 other readings, most probable first, each with no alternatives. */
@@ -40,7 +40,7 @@ export declare class G2P {
    * k, so keep one k per reader.
    */
   read(text: string, k?: number): Word[];
-  /** text with each word replaced by its IPA reading in context. A lone surrogate comes back as U+FFFD. */
+  /** text with each word and number replaced by its IPA reading in context. A lone surrogate comes back as U+FFFD. */
   ipa(text: string): string;
   /** Free the WebAssembly memory of the model and its cache. After it, read and ipa throw, and free does nothing. */
   free(): void;

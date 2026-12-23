@@ -40,7 +40,7 @@ impl Model {
         Ok(Model(Reader::new(model)?))
     }
 
-    /// s with each word that has a reading replaced by its phone string in context.
+    /// s with each word and number that has a reading replaced by its phone string in context.
     pub fn ipa(&self, s: &str) -> String {
         self.0.ipa(s)
     }

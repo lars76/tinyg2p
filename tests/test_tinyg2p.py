@@ -107,12 +107,14 @@ def test_unknown_language(lang):
 
 
 def rebuild(s, words):
-    # The text between two words stays as written.
+    # The text between two words stays as written. The words of a sign right after a letter (HK$5) stand apart.
     out, at = [], 0
-    for w in words:
+    for i, w in enumerate(words):
         assert at <= w.start < w.end <= len(s) and "".join(w.phones) == w.ipa
         assert all(p == "ˈ" or "ˈ" not in p for p in w.phones)
-        out += [s[at:w.start], w.ipa]
+        mid = s[at:w.start]
+        sign = " " if i and not mid and s[at - 1].isalpha() and not s[at].isalnum() else ""
+        out += [sign, mid, w.ipa]
         at = w.end
     return "".join(out) + s[at:]
 
@@ -147,19 +149,20 @@ def words(core, s):
 
 
 def test_glued():
-    # An alphabet without case is cut where its letters meet numerals or foreign letters: 개개 holds after 2022. Numerals
-    # and capitals stay as written.
+    # An alphabet without case is cut where its letters meet numerals or foreign letters: 개개 holds after 2022. With a
+    # numbers section the numeral and its counter are one word, and the spell section spells LG and A.
     read = functools.partial(words, jamo())
     assert read("3개") == [(1, 2, "kɛ")]
     assert read("2022개개 LG한국어 한국어19개, 3개-한국어") == [(4, 6, "kɛɡɛ"), (9, 12, "hankukʌ"), (13, 16, "hankukʌ"), (18, 19, "kɛ"), (22, 23, "kɛ"), (24, 27, "hankukʌ")]
-    assert [(w.start, w.end) for w in reader("ko-KR").read("2022년 3개 LG전자 A씨는 Seoul에서")] == [(4, 5), (7, 8), (11, 13), (15, 17), (23, 25)]
+    assert [(w.start, w.end) for w in reader("ko-KR").read("2022년 3개 LG전자 A씨는 Seoul에서")] == [(0, 5), (6, 8), (9, 13), (14, 17), (18, 25)]
     # The cut depends on the letter at the meeting: a cased x in the alphabet changes nothing for 개. A letter of the
     # alphabet is never foreign, also when its script is Common (ー).
     letters = {c: {"labels": [p], "rows": {}} for c, p in {"ᄀ": "k", "ᅢ": "ɛ", "x": "ks", "ー": ""}.items()}
     read = functools.partial(words, jamo(letters=letters, exceptions={}))
     assert read("2022개 x2022개 개ー개") == [(4, 5, "kɛ"), (11, 12, "kɛ"), (13, 16, "kɛkɛ")]
-    # In a cased alphabet letters glued to a numeral stay as written, a hyphen part without one is read.
-    assert reader("de-DE").ipa("2022er CO2 iPhone15 F-16") == "2022er CO2 iPhone15 ˈɛf-16"
+    # In a cased alphabet the numbers section reads a numeral with the letters glued to it: an ending of the numeral
+    # (2022er) or a code (CO2, F-16).
+    assert reader("de-DE").ipa("2022er CO2 iPhone15 F-16") == "ˈtsvaɪtaʊzənttsvaɪʊnttsvantsɪɡɐ tseːˈoː ˈtsvaɪ ˈaɪfɔʊn ˈfʏnftseːn ˈɛfzɛçtseːn"
 
 
 def test_nfd_keys():

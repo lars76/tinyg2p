@@ -2,12 +2,15 @@
 
 pub(crate) mod classes;
 pub(crate) mod load;
+pub(crate) mod rbnf;
 
 use crate::packed::Packed;
 use crate::stages::context::Context;
 use crate::stages::guess::crf::Crf;
 use crate::stages::heteronym::Heteronyms;
+use crate::stages::numbers::Numbers;
 use crate::stages::segment::lattice::Compounds;
+use crate::stages::spell::Spell;
 use classes::Classes;
 use rustc_hash::{FxHashMap, FxHashSet};
 use unicode_script::Script;
@@ -160,6 +163,10 @@ pub struct Language {
     pub compounds: Option<Compounds>,
     pub stress_onsets: FxHashSet<Vec<String>>,
     pub marks: Marks,
+    /// The number pass (stages/numbers.rs), in a model with a numbers section.
+    pub numbers: Option<Numbers>,
+    /// The spell pass (stages/spell.rs), in a model with a spell section.
+    pub spell: Option<Spell>,
     /// The words whose reading depends on the sentence (stages/heteronym.rs), in a model with a heteronyms section.
     pub heteronyms: Option<Heteronyms>,
     /// The roles of the characters (classes.rs).

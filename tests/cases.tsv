@@ -7,7 +7,7 @@ en-US	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 de-DE	β-Blocker	β-ˈblɔkɐ
 en-US	प्रेत	प्रेत
 # Web and e-mail addresses and character references stay as written.
-pt-BR	O preço subiu para R$ 5 mil, ou US$ 1 mil.	u ˈpɾesu suˈbiw paɾɐ R$ 5 ˈmiw, ow uˈɛsi$ 1 ˈmiw.
+pt-BR	O preço subiu para R$ 5 mil, ou US$ 1 mil.	u ˈpɾesu suˈbiw paɾɐ ˈsĩku ˈmiw ʁeˈajs, ow ˈũ ˈmiw ˈdɔlɐɾis.
 # A word with an apostrophe before or after it is looked up with that apostrophe.
 en-US	'em and rock 'n' roll	'əm ənd ˈɹɑk 'ən' ˈɹoʊl
 # Latin letters the model does not know are decomposed or mapped by a table. Other letters are dropped.
@@ -31,21 +31,23 @@ de-DE	sooo AMEEEEN #OlafScholz	ˈzoː ˈaːmən #ˈoːlafˈʃɔlts
 # One to three lower-case letters in brackets right after a word are not read.
 de-DE	Student(inn)en und Arbeits(un)recht	ʃtuˈdɛnt(inn)en ʊnt ˈaʁbaɪts(un)ˈʁɛçt
 # An English 's after a space takes the form of the ending for the word before it on the same line.
-en-US	's alone, 1990 's, and\n's	's əˈloʊn, 1990 's, ənd\n's
+en-US	's alone, 1990 's, and\n's	's əˈloʊn, naɪnˈtiːn ˈnaɪnti 'z, ənd\n's
 # Phone notation, Spanish: glides, unstressed prepositions, equal vowel letters, nn.
 es-ES	hay causa ion	ˈaj ˈkawsa iˈon
 es-ES	Affleck Freddie buffet obvio pizza blogger	ˈaflek ˈfɾedi buˈfe ˈobbjo ˈpitsa bloˈɡeɾ
 es-ES	rosa honra alrededor Israel	ˈrosa ˈonra alredeˈdoɾ israˈel
 es-ES	pero perro caro carro	peɾo ˈpero ˈkaɾo ˈkaro
 # Robustness: the acute accent ´ between letters joins them like an apostrophe, and alone it stays as written.
-fr-FR	2010 l´entreprise	2010 lɑ̃tʁəpʁiz
+fr-FR	2010 l´entreprise	dø mil dis lɑ̃tʁəpʁiz
 # A German gender sign before a listed ending joins the word and is dropped. *n and *e are not listed (El*n).
 de-DE	eine:n	aɪnən
 de-DE	Lehrer:in und Mitarbeiter*in	ˈleːʁəʁɪn ʊnt ˈmɪtaʁbaɪtəʁɪn
 de-DE	Liebe*r Leser*in	ˈliːbɐ ˈleːzəʁɪn
 # HTML tags, link targets and images stay as written. < and > in prose start no tag. Markdown words are read.
-en-US	x < y and y > z, if a<b and c>d, 3<5	ˈɛks < ˈwaɪ ənd ˈwaɪ > ˈziː, ɪf ə<ˈbiː ənd ˈsiː>ˈdiː, 3<5
+en-US	x < y and y > z, if a<b and c>d, 3<5	ˈɛks < ˈwaɪ ənd ˈwaɪ > ˈziː, ɪf ə<ˈbiː ənd ˈsiː>ˈdiː, ˈθɹiː<ˈfaɪv
 en-US	[the link](https://example.com/a_b) and ![alt text](img.png) here	[ðə ˈlɪŋk](https://example.com/a_b) ənd ![alt text](img.png) ˈhɪɹ
+en-US	<td class="a">12</td> <td width="12"> 12</td> dogs	<td class="a">ˈtwɛlv</td> <td width="12"> ˈtwɛlv</td> ˈdɔɡz
+fr-FR	Louis XI et Xi Jinping	lwi ɔ̃z e ʃi dʒinpiŋ
 # A lower-case word after . ! ? … goes on with the sentence, but not after a bracket, a quote or a blank line.
 en-US	We left.\r\nblessed are the poor	wi ˈlɛft.\r\nˈblɛst əɹ ðə ˈpʊɹ
 en-US	Hi. (that is)	ˈhaɪ. (ˈðæt ˈɪz)
@@ -68,6 +70,8 @@ de-DE	Das ist‘s	das ˈɪsts
 es-ES	O´Donell	odoˈnel
 # de-DE: more rows.
 de-DE	Hör auf – bitte	ˈhøːɐ ˈaʊf – ˈbɪtə
+# en-US: more rows.
+en-US	COVID‐19 am, U‑46 s	koʊvədnaɪnˈtiːn əm, ˈjuːfɔɹtisɪks ˈɛs
 
 # == Abbreviations, capitals, letter names and hyphen words
 # A word is a run of letters, joined by inner apostrophes or hyphens. Other text stays as written.
@@ -76,15 +80,16 @@ en-GB	The CEO bought an old guitar in the USA.	ðə siːiːˈəʊ ˈbɔːt ən �
 en-GB	The BBC and the NHS.	ðə biːbiːˈsiː ənd ði ɛneɪtʃˈɛs.
 en-GB	ZDF and the CEO	zɛddiːˈɛf ənd ðə siːiːˈəʊ
 # An abbreviation held with its dot reads as its entry, and so does a held chain with or without spaces.
+fr-FR	en 50 av. J.‐C. il, en 50 av. J.‑C. il	ɑ̃ sɛ̃kɑ̃t avɑ̃ʒezykʁi il, ɑ̃ sɛ̃kɑ̃t avɑ̃ʒezykʁi il
 de-DE	Zeitschr. und Instr.	ˈtsaɪtʃʁɪft ʊnt ɪnstʁuˈmɛnt.
 de-DE	Jan. Febr. Aug. Sept. Okt. Nov. Dez.	ˈjanuaːɐ ˈfeːbʁuaːɐ aʊˈɡʊst zɛpˈtɛmbɐ ɔkˈtoːbɐ noˈvɛmbɐ deˈtsɛmbɐ.
 de-DE	Mio. Mrd. Prof. etc. e.V.	mɪˈljoːnən mɪˈljaʁdən pʁoˈfɛsoːɐ ɛtˈtseːteʁa eːˈfaʊ.
 de-DE	o.Ä. i.d.R. USt. BVerfG	oːdɐˈɛːnlɪçəs ɪndeːɐˈʁeːɡəl ˈʊmzatsʃtɔʏɐ ˈbʊndəsfɛɐfasʊŋsɡəʁɪçt
 es-ES	Sr. Sra. nº S.A.	seˈɲoɾ seˈɲoɾa ˈnumeɾo eseˈa.
-es-ES	pág. 12 y núm. 3	ˈpaxina 12 i ˈnumeɾo 3
+es-ES	pág. 12 y núm. 3	ˈpaxina ˈdoθe i ˈnumeɾo ˈtɾes
 es-ES	Ud. y Uds.	usˈted i usˈtedes.
-es-ES	1.º y 2.ª	1.º i 2.ª
-en-US	Feb. 3	ˈfɛbjuːɛɹi 3
+es-ES	1.º y 2.ª	pɾiˈmeɾo i seˈɡunda
+en-US	Feb. 3	ˈfɛbjuːɛɹi ˈθəɹd
 # On a line in capitals a held chain is found in any case, in mixed text also with a capital first letter.
 de-DE	DAS GILT U. A. FÜR KINDER	das ˈɡɪlt ʊntɐˈandəʁəm fyːɐ ˈkɪndɐ
 de-DE	von M. E. Braddon und A. D. Hope	fɔn maɪnəsɛɐˈaxtəns bʁaˈdoːn ʊnt aʊsɐˈdiːnst ˈhɔʊp
@@ -96,7 +101,7 @@ en-US	Brown v. United States	ˈbɹaʊn ˈvəɹsəs juːˈnaɪtɪd ˈsteɪts
 # A single capital before a dot reads its letter name, and a spelled abbreviation before a dot is spelled.
 es-ES	José Y. Pérez y Juan E. Gómez	xoˈse ˈʝe. ˈpeɾeθ i ˈxwan ˈe. ˈɡomeθ
 fr-FR	Marguerite Y. Durand	maʁɡəʁit iɡʁɛk. dyʁɑ̃
-es-ES	en el 300 a.C. y el 200 A.C.	en el 300 antesdeˈkɾisto i el 200 antesdeˈkɾisto.
+es-ES	en el 300 a.C. y el 200 A.C.	en el tɾesˈθjentos antesdeˈkɾisto i el dosˈθjentos antesdeˈkɾisto.
 es-ES	la K. y la TB. y el IM.	la ˈka. i la teˈbe. i el iˈeme.
 # A lower-case or capitalised word without a vowel is spelled (Mr, pdf, Pnrr), unless it has an h (hmm, Hz). Mixed case
 # stays (kWh).
@@ -104,6 +109,7 @@ it-IT	il Pd e il Pnrr, i Btp, la Bce (ndr) e il pm	il pidˈdi e il pienneerreˈ�
 # Two capitals held only as an unstressed word are spelled (Italian AI), unless a neighbour is in capitals.
 it-IT	la casa CAPO\n\nDI qualcosa	la ˈkaza ˈkapo\n\ndiˈi kwalˈkɔza
 it-IT	Apple Watch SE e iPhone SE.	ˈɛpol ˈwɔtʃ esseˈe e ˈajfon esseˈe.
+de-DE	12 mm und 5 kg und pH	ˈtsvœlf ˈmɪlimeːtɐ ʊnt ˈfʏnf ˈkiːloɡʁam ʊnt peːˈhaː
 es-ES	Mr Pérez y Sr. Pérez	ˈmisteɾ ˈpeɾeθ i seˈɲoɾ ˈpeɾeθ
 es-ES	Hecho by Pedro	ˈetʃo ˈbaj ˈpedɾo
 # Any other word of one letter is read by its letter name, unless the exception list holds it as a word.
@@ -237,7 +243,9 @@ it-IT	Microsoft e Google	ˈmajkrosoft e ˈɡuɡol
 de-DE	McDonald's und McKinsey	mɛkˈdɔnəlts ʊnt məˈkɪnzi
 it-IT	McCoy	mekˈkɔj
 pt-BR	McCoy	maˈkoj
+de-DE	die Müller GmbH & Co. KG	diː ˈmʏlɐ ɡeːɛmbeːˈhaː ʊnt ˈkoː. kaːˈɡeː
 # Digit codes, chains whose last piece has no dot
+en-US	See you at 5 p.m and not at 6 a.m today.	ˈsiː juː ət ˈfaɪv piːˈɛm ənd ˈnɑt ət ˈsɪks eɪˈɛm təˈdeɪ.
 it-IT	La dott.ssa Bianchi arriva.	la dottoˈressa ˈbjanki arˈriva.
 it-IT	La sig.ra Rossi parla.	la siɲˈɲora ˈrossi ˈparla.
 de-DE	Es ist z.B so.	ɛs ɪst tsʊmˈbaɪʃpiːl ˈzoː.
@@ -247,6 +255,9 @@ es-ES	Hay 1/2 G personas aquí.	ˈaj 1/2 G peɾˈsonas aˈki.
 it-IT	il lacchè	il lakˈkɛ
 # pt-BR: more rows.
 pt-BR	Bike e Cia	ˈbajki i kõpɐ̃ˈɲiɐ
+pt-BR	1/2 dúzia, nota 9/10	1/2 ˈduzjɐ, ˈnɔtɐ ˈnɔvi ˈdɛs
+pt-BR	72 são fêmeas	seˈtẽtɐ i ˈduɐs ˈsɐ̃w ˈfẽmjɐs
+pt-BR	faz 16ª cidade	ˈfaz ˈdɛsimɐ ˈsestɐ siˈdadʒi
 
 # == Single words: exceptions and phone notation
 # The same after a silent ending: semblent-ils as semble-t-il.
@@ -328,6 +339,7 @@ en-US	his legacy lives on	hɪz ˈlɛɡəsi ˈlɪvz ˈɑn
 # British lexicon and linking r
 en-GB	far away and far.	ˈfɑːɹ əˈweɪ ənd ˈfɑː.
 en-GB	FTSE	ɛftiːɛsˈiː
+en-GB	£5 million	ˈfaɪv ˈmɪljən ˈpaʊndz
 # French elision chains, inversion with t, imperative with en
 fr-FR	parle-m'en	paʁləmɑ̃
 fr-FR	Emmanuel à l'Élysée	emanɥɛl a lelize
@@ -352,7 +364,7 @@ de-DE	Nietzsche und Zellatmung	ˈniːtʃə ʊnt ˈtsɛlatmʊŋ
 de-DE	Bundesinnenminister	bʊndəsˈɪnənminɪstɐ
 de-DE	Nordosten	nɔʁtˈɔstən
 de-DE	Ob er kommt, weiß der OB nicht.	ɔp eːɐ ˈkɔmt, ˈvaɪs deːɐ oːˈbeː ˈnɪçt.
-de-DE	NR. 5 IST DA	ˈnʊmɐ 5 ɪst ˈdaː
+de-DE	NR. 5 IST DA	ˈnʊmɐ ˈfʏnf ɪst ˈdaː
 de-DE	DIE STRASSENBAHN FÄHRT REGELMÄSSIG	diː ˈʃtʁaːsənbaːn ˈfɛːɐt ˈʁeːɡəlmɛːsɪç
 de-DE	TVöD	teːfaʊøːˈdeː
 de-DE	Smith et al.	ˈsmɪθ ɛt ˈal.
@@ -391,6 +403,7 @@ de-DE	Follower:innen, Dramatiker*innen-Stipendium	ˈfɔlɔʊəʁɪnən, dʁaˈma
 de-DE	DIE KOLLEG*INNEN UND EINE:N	diː kɔˈleːɡɪnən ʊnt aɪnə:ˈɛn
 de-DE	Täter*innenschutz, Bürger*innenrat, Schüler:innenschaft	ˈtɛːtəʁɪnənʃʊts, ˈbʏʁɡəʁɪnənʁaːt, ˈʃyːləʁɪnənʃaft
 de-DE	Fazit:E-Autos, Ärzt:INNEN, EINE:N	ˈfaːtsɪt:ˈeːaʊtos, ˈɛːɐtstɪnən, aɪnə:ˈɛn
+de-DE	ca.1.10.	ˈtsɪʁka.ˈeːɐstən ɔkˈtoːbɐ.
 de-DE	Die Start-up-Szene wächst.	diː ˈstaːɐtapstseːnə ˈvɛkst.
 de-DE	Am Di. kam	am ˈdiːnstaːk ˈkaːm
 de-DE	Ein Essay	aɪn ˈɛsɛɪ
@@ -416,7 +429,12 @@ de-DE	Er kann, sie könnte, er hätte, sie würde.	eːɐ kan, ziː kœntə, eː�
 de-DE	Am Samstagabend	am zamstaːkˈaːbənt
 de-DE	Die Stage	diː ˈstɛɪtʃ
 de-DE	während der Fahrt	vɛːʁənt deːɐ ˈfaːɐt
+de-DE	SARS-CoV-2 und Sars	ˈzaʁskɔftsvaɪ ʊnt ˈzaʁs
+de-DE	Der Akku hat 5000 mAh und 11 TWh	deːɐ ˈaku hat ˈfʏnftaʊzənt ˈmɪliampeːɐʃtʊndən ʊnt ˈɛlf ˈteːʁavatʃtʊndən
+de-DE	mein 1. Tag	maɪn ˈeːɐstɐ ˈtaːk
 de-DE	Fr. Müller	ˈfʁaʊ ˈmʏlɐ
+de-DE	Hauptstr. 5a	ˈhaʊptʃtʁaːsə. ˈfʏnf ˈaː
+de-DE	min. 3 Tage	ˈmɪndəstəns ˈdʁaɪ ˈtaːɡə
 # en-US: more rows.
 en-US	Thomas Dolores Galveston patronage literate charisma karaoke byzantine heartaches RAF	ˈtɑməs dəˈlɔɹɪs ˈɡælvəstən ˈpætɹənɪdʒ ˈlɪtəɹət kəˈɹɪzmə kɛɹiˈoʊki ˈbɪzəntaɪn ˈhɑɹteɪks ɑɹeɪˈɛf
 en-US	The GOP and the EPA, an IPO, mRNA	ðə dʒiːoʊˈpiː ənd ði iːpiːˈeɪ, ən aɪpiːˈoʊ, ɛmɑɹɛnˈeɪ
@@ -429,7 +447,7 @@ en-US	the Tour de France	ðə ˈtʊɹ də ˈfɹæns
 en-US	the TSA and the NIH	ðə tiːɛsˈeɪ ənd ði ɛnaɪˈeɪtʃ
 en-US	MIAMI, FLA. (AP) — STORM HITS	maɪˈæmi, ˈflɔɹədə (eɪˈpiː) — ˈstɔɹm ˈhɪts
 en-US	JR. AND SR. ARE HERE	ˈdʒuːnjəɹ ənd ˈsiːnjəɹ əɹ ˈhɪɹ
-en-US	SEE PP. 12-14	ˈsiː ˈpeɪdʒɪz 12-14
+en-US	SEE PP. 12-14	ˈsiː ˈpeɪdʒɪz ˈtwɛlv tə fɔɹˈtiːn
 en-US	VS. THE WORLD	ˈvəɹsəs ðə ˈwəɹld
 en-US	Rep. Smith and Gen. Jones and Rev. Brown	ɹɛpɹɪˈzɛntətɪv ˈsmɪθ ənd ˈdʒɛnəɹəl ˈdʒoʊnz ənd ˈɹɛvəɹənd ˈbɹaʊn
 en-US	We bought an LED lamp for the kitchen.	wi ˈbɔt ən ɛliːˈdiː ˈlæmp fəɹ ðə ˈkɪtʃən.
@@ -447,8 +465,8 @@ en-US	free upgrades, a moped and a buffet	ˈfɹiː ˈəpɡɹeɪdz, ə ˈmoʊpɛd
 en-US	THE UCLA TEAM AND THE NYC MAYOR	ðə juːsiːɛlˈeɪ ˈtiːm ənd ði ɛnwaɪˈsiː ˈmeɪəɹ
 en-US	brb ttyl nvm smth	biːɑɹˈbiː tiːtiːwaɪˈɛl ɛnviːˈɛm ˈsəmθɪŋ
 en-US	Thu. Tues. Wed. Sat. Apr. Jul.	ˈθəɹzdeɪ ˈtuːzdeɪ ˈwɛnzdeɪ ˈsætəɹdeɪ ˈeɪpɹəl dʒuːˈlaɪ.
-en-US	3 lbs, 2 hrs, 5 yrs, ext. 4	3 ˈpaʊndz, 2 ˈaʊəɹz, 5 ˈjɪɹz, ɪkˈstɛnʃən 4
-en-US	3 LBS AND 2 HRS	3 ˈpaʊndz ənd 2 ˈaʊəɹz
+en-US	3 lbs, 2 hrs, 5 yrs, ext. 4	ˈθɹiː ˈpaʊndz, ˈtuː ˈaʊəɹz, ˈfaɪv ˈjɪɹz, ɪkˈstɛnʃən ˈfɔɹ
+en-US	3 LBS AND 2 HRS	ˈθɹiː ˈpaʊndz ənd ˈtuː ˈaʊəɹz
 en-US	prepositions permafrost ramen codex boolean those	pɹɛpəˈzɪʃənz ˈpəɹməfɹɔst ˈɹɑmən ˈkoʊdɛks ˈbuːliən ˈðoʊz
 en-US	XINHUA SAID ON MONDAY	ʃɪnˈhwɑ ˈsɛd ɑn ˈməndeɪ
 en-US	Read the FAQs, says the editor-in-chief.	ˈɹiːd ðə ˈfæks, ˈsɛz ði ɛdətəɹɪnˈtʃiːf.
@@ -458,7 +476,9 @@ en-US	MT. EVEREST AND FT. WORTH	ˈmaʊnt ˈɛvəɹəst ənd ˈfɔɹt ˈwəɹθ
 en-US	They curate art	ðeɪ kjəˈɹeɪt ˈɑɹt
 en-US	the re-election, re-enter, store-bought	ðə ɹiːɪˈlɛkʃən, ɹiːˈɛntəɹ, ˈstɔɹbɔt
 en-US	with A.J. Smith	wɪð eɪˈdʒeɪ ˈsmɪθ
+en-US	Apt. 4B	əˈpɑɹtmənt fɔɹˈbiː
 # en-GB: more rows.
+en-GB	May5 k euro	ˈmeɪ ˈfaɪv ˈkeɪ ˈjʊəɹəʊ
 en-GB	Our editor-in-chief left.	aʊəɹ ɛdətəɹɪnˈtʃiːf ˈlɛft.
 en-GB	I am here	aɪ əm ˈhɪə
 en-GB	you may go	jə meɪ ˈɡəʊ
@@ -473,7 +493,10 @@ en-GB	on Fri. and Sat.	ɒn ˈfɹaɪdi ənd ˈsætədi.
 en-GB	BioNTech said	biːˈɒntɛk ˈsɛd
 en-GB	Dr. Smith said	ˈdɒktə ˈsmɪθ ˈsɛd
 en-GB	He lives in St. Louis.	hi ˈlɪvz ɪn ˈseɪnt ˈluːi.
+en-GB	It costs 99p.	ɪt ˈkɒsts naɪntiˈnaɪn ˈpiː.
+en-GB	WW2	ˈwɜːldˈwɔː ˈtuː
 en-GB	with A.J. Smith	wɪð eɪˈdʒeɪ ˈsmɪθ
+en-GB	Apt. 4B	əˈpɑːtmənt fɔːˈbiː
 # fr-FR: more rows.
 fr-FR	casher obus trans apparent Stendhal Perceval juill.	kaʃɛʁ ɔby tʁɑ̃s apaʁɑ̃ stɛ̃dal pɛʁsval ʒɥijɛ.
 fr-FR	l'Eglise et l'Ethiopie	leɡliz e letjɔpi
@@ -492,7 +515,7 @@ fr-FR	TT DS QD MTN DSL PTDR TKT	tete deɛs kyde ɛmteɛn deɛsɛl petedeɛʁ tek
 fr-FR	l'IUT, l'UDI, l'ARS et l'UBA	liyte, lydei, laɛʁɛs e lybea
 fr-FR	turbulent ambivalent succulent omnipotent yachts yogis neutrinos	tyʁbylɑ̃ ɑ̃bivalɑ̃ sykylɑ̃ ɔmnipɔtɑ̃ jɔt jɔɡi nøtʁino
 fr-FR	Ste-Croix et St-Hyacinthe	sɛ̃tkʁwa e sɛ̃tjasɛ̃t
-fr-FR	et al. chap. 3	e ali ʃapitʁ 3
+fr-FR	et al. chap. 3	e ali ʃapitʁ tʁwa
 fr-FR	Kleenex Waterloo bonus CERN futsal Brejnev Pauline Tchaïkovski	klinɛks watɛʁlo bɔnys sɛʁn futsal bʁɛʒnɛf polin tʃajkɔvski
 fr-FR	Secoue-toi et joue-nous un air.	səkutwa e ʒunu ɛ̃n ɛʁ.
 fr-FR	les HLM	le aʃɛlɛm
@@ -507,15 +530,17 @@ fr-FR	la distance en km est	la distɑ̃s ɑ̃ kilɔmɛtʁ ɛ
 fr-FR	Charles-Henri arrive	ʃaʁlɑ̃ʁi aʁiv
 fr-FR	un appart, yes, hot	ɛ̃n apaʁt, jɛs, ɔt
 fr-FR	Helen et Archer, Christian et Jean	ɛlɛn e aʁʃœʁ, kʁistjɑ̃ e ʒɑ̃
+fr-FR	en 4K, AG2R, D1A, un A400M. Il part	ɑ̃ katʁka, aʒedøɛʁ, deɛ̃a, ɛ̃n akatʁə sɑ̃ɛm. il paʁ
 fr-FR	Le night-club de Light et Creek	lə najtklœb də lajt e kʁik
+fr-FR	min. 3 jours	minimɔm tʁwa ʒuʁ
 # es-ES: more rows.
 es-ES	hit rating iphone nuestras buhardilla comprueba	ˈxit ˈrejtin ˈajfon nwestɾas bwaɾˈdiʝa komˈpɾweba
-es-ES	tel. 123, Pza. Mayor	teˈlefono 123, ˈplaθa maˈʝoɾ
+es-ES	tel. 123, Pza. Mayor	teˈlefono ˈuno ˈdos ˈtɾes, ˈplaθa maˈʝoɾ
 es-ES	Gipuzkoa y Guipúzcoa	ɡiˈpuθkoa i ɡiˈpuθkoa
 es-ES	hacker y thriller	ˈxakeɾ i ˈtɾileɾ
 es-ES	Hawaii	xaˈwaj
 es-ES	Mexico y México	ˈmexiko i ˈmexiko
-es-ES	Mándame 3 sms	ˈmandame 3 eseemeˈese
+es-ES	Mándame 3 sms	ˈmandame ˈtɾes eseemeˈese
 es-ES	Cipriano y priista	θiˈpɾjano i pɾiˈista
 es-ES	LA DRA. LÓPEZ Y EL LIC. MARTÍNEZ	la dokˈtoɾa ˈlopeθ i el liθenˈθjado maɾˈtineθ
 es-ES	Tlaxcala y Xalapa	tlasˈkala i xaˈlapa
@@ -534,7 +559,7 @@ es-ES	la informacion	la infoɾmaˈθjon
 es-ES	la Schola Cantorum y Schiavo	la esˈkola kantoˈɾum i esˈkjabo
 es-ES	el Junior y los juniors	el ˈʝunjoɾ i los ˈʝunjoɾs
 es-ES	el ketchup	el ˈketʃup
-es-ES	Sras. y págs. 3	seˈɲoɾas i ˈpaxinas 3
+es-ES	Sras. y págs. 3	seˈɲoɾas i ˈpaxinas ˈtɾes
 es-ES	atte. tfno. Fdo.	atentaˈmente teˈlefono fiɾˈmado.
 es-ES	Dª María	doɲa maˈɾia
 es-ES	UNIV. DE CHILE, VDA. DE PÉREZ	unibeɾsiˈdad de ˈtʃile, ˈbjuda de ˈpeɾeθ
@@ -546,7 +571,7 @@ es-ES	el staff y el phishing	el esˈtaf i el ˈfiʃin
 es-ES	meiosis y gnosis	meˈjosis i ˈnosis
 es-ES	Lcdo. Pérez y la Lcda. Ruiz	liθenˈθjado ˈpeɾeθ i la liθenˈθjada ˈrwiθ
 es-ES	Šešelj	ˈʃeʃeʝ
-es-ES	A LAS 10:30 AM, RADIO AM/FM, UN PRO-AM	a las 10:30 aˈeme, ˈradjo aˈeme/efeˈeme, ˈun pɾoˈam
+es-ES	A LAS 10:30 AM, RADIO AM/FM, UN PRO-AM	a las ˈdjeθ i ˈtɾejnta aˈeme, ˈradjo aˈeme/efeˈeme, ˈun pɾoˈam
 es-ES	sobre la mesa	sobɾe la ˈmesa
 es-ES	bajo la mesa	baxo la ˈmesa
 es-ES	don Juan	don ˈxwan
@@ -558,9 +583,11 @@ es-ES	Santa Cruz	santa ˈkɾuθ
 es-ES	santo Tomás	santo toˈmas
 es-ES	crió a sus hijos	kɾiˈo a sus ˈixos
 es-ES	sonrió y siguió riendo	sonriˈo i siˈɡjo riˈendo
-es-ES	310 Nm de par y Bs 130, Mr. Gómez	310 njutonˈmetɾos de ˈpaɾ i boliˈbjanos 130, ˈmisteɾ ˈɡomeθ
+es-ES	310 Nm de par y Bs 130, Mr. Gómez	tɾesˈθjentos ˈdjeθ njutonˈmetɾos de ˈpaɾ i boliˈbjanos ˈθjento ˈtɾejnta, ˈmisteɾ ˈɡomeθ
+es-ES	el pH de 7 y un PhD	el peˈatʃe de ˈsjete i ˈun peatʃeˈde
 es-ES	pq	poɾˈke
 es-ES	bss	ˈbesos
+es-ES	arts. 5 y 6	aɾˈtikulos ˈθinko i ˈsejs
 # it-IT: more rows.
 it-IT	Perchè no?	perˈke ˈnɔ?
 it-IT	affinchè tutti	affinˈke ˈtutti
@@ -570,7 +597,7 @@ it-IT	alghe, piante, etc.	ˈalɡe, ˈpjante, etˈtʃɛtera.
 it-IT	Giorgio	ˈdʒɔrdʒo
 it-IT	lo scheduler	lo ˈskɛdjuler
 it-IT	le ricette e le arance	le riˈtʃɛtte e le aˈrantʃe
-it-IT	270 Nm di coppia, 80 mq e 50 Hz	270 njutonˈmɛtri di ˈkɔppja, 80 metrikwaˈdrati e 50 ˈɛrts
+it-IT	270 Nm di coppia, 80 mq e 50 Hz	duetʃentosetˈtanta njutonˈmɛtri di ˈkɔppja, otˈtanta ˈmɛtri kwaˈdrati e tʃinˈkwanta ˈɛrts
 it-IT	il Dott. Bianchi e il Sig. Verdi	il dotˈtor ˈbjanki e il siɲˈɲor ˈverdi
 it-IT	il dj e il Dj	il diˈdʒej e il diˈdʒej
 it-IT	il Dr. Rossi e Mr. Bean a St. Moritz	il dotˈtor ˈrossi e ˈmister ˈbin a ˈsejnt moˈrits
@@ -578,10 +605,15 @@ it-IT	su Rai Uno	su ˈraj ˈuno
 it-IT	Maria e Omero	maˈria e oˈmɛro
 it-IT	Fermatelo! Gliel'ho detto.	ferˈmatelo! ʎeˈlɔ ˈdetto.
 it-IT	Philadelphia, Memphis e Ralph	filaˈdɛlfja, ˈmɛmfis e ˈralf
+it-IT	il M5S in 4K, la A2A, nel 44 a.C. e nel 79 d.C.	il ɛmmetʃinkweˈɛsse in kwattroˈkappa, la adueˈa, nel kwarantaˈkwattro aˈvantiˈkristo e nel settantaˈnɔve ˈdopoˈkristo.
+it-IT	tel. 02/1234567	teˈlɛfono ˈdzɛro ˈdue uno ˈdue ˈtre ˈkwattro ˈtʃinkwe ˈsɛj ˈsɛtte
+it-IT	la 500L	la tʃinkwetʃɛntoˈɛlle
 it-IT	quanti kg	ˈkwanti ˈkili
 it-IT	L.go Argentina	ˈlarɡo ardʒenˈtina
 it-IT	Fiat S.p.A. è	ˈfjat ˈspa ˈɛ
 it-IT	p.es. il pane	pereˈzɛmpjo il ˈpane
+it-IT	pag. 5	ˈpadʒina ˈtʃinkwe
+it-IT	XX sec. a Roma	venˈtɛzimo ˈsɛkolo a ˈroma
 it-IT	cmq nn vengo	koˈmunkwe non ˈvɛnɡo
 it-IT	xké	perˈke
 # pt-BR: more rows.
@@ -592,8 +624,8 @@ pt-BR	fecham	ˈfeʃɐ̃w
 pt-BR	na UTI	na uteˈi
 pt-BR	do Psol	du peˈsɔw
 pt-BR	um e-mail sobre HIV	ˈũ iˈmejw ˈsobɾi aɡaiˈve
-pt-BR	seu pai e meus 62 anos	sew ˈpaj i mews 62 ˈɐ̃nus
-pt-BR	o nº 5, pq hj td muda qd quer	u ˈnũmeɾu 5, poʁˈke ˈoʒi ˈtudu ˈmudɐ ˈkwɐ̃du ˈkɛʁ
+pt-BR	seu pai e meus 62 anos	sew ˈpaj i mews seˈsẽtɐ i ˈdojz ˈɐ̃nus
+pt-BR	o nº 5, pq hj td muda qd quer	u ˈnũmeɾu ˈsĩku, poʁˈke ˈoʒi ˈtudu ˈmudɐ ˈkwɐ̃du ˈkɛʁ
 pt-BR	Roberto Marinho Jr. e Jr	ʁoˈbɛʁtu maˈɾĩɲu ˈʒũnjoʁ i ˈʒũnjoʁ
 pt-BR	Desça daí e escreva isso, que ele se mova	ˈdesɐ daˈi i isˈkɾevɐ ˈisu, ki ˈeli si ˈmovɐ
 pt-BR	Eu resolvo, que eles bebam	ˈew ʁeˈzowvu, ki ˈeliz ˈbebɐ̃w
@@ -601,7 +633,12 @@ pt-BR	Foda-se, a meta é essa	ˈfodɐsi, a ˈmɛtɐ ˈɛ ˈɛsɐ
 pt-BR	Kevin e Jonathan, mas Daniel e o doutor	ˈkɛvĩ i ˈdʒõnatɐ̃, maz daniˈɛw i u dowˈtoʁ
 pt-BR	Prêmio Nobel	ˈpɾẽmju noˈbɛw
 pt-BR	Jefferson, Eddie e Buffy	ˈʒɛfeʁsõ, ˈɛdʒi i ˈbufi
+pt-BR	no ano 44 a.C. e 79 d.C., Schneider	nu ˈɐ̃nu kwaˈɾẽtɐ i ˈkwatɾu ˈɐ̃tʃizdʒiˈkɾistu i seˈtẽtɐ i ˈnɔvi deˈpojzdʒiˈkɾistu, ˈʃnajdeʁ
+pt-BR	10x sem juros	ˈdɛz ˈvezis sẽj ˈʒuɾus
 pt-BR	x mil kg de	ˈʃiz ˈmiw ˈkiluz dʒi
+pt-BR	apto. 302	apaʁtaˈmẽtu tɾeˈzẽtuz i ˈdojs
+pt-BR	art. 5º	aʁˈtʃiɡu ˈkĩtu
+pt-BR	arts. 5º e 6º	aʁˈtʃiɡus ˈkĩtu i ˈsestu
 pt-BR	blz	beˈlezɐ
 pt-BR	vlw	vaˈlew
 pt-BR	msm	ˈmezmu
@@ -609,6 +646,7 @@ pt-BR	vdd	veʁˈdadʒi
 pt-BR	mto bom	ˈmujtu ˈbõ
 pt-BR	ñ sei	ˈnɐ̃w ˈsej
 # ko-KR: more rows.
+ko-KR	COVID-19a	kʰopitɯ-19a
 ko-KR	유가 급등	juk͈a kɯpt͈ɯŋ
 ko-KR	회의를 열자	hweɰilɯl jʌltɕa
 ko-KR	점자 도서	tɕʌmt͈ɕa tosʌ
@@ -622,39 +660,74 @@ ko-KR	비용을 줄여 속여	pijoŋɯl tɕuljʌ sokjʌ
 ko-KR	이것일까 무엇일까	ikʌsilk͈a muʌsilk͈a
 ko-KR	사랑이야기, 안간힘, 가능성	salaŋnijaki, ank͈anhim, kanɯŋs͈ʌŋ
 ko-KR	후베이성, 만리장성	hupeisʌŋ, mallitɕaŋsʌŋ
+ko-KR	iPhone 15	aipʰon sipo
+ko-KR	YouTube	jutʰjupɯ
+ko-KR	Google	kukɯl
+ko-KR	Instagram	insɯtʰakɯlɛm
+ko-KR	ChatGPT	tɕʰɛt͈ɕipʰitʰi
+ko-KR	K-POP	kʰeipʰap
+ko-KR	Wi-Fi	waipʰai
 # German compounds with an English last part.
 de-DE	Im Ausschuß sprach ein Modedesigner aus Ellington über Sicherheitsupdates.	ɪm ˈaʊsʃʊs ˈʃpʁaːx aɪn ˈmoːdədizaɪnɐ aʊs ˈɛlɪŋtən yːbɐ ˈzɪçɐhaɪtsapdɛɪts.
 
 # == Roman numerals
-# Roman numerals stay as written.
-de-DE	Heinrich XI. traf nie Xi Jinping.	ˈhaɪnʁɪç XI. ˈtʁaːf ˈniː ˈʃiː ˈdʒɪnpɪŋ.
-fr-FR	XIXème siècle	XIXème sjɛkl
-# Roman numerals stay as written, a single letter is read by its name.
+# Roman numerals of the letters of roman_numerals, read by the roman key of the numbers section or left as written.
+de-DE	Heinrich XI. traf nie Xi Jinping.	ˈhaɪnʁɪç deːɐ ˈɛlftə ˈtʁaːf ˈniː ˈʃiː ˈdʒɪnpɪŋ.
+en-US	Louis XIV, World War I	ˈluːi ðə ˈfɔɹtiːnθ, ˈwəɹld ˈwɔɹ ˈwən
+fr-FR	XIXème siècle	diznœvjɛm sjɛkl
+# Roman numerals: rulers, centuries, events, parts, and the cases that stay as written.
+fr-FR	Louis XIV et François Ier au XIXe siècle	lwi katɔʁz e fʁɑ̃swa pʁəmje o diznœvjɛm sjɛkl
+fr-FR	les XVIIe et XVIIIe siècles, la Ve République, au XX siècle	le disetjɛm e dizɥitjɛm sjɛkl, la sɛ̃kjɛm ʁepyblik, o vɛ̃tjɛm sjɛkl
+fr-FR	Élisabeth Ire, Elizabeth I, l'acte II, Jean-Paul II, d'Henri IV	elizabɛt pʁəmjɛʁ, elizabɛt pʁəmjɛʁ, lakt dø, ʒɑ̃pɔl dø, dɑ̃ʁi katʁ
+fr-FR	le roi Mohammed VI, Final Fantasy VII, le XV de France	lə ʁwa mɔamɛd sis, final fɑ̃tezi sɛt, lə kɛ̃z də fʁɑ̃s
+fr-FR	LOUIS XIV RÉGNA	lwi katɔʁz ʁeɲa
 fr-FR	Le président XI Jinping, XI JINPING À PARIS, XI JINPING	lə pʁezidɑ̃ XI dʒinpiŋ, XI dʒinpiŋ a paʁi, XI dʒinpiŋ
 fr-FR	II est là. Ie temps, Malcolm X, CD&V, sur X, XXX	II ɛ la. Ie tɑ̃, malkɔlm iks, sede&ve, syʁ iks, XXX
 fr-FR	Charles V. Dupont	ʃaʁl ve. dypɔ̃
+es-ES	Felipe VI y Alfonso XIII, Isabel II, Juan Carlos I	feˈlipe ˈseksto i alˈfonso ˈtɾeθe, isaˈbel seˈɡunda, ˈxwan ˈkaɾlos pɾiˈmeɾo
+es-ES	el siglo V, los siglos XIX y XX, la XX edición, el I Congreso, el III Congreso	el ˈsiɡlo ˈkinto, los ˈsiɡlos djeθiˈnwebe i ˈbejnte, la biˈxesima ediˈθjon, el pɾiˈmeɾ konˈɡɾeso, el teɾˈθeɾ konˈɡɾeso
+es-ES	la II Guerra Mundial, los IV Juegos, las II Jornadas, capítulo I, Artemis II	la seˈɡunda ˈɡera munˈdjal, los ˈkwaɾtos ˈxweɡos, las seˈɡundas xoɾˈnadas, kaˈpitulo ˈuno, aɾˈtemis ˈdos
 es-ES	Vota XI Jinping, XI JINPING, en X, Francisco I. Madero, XXX, I+D	ˈbota XI ˈxinpin, XI ˈxinpin, en ˈekis, fɾanˈθisko ˈi. maˈdeɾo, XXX, ˈi+ˈde
+it-IT	Carlo III, Pio X, Elisabetta II, Federico II di Napoli	ˈkarlo ˈtɛrtso, ˈpio ˈdɛtʃimo, elizaˈbɛtta seˈkonda, fedeˈriko seˈkondo di ˈnapoli
+it-IT	la XX edizione, l'XI municipio, Titolo V, classe III, Fase II, Final Fantasy VII	la venˈtɛzima editˈtsjone, lundiˈtʃɛzimo muniˈtʃipjo, ˈtitolo ˈkwinto, ˈklasse ˈtɛrtsa, ˈfaze ˈdue, fiˈnal ˈfantazi ˈsɛtte
 it-IT	VI ASPETTIAMO, I ragazzi, II mio amico, XI Jinping, XXX	VI aspetˈtjamo, i raˈɡattsi, II ˈmio aˈmiko, XI ˈdʒinpinɡ, XXX
+de-DE	Karl III. und mit König Karl III. und für König Karl III.	ˈkaʁl deːɐ ˈdʁɪtə ʊnt mɪt ˈkøːnɪç ˈkaʁl deːm ˈdʁɪtən ʊnt fyːɐ ˈkøːnɪç ˈkaʁl deːn ˈdʁɪtən.
+de-DE	die Krönung des Königs Karl III. begann. Ludwigs II. Schloss	diː ˈkʁøːnʊŋ dɛs ˈkøːnɪçs ˈkaʁl dɛs ˈdʁɪtən bəˈɡan. ˈluːtvɪçs dɛs ˈtsvaɪtən. ˈʃlɔs
+de-DE	Elisabeth II. starb. Von Elisabeth II. kam es	eˈliːzabɛt diː ˈtsvaɪtə ˈʃtaʁp. fɔn eˈliːzabɛt deːɐ ˈtsvaɪtən ˈkaːm ɛs
+de-DE	Der II. Weltkrieg endete. Im II. Weltkrieg	deːɐ ˈtsvaɪtə ˈvɛltkʁiːk ˈɛndətə. ɪm ˈtsvaɪtən ˈvɛltkʁiːk
+de-DE	Hartz IV, Bayern II, Pentium-III-Rechner, Teil I	ˈhaʁts ˈfiːɐ, ˈbaɪɐn ˈtsvaɪ, ˈpɛntsjʊmdʁaɪʁɛçnɐ, ˈtaɪl ˈaɪns
+de-DE	Das war Karl V. Er ging. Karl V. ging	das vaːɐ ˈkaʁl ˈfaʊ. eːɐ ˈɡɪŋ. ˈkaʁl deːɐ ˈfʏnftə ˈɡɪŋ
 de-DE	XI Jinping, auf X, e.V., XXX	XI ˈdʒɪnpɪŋ, aʊf ˈɪks, eːˈfaʊ, XXX
+pt-BR	Dom João VI, Pedro II, Bento XVI, Pio X, Isabel II	ˈdõ ʒoˈɐ̃w ˈsestu, ˈpedɾu seˈɡũdu, ˈbẽtu dezeˈsejs, ˈpiu ˈdɛsimu, izaˈbɛw seˈɡũdɐ
+pt-BR	o século V, os séculos XIX e XX, inciso I, Rua XV de Novembro	u ˈsɛkulu ˈkĩtu, us ˈsɛkuluz dezeˈnɔvi i ˈvĩtʃi, ĩˈsizu ˈũ, ˈʁuɐ ˈkĩzi dʒi noˈvẽbɾu
+pt-BR	o III Congresso, a II Guerra Mundial, os II Jogos, o XV de Piracicaba	u teʁˈseɾu kõˈɡɾɛsu, a seˈɡũdɐ ˈɡɛʁɐ mũdʒiˈaw, us seˈɡũduz ˈʒɔɡus, u ˈkĩzi dʒi piɾasiˈkabɐ
 pt-BR	VI O FILME, JÁ VI, XI JINPING, raio X, XXX	VI u ˈfiwmi, ˈʒa VI, XI ˈʒĩpĩ, ˈʁaju ˈʃis, XXX
+en-US	Elizabeth I, George V, Pius X, Henry VIII's wives	ɪˈlɪzəbəθ ðə ˈfəɹst, ˈdʒɔɹdʒ ðə ˈfɪfθ, ˈpaɪəs ðə ˈtɛnθ, ˈhɛnɹi ði ˈeɪtθs ˈwaɪvz
+en-US	World War I, World War II, World Wars I and II, Super Bowl XX, Part I	ˈwəɹld ˈwɔɹ ˈwən, ˈwəɹld ˈwɔɹ ˈtuː, ˈwəɹld ˈwɔɹz ˈwən ənd ˈtuː, ˈsuːpəɹ ˈboʊl ˈtwɛnti, ˈpɑɹt ˈwən
+en-US	Joe Manchin III, Robert S. Mueller III, Apollo II landed, the XVI Corps	ˈdʒoʊ ˈmæntʃən ðə ˈθəɹd, ˈɹɑbəɹt ˈɛs. ˈmjuːləɹ ðə ˈθəɹd, əˈpɑloʊ ˈtuː ˈlændɪd, ðə ˈsɪkstiːnθ ˈkɔɹ
 en-US	XI JINPING VISITS MOSCOW, XI Jinping, Malcolm X, Xbox Series X	XI dʒɪnˈpɪŋ ˈvɪzəts ˈmɑskoʊ, XI dʒɪnˈpɪŋ, ˈmælkəm ˈɛks, ˈɛksbɑks ˈsɪɹiz ˈɛks
+en-US	an IV drip, the IV was in, St. Croix, VI 00820, I'II go, XXX	ən IV ˈdɹɪp, ðə IV wəz ɪn, ˈseɪnt ˈkɹɔɪ, VI ˈzɪɹoʊ ˈzɪɹoʊ ˈeɪt ˈtuː ˈzɪɹoʊ, ˈaɪi ˈɡoʊ, XXX
 en-US	I told George I was tired. Vitamin C. and I	aɪ ˈtoʊld ˈdʒɔɹdʒ aɪ wəz ˈtaɪəɹd. ˈvaɪtəmən ˈsiː. ənd aɪ
+en-US	Henry I. Miller, King Henry V. He was	ˈhɛnɹi ˈaɪ. ˈmɪləɹ, ˈkɪŋ ˈhɛnɹi ðə ˈfɪfθ. hi ˈwəz
+en-GB	Henry VIII died, World War II, Elizabeth I	ˈhɛnɹi ði ˈeɪtθ ˈdaɪd, ˈwɜːld ˈwɔː ˈtuː, ɪˈlɪzəbəθ ðə ˈfɜːst
 en-GB	the IV line, Malcolm X, John and I	ðə IV ˈlaɪn, ˈmælkəm ˈɛks, ˈdʒɒn ənd aɪ
 en-GB	XI JINPING	XI dʒɪnˈpɪŋ
 # fr-FR: more rows.
 fr-FR	LE XXIE SIÈCLE ET LA IIIE RÉPUBLIQUE	lə XXIE sjɛkl e la IIIE ʁepyblik
 # A numeral that touches a digit stays as written.
 en-US	Louis XIV2 was king of France.	ˈluːəs XIV2 wəz ˈkɪŋ əv ˈfɹæns.
+de-DE	Kapitel IV3, CD4 und MP3	kaˈpɪtəl IV3, tseːˈdeː ˈfiːɐ ʊnt ɛmˈpeː ˈdʁaɪ
 
 # == Numbers, dates, times, money and units
-# A run with digits: the digits stay as written, the letters are read or spelled.
-en-US	MP3 and 2nd	MP3 ənd 2nd
+# A run with digits: the number pass reads the digits, the letters are read or spelled.
+en-US	MP3 and 2nd	ɛmˈpiː ˈθɹiː ənd ˈsɛkənd
 # Units after a number, also across a line break. After a blank line the letter is read by its name.
-de-DE	100 °C, 12 m, km/h	100 °C, 12 m, kiloˈmeːtɐ/h
-de-DE	250 ml Milch, 2 dl und 5 cl	250 ml ˈmɪlç, 2 dl ʊnt 5 cl
-de-DE	Sachbearbeiter (m/w/d), 30 km/h, 5 m/s	ˈzaxbəaʁbaɪtɐ (ˈɛm/ˈveː/ˈdeː), 30 kiloˈmeːtɐ/h, 5 m/s
+de-DE	100 °C, 12 m, km/h	ˈhʊndɐt ˈɡʁaːt ˈtsɛlzjʊs, ˈtsvœlf ˈmeːtɐ, kiloˈmeːtɐ/h
+es-ES	10 km, 25 °C, 3 kg y 5 m	ˈdjeθ kiˈlometɾos, bejntiˈθinko ˈɡɾados, ˈtɾes ˈkilos i ˈθinko ˈmetɾos
+de-DE	250 ml Milch, 2 dl und 5 cl	ˈtsvaɪhʊndɐtfʏnftsɪç ˈmɪliliːtɐ ˈmɪlç, ˈtsvaɪ ˈdeːtsiliːtɐ ʊnt ˈfʏnf ˈtsɛntiliːtɐ
+de-DE	Sachbearbeiter (m/w/d), 30 km/h, 5 m/s	ˈzaxbəaʁbaɪtɐ (ˈɛm/ˈveː/ˈdeː), ˈdʁaɪsɪç kiloˈmeːtɐ pʁoː ˈʃtʊndə, ˈfʏnf ˈmeːtɐ pʁoː zeˈkʊndə
 # A capital letter after a number is read by its name, and so is a letter after a number and a dot or a capital after /.
-en-US	the A400 M plane	ðə A400 ˈɛm ˈpleɪn
+en-US	the A400 M plane	ði ˈeɪ ˈfɔɹ ˈhəndɹɪd ˈɛm ˈpleɪn
 en-US	80.1.b and Weston 12.x	80.1.ˈbiː ənd ˈwɛstən 12.ˈɛks
 en-US	I/O	aɪ/ˈoʊ
 # One letter three times is spelled (spelled_repeats), more often it reads once. ㅋㅋㅋ stays. ß is shortened.
@@ -677,15 +750,15 @@ fr-FR	vingt-neuf ans, trente-neuf heures	vɛ̃tnœv ɑ̃, tʁɑ̃tnœv œʁ
 en-US	NYC's mayor	ɛnwaɪˈsiːz ˈmeɪəɹ
 en-US	two DUIs	ˈtuː diːjuːˈaɪz
 en-US	ofc	oʊɛfˈsiː
-en-US	a 12 oz can	ə 12 ˈaʊnsɪz ˈkæn
+en-US	a 12 oz can	ə ˈtwɛlv ˈaʊns ˈkæn
 de-DE	Die GEW und Beatrice Egli	diː ɡeːeːˈveː ʊnt beaˈtʁiːs ˈeːɡli
 de-DE	Messe in h-Moll	ˈmɛsə ɪn haːˈmɔl
 de-DE	Öffnungszeiten Mo-Sa, Mo-Do und Di-Sa	ˈœfnʊŋstsaɪtən moːntaːkbɪsˈzamstaːk, moːntaːkbɪsˈdɔnɐstaːk ʊnt diːnstaːkbɪsˈzamstaːk
-es-ES	a las 10 pm.	a las 10 peˈeme.
-es-ES	por SARS-CoV-2.	poɾ ˈsaɾs-ˈkob-2.
+es-ES	a las 10 pm.	a las ˈdjeθ peˈeme.
+es-ES	por SARS-CoV-2.	poɾ saɾskobˈdos.
 es-ES	Ludovic	ludoˈbik
 # Context rules: English units after a number, Dion, Buffet, the verb before an object.
-en-US	a 5 yr old ran 450 yd, for 120 yds.	ə 5 ˈjɪɹ ˈoʊld ˈɹæn 450 ˈjɑɹd, fəɹ 120 ˈjɑɹdz.
+en-US	a 5 yr old ran 450 yd, for 120 yds.	ə ˈfaɪv ˈjɪɹ ˈoʊld ˈɹæn ˈfɔɹ ˈhəndɹɪd ˈfɪfti ˈjɑɹd, fəɹ ˈwən ˈhəndɹɪd ˈtwɛnti ˈjɑɹdz.
 en-US	Celine Dion sang, Dion DiMucci	səˈliːn diˈɑn ˈsæŋ, ˈdaɪən dɪˈmuːtʃi
 en-US	Warren Buffet said the buffet	ˈwɔɹən ˈbəfət ˈsɛd ðə bəˈfeɪ
 en-US	Jimmy Buffet.	ˈdʒɪmi ˈbəfət.
@@ -705,20 +778,58 @@ fr-FR	St-Ursanne, St-Arnauld, St-Ambroise, Ste-Adèle et Ste-Euphémie	sɛ̃tyʁ
 fr-FR	ils amalgament, ils intiment	ilz amalɡam, ilz ɛ̃tim
 es-ES	Roglic, Kovacic, Rakitic, Pesic y Pešić	ˈroɡlitʃ, ˈkobatʃitʃ, ˈrakititʃ, ˈpeʃitʃ i ˈpeʃitʃ
 es-ES	Šeško	ˈʃeʃko
-es-ES	el virus MERS-CoV-2	el ˈbiɾus ˈmeɾs-ˈkob-2
-es-ES	TFNO. 912	teˈlefono 912
+es-ES	el virus MERS-CoV-2	el ˈbiɾus meɾskobˈdos
+es-ES	TFNO. 912	teˈlefono nobeˈθjentos ˈdoθe
 es-ES	Schettino, Schipani, Schio, Schincariol y Schirò	eskeˈtino, eskiˈpani, esˈkio, eskinkaˈɾjol i eskiˈɾo
 # A mixed-case abbreviation without a vowel is spelled before a dot too. A unit or am may touch its number.
-de-DE	kg/m/s, kN·s/kg, -5 m, 10-12 m, ½ m	ˈkiːloɡʁam/m/s, kN·s/ˈkiːloɡʁam, -5 m, 10-12 m, ½ m
-es-ES	el PwC. -10:30 am	el peubedobleˈθe. -10:30 aˈeme
+de-DE	kg/m/s, kN·s/kg, -5 m, 10-12 m, ½ m	ˈkiːloɡʁam/m/s, kN·s/ˈkiːloɡʁam, ˈmiːnʊs ˈfʏnf ˈmeːtɐ, ˈtseːn bɪs ˈtsvœlf ˈmeːtɐ, ½ m
+es-ES	el PwC. -10:30 am	el peubedobleˈθe. ˈmenos ˈdjeθ i ˈtɾejnta aˈeme
+# Numbers: years, dates, times, money, percent, counters, gender.
+de-DE	Er wurde 1999 geboren.	eːɐ vʊʁdə ˈnɔʏntseːnhʊndɐtnɔʏnʊntnɔʏntsɪç ɡəˈboːʁən.
+en-US	It rose 3.5% to $40 on May 3rd.	ɪt ˈɹoʊz ˈθɹiː ˈpɔɪnt ˈfaɪv pəɹˈsɛnt tə ˈfɔɹti ˈdɑləɹz ɑn ˈmeɪ ˈθəɹd.
+ko-KR	6월과 10월	juwʌlkwa siwʌl
+# Numbers: cents, codes, phone numbers, group signs, ranges, fractions, brand numbers, years without a cue.
+de-DE	Infos unter 04461-92110.	ˈɪnfos ʊntɐ ˈnʊl ˈfiːɐ ˈfiːɐ ˈzɛks ˈaɪns ˈnɔʏn ˈtsvaɪ ˈaɪns ˈaɪns ˈnʊl.
+de-DE	Es kostet 11'300,29 Franken.	ɛs ˈkɔstət ˈɛlftaʊzəntdʁaɪhʊndɐt ˈkɔma ˈtsvaɪ ˈnɔʏn ˈfʁaŋkən.
+en-US	Call 555-1234 now.	ˈkɔl ˈfaɪv ˈfaɪv ˈfaɪv ˈwən ˈtuː ˈθɹiː ˈfɔɹ ˈnaʊ.
+en-US	About 10 000 people came.	əˈbaʊt ˈtɛn ˈθaʊzənd ˈpiːpəl ˈkeɪm.
+fr-FR	Le taux est de 66,71 %.	lə to ɛ də swasɑ̃tsis viʁɡyl swasɑ̃t e ɔ̃z puʁsɑ̃.
+fr-FR	Il arrive le 1 juillet.	il aʁiv lə pʁəmje ʒɥijɛ.
+es-ES	Invirtió R$ 7 millones.	inbiɾˈtjo ˈsjete miˈʝones de reˈales.
+it-IT	Alle ore 15,00 inizia.	alle ˈore ˈkwinditʃi iˈnittsja.
+it-IT	Sale del 5,31%.	ˈsale del ˈtʃinkwe ˈvirɡola trenˈtuno per ˈtʃɛnto.
+it-IT	Dal 1 maggio si cambia.	dal ˈprimo ˈmaddʒo si ˈkambja.
+pt-BR	Custou 1 300 000 000 reais.	kusˈtow ˈũ biˈʎɐ̃w i tɾeˈzẽtuz miˈʎõjz ʁeˈajs.
+pt-BR	Telefone: 3622-5467.	teleˈfõni: ˈtɾes ˈsejz ˈdojz ˈdojs ˈsĩku ˈkwatɾu ˈsejs ˈsɛtʃi.
+pt-BR	Subiu 39,91%.	suˈbiw ˈtɾĩtɐ i ˈnɔvi ˈviʁɡulɐ noˈvẽtɐ i ˈũ poʁ ˈsẽtu.
+pt-BR	Foram 1.500 refeições.	ˈfoɾɐ̃w ˈmiw i kĩˈɲẽtɐz ʁefejˈsõjs.
+ko-KR	아이오닉 5를 샀다.	aionik pʰaipɯlɯl satt͈a.
+ko-KR	빅4 구단이 이겼다.	pikpʰo kutani ikjʌtt͈a.
+ko-KR	10번 홀에서 쳤다.	sipp͈ʌn holesʌ tɕʰʌtt͈a.
+es-ES	Tiene 131 mil me gusta.	ˈtjene ˈθjento ˈtɾejnta i ˈun ˈmil me ˈɡusta.
+ko-KR	기호(13번) 후보.	kiho(sips͈ampʌn) hupo.
 # Heteronyms: words next to the cue word, hyphen words, typed accents. Signs between numbers and units.
 en-US	a quick recap	ə ˈkwɪk ˈɹiːkæp
+en-GB	a 4x4 with lead pipes	ə ˈfɔː baɪ ˈfɔː wɪð ˈlɛd ˈpaɪps
+es-ES	Fritz Katz, 35 ºC, 24/7	ˈfɾits ˈkats, ˈtɾejnta i ˈθinko ˈɡɾados, bejntiˈkwatɾo ˈsjete
+pt-BR	A Dra. Ana e o Cel. Silva, 8o lugar	a dowˈtoɾɐ ˈɐ̃nɐ i u koɾoˈnɛw ˈsiwvɐ, ojˈtavu luˈɡaʁ
+pt-BR	Ganhou de 3x1 em 2009/2010.	ɡɐ̃ˈɲow dʒi ˈtɾez a ˈũ ẽj ˈdojz ˈmiw i ˈnɔvi ˈdojz ˈmiw i ˈdɛs.
 it-IT	Perche' no? E' cosi'.	perˈke ˈnɔ? ˈɛ koˈzi.
 it-IT	Ascoltami, scusatemi. Cos'è?	asˈkoltami, skuˈzatemi. koˈzɛ?
+it-IT	il 13esimo posto, 4x100 e 24/7	il trediˈtʃɛzimo ˈposto, ˈkwattro per ˈtʃɛnto e ventiˈkwattro ˈsɛtte
+fr-FR	le 1ᵉʳ mai, 200 g, 24/7	lə pʁəmje mɛ, dø sɑ̃ ɡʁam, vɛ̃tkatʁə sɛt
+de-DE	die Saison 2023/24, 4x100 Meter	diː zɛˈzɔ̃ː ˈtsvaɪtaʊzəntdʁaɪʊnttsvantsɪç ˈfiːɐʊnttsvantsɪç, ˈfiːɐ ˈmaːl ˈhʊndɐt ˈmeːtɐ
+ko-KR	26번 환자, 시속 100km/h, 18명	isimnjukp͈ʌn hwantɕa, sisok p͈ɛkkʰillomitʰʌ, jʌlljʌtʌlmjʌŋ
 ko-KR	성적 향상. 예상 성적.	sʌŋtɕʌ kʰjaŋsaŋ. jesaŋ sʌŋtɕʌk.
 # A single capital before a currency sign stays also without a number after it.
 pt-BR	Pagou em R$ ontem.	paˈɡow ẽj R$ ˈõtẽj.
+# A no-break space (U+00A0), a narrow one (U+202F) and two spaces count as a space for the rules between words and for units.
+en-US	the apple, to record it, 5 km	ði ˈæpəl, tə ɹɪˈkɔɹd ɪt, ˈfaɪv kɪˈlɑmətəɹz
+de-DE	5 km und 10 % und z. B. Äpfel	ˈfʏnf kiloˈmeːtɐ ʊnt ˈtseːn pʁoˈtsɛnt ʊnt tsʊmˈbaɪʃpiːl ˈɛpfəl
 # German clock, phone digits, x as mal, volt, list letters, vs.
+de-DE	Tel. 0395 5582 2223	teleˈfoːn ˈnʊl ˈdʁaɪ ˈnɔʏn ˈfʏnf ˈfʏnf ˈfʏnf ˈaxt ˈtsvaɪ ˈtsvaɪ ˈtsvaɪ ˈtsvaɪ ˈdʁaɪ
+de-DE	3x täglich	ˈdʁaɪ ˈmaːl ˈtɛːklɪç
+de-DE	Die Akkuspannung beträgt 18,0 V.	diː ˈakuʃpanʊŋ bəˈtʁɛːkt ˈaxtseːn ˈkɔma ˈnʊl ˈvɔlt.
 de-DE	Bayern vs. Dortmund	ˈbaɪɐn ˈvɛʁzʊs ˈdɔʁtmʊnt
 # English letter names, acronyms, abbreviations, singular units, amounts.
 en-US	the BRICS summit and the UEFA final	ðə ˈbɹɪks ˈsəmət ənd ðə juːˈeɪfə ˈfaɪnəl
@@ -730,65 +841,448 @@ fr-FR	les petits amis	le pətiz ami
 fr-FR	Que ferai-je	kə fəʁeʒ
 fr-FR	à Saint-Omer et à Saint-Lazare	a sɛ̃tomɛʁ e a sɛ̃lazaʁ
 # Spanish abbreviations, numbers before nouns, weak words, silent p, ui.
+es-ES	Son 21. Casas bonitas.	ˈson bejnˈtjuno. ˈkasas boˈnitas.
 es-ES	el CSIC, el PIB y la CIA	el θeˈsik, el ˈpib i la ˈθia
 es-ES	D.ª María y Dña. Juana	doɲa maˈɾia i doɲa ˈxwana
 es-ES	Excmo. Sr. e Ilma. Sra.	eksθelenˈtisimo seˈɲoɾ e ilusˈtɾisima seˈɲoɾa.
 es-ES	dijo Tomás Pérez Jr., jefe	ˈdixo toˈmas ˈpeɾeθ ˈʝunjoɾ, ˈxefe
 es-ES	¿Qué hace Vd. aquí?	¿ˈke ˈaθe usˈted aˈki?
+es-ES	Da 12V y consume 1450 W.	ˈda ˈdoθe ˈboltjos i konˈsume ˈmil kwatɾoˈθjentos θinˈkwenta ˈbatjos.
 es-ES	auto-inmune	awtoinˈmune
 es-ES	Blanco como la nieve.	ˈblanko komo la ˈnjebe.
 es-ES	No uno sino dos.	ˈno ˈuno sino ˈdos.
 es-ES	Es vuestro turno. Lo vuestro es mío.	ˈes bwestɾo ˈtuɾno. lo ˈbwestɾo ˈes ˈmio.
 es-ES	Viajó a Los Ángeles y Los Angeles.	bjaˈxo a los ˈanxeles i los ˈanxeles.
 # Italian hyphen and apostrophe words, clitics, ordinals, clock, ranges, units.
+it-IT	il 1º maggio e la 2ª volta	il ˈprimo ˈmaddʒo e la seˈkonda ˈvɔlta
+it-IT	alle 14.30	alle kwatˈtorditʃi e ˈtrenta
+it-IT	20 °C	ˈventi ˈɡradi
 it-IT	ancora un'ancora	anˈkora uˈnankora
 # Portuguese clock, gender of numbers, reais, clitics, open and close vowels.
+pt-BR	às 14h30	as kaˈtoʁzi ˈɔɾɐz i ˈtɾĩtɐ
 pt-BR	a ONU e a OTAN	a ˈõnu i a oˈtɐ̃
+pt-BR	20 °C	ˈvĩtʃi ˈɡɾaws
 pt-BR	Prof. Lima e Profa. Ana	pɾofeˈsoʁ ˈlĩmɐ i pɾofeˈsoɾɐ ˈɐ̃nɐ
 # British money, dates, units, place names, British vocabulary.
+en-GB	It costs £5.50.	ɪt ˈkɒsts ˈfaɪv ˈpaʊndz ənd ˈfɪfti ˈpɛns.
+en-GB	3rd May 2024	ðə ˈθɜːd əv ˈmeɪ ˈtwɛnti twɛntiˈfɔː
 en-GB	the boss's car, James's	ðə ˈbɒsɪz ˈkɑː, ˈdʒeɪmzɪz
 en-GB	Leicester, Edinburgh, Greenwich	ˈlɛstə, ˈɛdɪnbɹə, ˈɡɹɛnɪtʃ
+# English a/an/the before digits: vowel sound of the number word
+en-US	the 8th and the 11th	ði ˈeɪtθ ənd ði ɪˈlɛvənθ
+# French unit and page abbreviations after a number
+fr-FR	448 p.	katʁə sɑ̃ kaʁɑ̃tɥi paʒ.
+# Korean native numerals before counters
+ko-KR	3개, 5명, 20살	sekɛ, tasʌnmjʌŋ, sɯmusal
+# A scale letter after money (numbers.rs scales), a currency after a scale word, a metre without one.
+en-US	It cost $5m.	ɪt ˈkɔst ˈfaɪv ˈmɪljən ˈdɑləɹz.
+en-US	a $90K car	ə ˈnaɪnti ˈθaʊzənd ˈdɑləɹ ˈkɑɹ
+en-US	a $1.5bn deal	ə ˈwən ˈpɔɪnt ˈfaɪv ˈbɪljən ˈdɑləɹ ˈdiːl
+en-GB	a £25m bid	ə twɛntiˈfaɪv ˈmɪljən ˈpaʊnd ˈbɪd
+en-GB	It cost £2bn.	ɪt ˈkɒst ˈtuː ˈbɪljən ˈpaʊndz.
+de-DE	3 Millionen €	ˈdʁaɪ mɪˈljoːnən ˈɔʏʁo
+de-DE	3 Mrd. €	ˈdʁaɪ mɪˈljaʁdən ˈɔʏʁo
+de-DE	1 Mio. €	aɪnə mɪˈljoːn ˈɔʏʁo
+es-ES	3 millones €	ˈtɾes miˈʝones de ˈewɾos
+it-IT	3 milioni €	ˈtre miˈljoni di ˈɛwro
+# Two written numbers with a hyphen are a range.
+en-US	from 9am-5pm	fɹəm ˈnaɪn eɪˈɛm tə ˈfaɪv piːˈɛm
+en-US	press F1-F6	ˈpɹɛs ˈɛf ˈwən tuː ˈɛf ˈsɪks
+es-ES	20%-30%	ˈbejnte poɾ ˈθjento a ˈtɾejnta poɾ ˈθjento
 # am and pm that touch the number, also after a time, and No. as a word or before a number.
+en-US	at 7:15pm (EST)	ət ˈsɛvən fɪfˈtiːn piːˈɛm (iːɛsˈtiː)
+en-US	No. 2 in the world	ˈnəmbəɹ ˈtuː ɪn ðə ˈwəɹld
 en-US	Say No. We did.	ˈseɪ ˈnoʊ. wi ˈdɪd.
+de-DE	Zeiten von 1:33er-Zeiten	ˈtsaɪtən fɔn aɪn ˈuːɐ ˈdʁaɪʊntdʁaɪsɪɡɐtsaɪtən
+# Units after one and signs that touch.
+en-US	at 1 mph	ət ˈwən ˈmaɪl pəɹ ˈaʊəɹ
+it-IT	1 km²	un kiˈlɔmetro kwaˈdrato
+en-US	two 4x4s	ˈtuː ˈfɔɹ baɪ ˈfɔɹz
+# Numbers with a reading of their own, not in a longer number, before a sign or in a fraction.
+en-US	open 24/7 since 9/11	ˈoʊpən twɛntiˈfɔɹ ˈsɛvən ˈsɪns ˈnaɪn ɪˈlɛvən
+en-US	1 9/11 inches	ˈwən 9/11 ˈɪntʃɪz
+ko-KR	5·18 민주화운동	oilpʰal mintɕuhwauntoŋ
+ko-KR	4·3% 상승	sa·sampʰʌsentʰɯ saŋsɯŋ
+ko-KR	6·10만세운동	juks͈immanseuntoŋ
+ko-KR	119에 신고했다.	ililkue sinkohɛtt͈a.
+# Money: signs of other countries, ranges, a scale word, the money named again in the text.
+en-US	It costs HK$5 or $20-30 million.	ɪt ˈkɔsts ˈfaɪv ˈhɔŋ ˈkɔŋ ˈdɑləɹz əɹ ˈtwɛnti tə ˈθəɹti ˈmɪljən ˈdɑləɹz.
+es-ES	$150 millones de dólares	ˈθjento θinˈkwenta miˈʝones de ˈdolaɾes
+es-ES	$ 235000 pesos	dosˈθjentos ˈtɾejnta i ˈθinko ˈmil ˈpesos
+pt-BR	$5 milhões de dólares	ˈsĩku miˈʎõjz dʒi ˈdɔlɐɾis
+pt-BR	CR$ 26	ˈvĩtʃi i ˈsejs kɾuˈzeɾus
+fr-FR	500 £	sɛ̃k sɑ̃ livʁ
+de-DE	5 $ und 2,5 Mio. Euro	ˈfʏnf ˈdɔlaʁ ʊnt ˈtsvaɪ ˈkɔma ˈfʏnf mɪˈljoːnən ˈɔʏʁo
+# Ordinals with a space or letters after the number, and what looks like one.
+fr-FR	la 1 ère fois au 31 e étage	la pʁəmjɛʁ fwa o tʁɑ̃teynjɛm etaʒ
+fr-FR	3 e-mails	tʁwaz imɛl
+es-ES	el 13er premio y la 2da vez	el deθimoteɾˈθeɾ ˈpɾemjo i la seˈɡunda ˈbeθ
+es-ES	25 º C	bejntiˈθinko ˈɡɾados
+pt-BR	a 2a vez	a seˈɡũdɐ ˈves
+de-DE	Der 2. Platz ging an ihn.	deːɐ ˈtsvaɪtə ˈplats ˈɡɪŋ an iːn.
+# Times: the hour is feminine, one o'clock has its own form.
+es-ES	a la 1 en punto	a la ˈuna en ˈpunto
+es-ES	a la 1.30	a la ˈuna i ˈtɾejnta
+pt-BR	às 14:00 e à 1:30	as kaˈtoʁzi ˈɔɾɐz i a ˈũmɐ ˈɔɾɐ i ˈtɾĩtɐ
+it-IT	all'1:34	alˈluna e trentaˈkwattro
+ko-KR	9시~18시	ahops͈iesʌ sippʰals͈i
+# Units and abbreviations before and after numbers.
+de-DE	in den 90ern	ɪn deːn ˈnɔʏntsɪɡɐn
+fr-FR	2 l d'eau et 1870 l'évêque	dø litʁə do e mil ɥi sɑ̃ swasɑ̃tdis levɛk
+it-IT	n. 5 di 800 mq	ˈnumero ˈtʃinkwe di ottoˈtʃɛnto ˈmɛtri kwaˈdrati
+it-IT	5 mc di gas	ˈtʃinkwe ˈmɛtri ˈkubi di ˈɡas
+ko-KR	20시간	sɯmusikan
+ko-KR	3배소	sampɛso
 # Separable verb particles after an adverb of time.
 de-DE	Das Konzert fällt heute aus.	das kɔnˈtsɛʁt ˈfɛlt ˈhɔʏtə ˈaʊs.
 # Ranges of times, and a point as time sign only with a cue. A range of long numbers goes up, else it is a code.
+en-US	open 9:30-10:15am or 12.30-2.30pm	ˈoʊpən ˈnaɪn ˈθəɹti tə ˈtɛn fɪfˈtiːn eɪˈɛm əɹ ˈtwɛlv ˈθəɹti tə ˈtuː ˈθəɹti piːˈɛm
 en-US	John 3:16-17	ˈdʒɑn 3:16-17
+pt-BR	CPF 123.456.789-09, CEP 60.001-970	sepeˈɛfi 123.456.789-09, ˈsɛpi ˈsejz ˈzɛɾu ˈzɛɾu ˈzɛɾu ˈũ ˈnɔvi ˈsɛtʃi ˈzɛɾu
+# Cents with other dollars and with the currency named, and more units.
+en-US	C$4.99, C$12.00 and $2.50 dollars	ˈfɔɹ kəˈneɪdiən ˈdɑləɹz ənd naɪntiˈnaɪn ˈsɛnts, ˈtwɛlv kəˈneɪdiən ˈdɑləɹz ənd ˈtuː ˈdɑləɹz ənd ˈfɪfti ˈsɛnts
+pt-BR	R$300,00 reais	tɾeˈzẽtuz ʁeˈajs
+es-ES	RD$ 25 millones	bejntiˈθinko miˈʝones de ˈpesos
+fr-FR	3×3 et 4×100 m	tʁwa fwa tʁwa e katʁə fwa sɑ̃ mɛtʁ
+de-DE	10 KG Hanteln	ˈtseːn ˈkiːloɡʁam ˈhantəln
+# An hour alone in a range of times, spaced ranges, midnight, and dates after ab and bis.
+de-DE	von 9.30 bis 10.15 Uhr, um 20.15. Danach	fɔn ˈnɔʏn ˈuːɐ ˈdʁaɪsɪç bɪs ˈtseːn ˈuːɐ ˈfʏnftseːn, ʊm ˈtsvantsɪç ˈuːɐ ˈfʏnftseːn. daˈnaːx
+de-DE	ab 1.10. gilt es, bis 05.11. nicht	ap ˈeːɐstən ɔkˈtoːbɐ. ˈɡɪlt ɛs, bɪs ˈfʏnftən noˈvɛmbɐ. ˈnɪçt
+en-GB	9.30-5pm, from 5.30 to 6.30pm	ˈnaɪn ˈθɜːti tə ˈfaɪv piːˈɛm, fɹəm ˈfaɪv ˈθɜːti tə ˈsɪks ˈθɜːti piːˈɛm
+en-US	$1.38-1.42 dollars, 1.20-1.50 percent	ˈwən ˈpɔɪnt ˈθɹiː ˈeɪt tə ˈwən ˈpɔɪnt ˈfɔɹ ˈtuː ˈdɑləɹz, ˈwən ˈpɔɪnt ˈtuː ˈzɪɹoʊ tə ˈwən ˈpɔɪnt ˈfaɪv ˈzɪɹoʊ pəɹˈsɛnt
+en-US	She paid $1.20 AM radio	ʃi ˈpeɪd ˈwən ˈdɑləɹ ənd ˈtwɛnti ˈsɛnts eɪˈɛm ˈɹeɪdioʊ
+ko-KR	9:30~12시 (06.28~07.04)	ahops͈isamsipp͈unesʌ jʌlt͈usi (06.28~07.04)
+pt-BR	dia 1 º de outubro, 10.00-12.00	ˈdʒiɐ pɾiˈmeɾu dʒi owˈtubɾu, 10.00-12.00
+# The ordinal after "der" by the noun, also in a date.
+de-DE	Heute ist der 1.10., morgen der 2.10.2023	ˈhɔʏtə ɪst deːɐ ˈeːɐstə ɔkˈtoːbɐ., ˈmɔʁɡən deːɐ ˈtsvaɪtə ɔkˈtoːbɐ ˈtsvaɪtaʊzəntdʁaɪʊnttsvantsɪç
+# The time sign apart from the time, and a unit that makes no time.
+en-US	The next update is at 1:30 pm.	ðə ˈnɛkst ˈəpdeɪt ɪz ət ˈwən ˈθəɹti piːˈɛm.
+pt-BR	Costuma acabar às 7:30 hs. Já são 10:30 h	kosˈtũmɐ akaˈbaʁ as ˈsɛtʃi ˈɔɾɐz i ˈtɾĩtɐ. ˈʒa ˈsɐ̃w ˈdɛz ˈɔɾɐz i ˈtɾĩtɐ
+es-ES	a las 8:00 h de la mañana	a las ˈotʃo de la maˈɲana
+de-DE	um 18:15 h, um 10.11% erhöhen, 3:30 Min.	ʊm ˈaxtseːn ˈuːɐ ˈfʏnftseːn, ʊm ˈtseːn ˈkɔma ˈaɪns ˈaɪns pʁoˈtsɛnt ɛɐˈhøːən, ˈdʁaɪ ˈuːɐ ˈdʁaɪsɪç miˈnuːtən.
+# A hyphen U+2011 before a number, en dashes in a date, times with seconds, a reference of one digit
+fr-FR	en 1h53:35	ɑ̃n yn œʁ sɛ̃kɑ̃ttʁwa e tʁɑ̃tsɛ̃k səɡɔ̃d
+# A group of three digits after a comma, an ordinal in capitals, a month with a zero, a time cue before an amount, an old kanji form.
+es-ES	2,330 habitantes	ˈdos ˈmil tɾesˈθjentos ˈtɾejnta abiˈtantes
+en-US	the 13TH time	ðə ˈθəɹtiːnθ ˈtaɪm
 # Signs in names, times, dates, French numbers before a noun, codes of letters and digits.
+en-US	AT&T, S&P 500, a Q&A, Salt & Pepper	eɪtiːəndˈtiː, ɛsəndˈpiː ˈfaɪv ˈhəndɹɪd, ə kjuːəndˈeɪ, ˈsɔlt ənd ˈpɛpəɹ
+en-US	2:00 PM, at 2:00, 9:00-10:00 am	ˈtuː piːˈɛm, ət ˈtuː əˈklɑk, ˈnaɪn tə ˈtɛn eɪˈɛm
+en-US	500+ people, 5+3, #2, § 5	ˈfaɪv ˈhəndɹɪd+ ˈpiːpəl, ˈfaɪv+ˈθɹiː, ˈnəmbəɹ ˈtuː, ˈsɛkʃən ˈfaɪv
+en-US	on 10 May 1990, the 10 May attack	ɑn ˈtɛnθ ˈmeɪ naɪnˈtiːn ˈnaɪnti, ðə ˈtɛnθ ˈmeɪ əˈtæk
+en-US	IC chips, the ITA, UC3845	aɪˈsiː ˈtʃɪps, ði aɪtiːˈeɪ, juːˈsiː θəɹtiˈeɪt fɔɹtiˈfaɪv
+en-GB	on 10 December 1990, 10-12 December	ɒn ðə ˈtɛnθ əv dɪˈsɛmbə naɪnˈtiːn ˈnaɪnti, ðə ˈtɛnθ tə ˈtwɛlfθ əv dɪˈsɛmbə
+fr-FR	En 1990 Paris, 10 % des gens, 6,5	ɑ̃ mil nœf sɑ̃ katʁəvɛ̃dis paʁi, di puʁsɑ̃ de ʒɑ̃, sis viʁɡyl sɛ̃k
+fr-FR	No 12, Canal+, +5 %, Dupont & Fils	nymeʁo duz, kanal+, plys sɛ̃k puʁsɑ̃, dypɔ̃ & fis
+fr-FR	le 27/7, 6/3	lə vɛ̃tsɛt ʒɥijɛ, 6/3
+pt-BR	01 de março, 05 de maio	pɾiˈmeɾu dʒi ˈmaʁsu, ˈsĩku dʒi ˈmaju
+pt-BR	em 27/7, as ONGs, S&P 500	ẽj ˈvĩtʃi i ˈsɛtʃi dʒi ˈʒuʎu, az ˈõɡis, ˈɛsi&ˈpe kĩˈɲẽtus
+es-ES	el 05 de mayo, el 27/7, I+D	el ˈθinko de ˈmaʝo, el bejntiˈsjete de ˈxuljo, ˈi+ˈde
+it-IT	il 27/7, H&M, Tom & Jerry	il ventiˈsɛtte ˈluʎʎo, ˈakka&ˈɛmme, ˈtɔm & ˈdʒɛrri
+de-DE	80+, H&M, § 5, C&A	ˈaxtsɪç+, haːʊntˈɛm, paʁaˈɡʁaːf ˈfʏnf, tseːʊntˈaː
 de-DE	die Voranmeldung, eine Rezeptidee	diː ˈfoːɐanmɛldʊŋ, aɪnə ʁeˈtsɛptideː
+ko-KR	5G를, 4K는, 3M은, G7, G20	pʰaipɯtɕilɯl, pʰokʰeinɯn, s͈ɯliemɯn, tɕisepɯn, tɕiisip
+ko-KR	10개, 열 개, 여덟 살, 8시, 열 명	jʌlk͈ɛ, jʌl k͈ɛ, jʌtʌl s͈al, jʌtʌls͈i, jʌl mjʌŋ
+ko-KR	3040세대, 2030년, K리그1, -0.01%	samsasips͈etɛ, itɕʰʌnsamsimnjʌn, kʰeilikɯwʌn, mainʌsɯjʌŋt͈ɕʌmjʌŋilpʰʌsentʰɯ
+de-DE	A1-A3, MP3-MP4, 5-HT1A, 3-H2O	ˈaː ˈaɪns bɪs ˈaː ˈdʁaɪ, ɛmˈpeː ˈdʁaɪ bɪs ɛmˈpeː ˈfiːɐ, ˈfʏnfhaːteːaɪnsaː, ˈdʁaɪhaːtsvaɪoː
 en-US	a blessed day, beloved by all, of his own free will, undertaking a project	ə ˈblɛsɪd ˈdeɪ, bɪˈləvd baɪ ˈɔl, əv hɪz ˈoʊn ˈfɹiː ˈwɪl, əndəɹˈteɪkɪŋ ə ˈpɹɑdʒɛkt
+en-US	a $50 bill, a $1 million bonus, a 9mm bolt, it cost $50	ə ˈfɪfti ˈdɑləɹ ˈbɪl, ə ˈwən ˈmɪljən ˈdɑləɹ ˈboʊnəs, ə ˈnaɪn ˈmɪləmiːtəɹ ˈboʊlt, ɪt ˈkɔst ˈfɪfti ˈdɑləɹz
+en-GB	20 per cent, a £20,000 prize, 50 mph	ˈtwɛnti pə ˈsɛnt, ə ˈtwɛnti ˈθaʊzənd ˈpaʊnd ˈpɹaɪz, ˈfɪfti ˈmaɪlz pəɹ ˈaʊə
 it-IT	d'una donna, d'uno, l'uno	duna ˈdɔnna, ˈduno, ˈluno
+en-US	14:45:15	fɔɹˈtiːn fɔɹtiˈfaɪv ənd fɪfˈtiːn ˈsɛkəndz
+es-ES	14:45:15	kaˈtoɾθe i kwaˈɾenta i ˈθinko i ˈkinθe seˈɡundos
+it-IT	14:45:15	kwatˈtorditʃi e kwarantaˈtʃinkwe e ˈkwinditʃi seˈkondi
+pt-BR	14:45:15	kaˈtoʁzi ˈɔɾɐs kwaˈɾẽtɐ i ˈsĩku miˈnutuz i ˈkĩzi seˈɡũdus
+ko-KR	14:45:15	sips͈asisasipopunsipotɕʰo
 # Chains of numbers, quotes as minutes, scores, spelled abbreviations, dont, fortress names.
 en-US	a minute amount	ə maɪˈnuːt əˈmaʊnt
 en-US	Will went home.	ˈwɪl ˈwɛnt ˈhoʊm.
 en-US	The UAV flew.	ðə juːeɪˈviː ˈfluː.
 en-US	Its affiliates in Europe sell it.	ɪts əˈfɪliəts ɪn ˈjʊɹəp ˈsɛl ɪt.
 en-GB	a minute amount	ə maɪˈnjuːt əˈmaʊnt
+it-IT	All’11’ traversone	alˈlunditʃi miˈnuti traverˈsone
+it-IT	1'21''086	un miˈnuto venˈtuno seˈkondi ˈdzɛro ˈɔtto ˈsɛj
+it-IT	3’500 tifosi	tremilatʃinkweˈtʃɛnto tiˈfozi
+es-ES	‘El Chavo del 8′ regresa	‘el ˈtʃabo del ˈotʃo′ reˈɡɾesa
 es-ES	Lee nuestra guía	ˈlee nwestɾa ˈɡia
 es-ES	en EE.UU. hay	en esˈtadosuˈnidos ˈaj
+pt-BR	Palmeiras 2 x 1 Internacional	pawˈmeɾɐz ˈdojz a ˈũ ĩteʁnasioˈnaw
+pt-BR	um carro 4x4	ˈũ ˈkaʁu ˈkwatɾu poʁ ˈkwatɾu
 fr-FR	l'homme dont il parle	lɔm dɔ̃t il paʁl
 ko-KR	수원성	suwʌnsʌŋ
+ko-KR	500ｍ	opɛŋmitʰʌ
+en-US	the 10-12 December	ðə ˈtɛnθ tə ˈtwɛlfθ dɪˈsɛmbəɹ
+en-US	$2 x 4 x 6	ˈtuː baɪ ˈfɔɹ baɪ ˈsɪks ˈdɑləɹz
+en-US	10000000kg of rice	ˈtɛn ˈmɪljən ˈkɪləɡɹæmz əv ˈɹaɪs
+en-US	Henry the VIII	ˈhɛnɹi ði ˈeɪtθ
+en-US	Super Bowl LVIII	ˈsuːpəɹ ˈboʊl fɪftiˈeɪt
 en-US	size XL	ˈsaɪz ɛksˈɛl
 en-US	Charles L., Jr.	ˈtʃɑɹlz ˈɛl., ˈdʒuːnjəɹ.
+en-GB	on the 21/12/2020	ɒn ðə twɛntiˈfɜːst əv dɪˈsɛmbə ˈtwɛnti ˈtwɛnti
+de-DE	Ludwig der XIV. ist	ˈluːtvɪç deːɐ ˈfɪʁtseːntə ɪst
+es-ES	teléfono 449 805 4575	teˈlefono ˈkwatɾo ˈkwatɾo ˈnwebe otʃoˈθjentos ˈθinko ˈkwatɾo ˈmil kiˈnjentos seˈtenta i ˈθinko
+es-ES	12 500 personas	ˈdoθe ˈmil kiˈnjentas peɾˈsonas
+es-ES	LXX aniversario	septwaˈxesimo anibeɾˈsaɾjo
 es-ES	LIV Golf	ˈlib ˈɡolf
+it-IT	15.000	kwinditʃiˈmila
 pt-BR	Marcia e Flavio	ˈmaʁsjɐ i ˈflavju
+ko-KR	8경기	jʌtʌlk͈jʌŋki
 # Units, letters before numbers, un before a verb.
+en-US	Airbus A320	ˈɛɹbəs ˈeɪ ˈθɹiː ˈtwɛnti
+en-US	0.5g of salt	ˈzɪɹoʊ ˈpɔɪnt ˈfaɪv ˈɡɹæmz əv ˈsɔlt
+en-US	a 5 min walk	ə ˈfaɪv ˈmɪnət ˈwɔk
+en-GB	the A48 road	ði ˈeɪ fɔːtiˈeɪt ˈɹəʊd
+en-GB	up 4.2pc	ˈʌp ˈfɔː ˈpɔɪnt ˈtuː pə ˈsɛnt
+en-GB	100g of flour	ˈwʌn ˈhʌndɹɪd ˈɡɹæmz əv ˈflaʊə
+en-GB	350 kJ/mol	ˈθɹiː ˈhʌndɹɪd ənd ˈfɪfti ˈkɪlədʒuːlz pə ˈməʊl
+en-GB	10x faster	ˈtɛn ˈtaɪmz ˈfɑːstə
+de-DE	am 17.	am ˈziːptseːntən.
+de-DE	Platz 1.	ˈplats ˈaɪns.
+fr-FR	en 2021 en France	ɑ̃ dø mil vɛ̃t e ɛ̃ ɑ̃ fʁɑ̃s
+it-IT	5t e 10 ha	ˈtʃinkwe tonnelˈlate e ˈdjɛtʃi ˈa
 es-ES	CD XL	θeˈde ekisˈele
 # Numbers, dates, units, capitals and apostrophes.
+de-DE	85 Euro, 1814, 114.000 Leute, 1800 Dollar, 92,5 Prozent	ˈfʏnfʊntaxtsɪç ˈɔʏʁo, ˈaxtseːnhʊndɐtfɪʁtseːn, ˈhʊndɐtfɪʁtseːntaʊzənt ˈlɔʏtə, taʊzəntˈaxthʊndɐt ˈdɔlaʁ, ˈtsvaɪʊntnɔʏntsɪç ˈkɔma ˈfʏnf pʁoˈtsɛnt
+de-DE	die 87-Jährige und die 87. Minute	diː ˈziːbənʊntaxtsɪçjɛːʁɪɡə ʊnt diː ˈziːbənʊntaxtsɪçstə miˈnuːtə
+de-DE	Er rappt, das kostet 50 Rappen, ein Hemd aus Seersucker	eːɐ ˈʁɛpt, das ˈkɔstət ˈfʏnftsɪç ˈʁapən, aɪn ˈhɛmt aʊs ˈsiːɐsakɐ
+de-DE	Emma S. 2014, Sa 14 Uhr, Mo 18 Uhr	ˈɛma ˈɛs. ˈtsvaɪtaʊzəntfɪʁtseːn, ˈzamstaːk ˈfɪʁtseːn ˈuːɐ, ˈmoːntaːk ˈaxtseːn ˈuːɐ
+de-DE	Fr. 80, Fr. 14. Mai	ˈfʁaŋkən ˈaxtsɪç, ˈfʁaɪtaːk ˈfɪʁtseːntən ˈmaɪ
 de-DE	Jay-Z und Buddy	dʒɛɪˈziː ʊnt ˈbadi
+de-DE	die Testversion der Hauptstrasse, 250 Einw./km²	diː ˈtɛstvɛʁzjoːn deːɐ ˈhaʊptʃtʁaːsə, ˈtsvaɪhʊndɐtfʏnftsɪç ˈaɪnvoːnɐ pʁoː kvaˈdʁaːtkilomeːtɐ
+en-GB	on 2013-06-19 he dont know the gurus	ɒn ˈtwɛnti θɜːˈtiːn ˈdʒuːn naɪnˈtiːnθ hi ˈdəʊnt ˈnəʊ ðə ˈɡʊɹuːz
+en-US	on 2013-06-19, It doesnt matter, goin' home	ɑn ˈtwɛnti θəɹˈtiːn ˈdʒuːn ˈnaɪntiːnθ, ɪt ˈdəzənt ˈmætəɹ, ˈɡoʊɪn ˈhoʊm
 en-US	the Sunnis at BYU and the AED	ðə ˈsʊniz ət biːwaɪˈjuː ənd ði eɪiːˈdiː
 it-IT	Perche' no? E' vero, un po' di piu'.	perˈke ˈnɔ? ˈɛ ˈvero, un ˈpɔ di ˈpju.
+it-IT	ORE 19.52, il 25mo anno, 250 ab./km²	ˈore ditʃanˈnɔve e tʃinkwantaˈdue, il ventitʃinˈkwɛzimo ˈanno, duetʃentotʃinˈkwanta abiˈtanti per kiˈlɔmetro kwaˈdrato
+es-ES	una densidad de 20,53 hab. / km².	ˈuna densiˈdad de ˈbejnte ˈkoma θinˈkwenta i ˈtɾes abiˈtantes poɾ kiˈlometɾo kwaˈdɾado.
+pt-BR	O que esta fazendo? Mande um e-mail a esta casa, 20 hab./km²	u ki isˈta faˈzẽdu? ˈmɐ̃dʒi ˈũ iˈmejw a ˈɛstɐ ˈkazɐ, ˈvĩtʃi abiˈtɐ̃tʃis poʁ kiˈlõmetɾu kwaˈdɾadu
 fr-FR	Etes-vous prêt ? Cà va.	ɛtvu pʁɛ ? sa va.
+ko-KR	세계 3대 영화제, 제2장 10조, 버스 27대의 차량, 헬기 1대, 10대 소녀	sekje samtɛ jʌŋhwatɕe, tɕeitɕaŋ sipt͈ɕo, pʌsɯ sɯmulilkopt͈ɛɰi tɕʰaljaŋ, helki hantɛ, sipt͈ɛ sonjʌ
+ko-KR	It's you, don't	ittɕʰɯ ju, tontʰɯ
+# de-DE: more rows.
+de-DE	Es waren 10-12 Mio. Leute da.	ɛs vaːʁən ˈtseːn bɪs ˈtsvœlf mɪˈljoːnən ˈlɔʏtə ˈdaː.
+de-DE	eine 4K-Auflösung, B2B, 380 kV, 20 ms, 5 Gbit/s	aɪnə ˈfiːɐkaːaʊfløːzʊŋ, biːtuːˈbiː, ˈdʁaɪhʊndɐtaxtsɪç ˈkiːlovɔlt, ˈtsvantsɪç ˈmɪlizekʊndən, ˈfʏnf ˈɡiːɡabɪt pʁoː zeˈkʊndə
+de-DE	1 Woche Urlaub	aɪnə ˈvɔxə ˈuːɐlaʊp
+de-DE	ca. 1 Stunde	ˈtsɪʁka aɪnə ˈʃtʊndə
+de-DE	1 Tag	aɪn ˈtaːk
+de-DE	1 große Zwiebel	aɪnə ˈɡʁoːsə ˈtsviːbəl
+de-DE	1 kleiner Apfel	aɪn ˈklaɪnɐ ˈapfəl
+de-DE	2. Bundesliga	ˈtsvaɪtə ˈbʊndəsliːɡa
+de-DE	3. Platz	ˈdʁɪtɐ ˈplats
+de-DE	19. Jahrhundert	ˈnɔʏntseːntəs jaːɐˈhʊndɐt
+de-DE	1. FC Köln	ˈeːɐstɐ ɛfˈtseː ˈkœln
+de-DE	5,- €	ˈfʏnf ˈɔʏʁo
+de-DE	99,- Euro	ˈnɔʏnʊntnɔʏntsɪç ˈɔʏʁo
+de-DE	19,99 EUR	ˈnɔʏntseːn ˈɔʏʁo ˈnɔʏnʊntnɔʏntsɪç
+de-DE	EUR 19,99	ˈnɔʏntseːn ˈɔʏʁo ˈnɔʏnʊntnɔʏntsɪç
+de-DE	5,50 CHF	ˈfʏnf ˈfʁaŋkən ˈfʏnftsɪç
+de-DE	50 ct	ˈfʏnftsɪç ˈsɛnt
+de-DE	3 Mio €	ˈdʁaɪ mɪˈljoːnən ˈɔʏʁo
+de-DE	7,5 l/100 km	ˈziːbən ˈkɔma ˈfʏnf ˈliːtɐ aʊf ˈhʊndɐt kiloˈmeːtɐ
+de-DE	30 ct/kWh	ˈdʁaɪsɪç ˈsɛnt pʁoː ˈkiːlovatʃtʊndə
+de-DE	Mo–Fr 9–18 Uhr	ˈmoːntaːk bɪs ˈfʁaɪtaːk ˈnɔʏn bɪs ˈaxtseːn ˈuːɐ
+de-DE	S. 12	ˈzaɪtə ˈtsvœlf
+de-DE	2 EL Öl	ˈtsvaɪ ˈɛslœfəl ˈøːl
+de-DE	Art. 5	aʁˈtiːkəl ˈfʏnf
+de-DE	2 Stk. Eier	ˈtsvaɪ ˈʃtʏk ˈaɪɐ
+de-DE	1.-3. Mai	ˈeːɐstən bɪs ˈdʁɪtən ˈmaɪ
+de-DE	02161 837005	ˈnʊl ˈtsvaɪ ˈaɪns ˈzɛks ˈaɪns ˈaxt ˈdʁaɪ ˈziːbən ˈnʊl ˈnʊl ˈfʏnf
 # en-US: more rows.
-en-US	a 10 ft wall	ə 10 ˈfiːt ˈwɔl
+en-US	There were 007 k people here.	ðəɹ wəɹ ˈzɪɹoʊ ˈzɪɹoʊ ˈsɛvən ˈkeɪ ˈpiːpəl ˈhɪɹ.
+en-US	1st-1st	ˈfəɹst tə ˈfəɹst
+en-US	There were 10-12 m people here.	ðəɹ wəɹ ˈtɛn tə ˈtwɛlv ˈmɪljən ˈpiːpəl ˈhɪɹ.
+en-US	over 2:1	ˈoʊvəɹ ˈtuː tə ˈwən
+en-US	a 10 ft wall	ə ˈtɛn ˈfʊt ˈwɔl
+en-US	a 4K TV, B2B sales, H5N1, an A400M, the M1A2, a 5G phone	ə fɔɹˈkeɪ tiːˈviː, biːtuːˈbiː ˈseɪlz, ˈeɪtʃfaɪvɛnwən, ən ˈeɪfɔɹ həndɹɪdˈɛm, ði ˈɛmwəneɪtuː, ə ˈfaɪv ˈdʒiː ˈfoʊn
+en-US	2 1/2 hours, 5–7½ miles, 1/2 cup, on 24 1/2/2020	ˈtuː ənd ə ˈhæf ˈaʊəɹz, ˈfaɪv tə ˈsɛvən ənd ə ˈhæf ˈmaɪlz, 1/2 ˈkəp, ɑn twɛntiˈfɔɹ ˈdʒænjuːɛɹi ˈsɛkənd ˈtwɛnti ˈtwɛnti
+en-US	pH 7, a PhD, 32 nm, 240 m/s	piːˈeɪtʃ ˈsɛvən, ə piːeɪtʃˈdiː, θəɹtiˈtuː ˈnænoʊmiːtəɹz, ˈtuː ˈhəndɹɪd ˈfɔɹti ˈmiːtəɹz pəɹ ˈsɛkənd
+en-US	The ice melts at 32 °F and 380 kV	ði ˈaɪs ˈmɛlts ət θəɹtiˈtuː dɪˈɡɹiːz ˈfɛɹənhaɪt ənd ˈθɹiː ˈhəndɹɪd ˈeɪti ˈkɪləvoʊlts
+en-US	42nd St.	fɔɹtiˈsɛkənd ˈstɹiːt
+en-US	Jan 5	ˈdʒænjuːɛɹi ˈfɪfθ
+en-US	It costs 99p.	ɪt ˈkɔsts naɪntiˈnaɪn ˈpiː.
+en-US	75¢	sɛvəntiˈfaɪv ˈsɛnts
+en-US	€9.99	ˈnaɪn ˈjuːɹoʊz ənd naɪntiˈnaɪn ˈsɛnts
+en-US	£3.50	ˈθɹiː ˈpaʊndz ənd ˈfɪfti ˈpɛns
+en-US	2 tsp salt	ˈtuː ˈtiːspuːnz ˈsɔlt
+en-US	20 sq. ft.	ˈtwɛnti ˈskwɛɹ ˈfiːt
+en-US	Bake at 350F.	ˈbeɪk ət ˈθɹiː ˈhəndɹɪd ˈfɪfti dɪˈɡɹiːz ˈfɛɹənhaɪt.
+en-US	7bn people	ˈsɛvən ˈbɪljən ˈpiːpəl
+en-US	a 100m sprint	ə ˈwən ˈhəndɹɪd ˈmiːtəɹ ˈspɹɪnt
+en-US	2 + 2 = 4	ˈtuː + ˈtuː ˈiːkwəlz ˈfɔɹ
+en-US	~50 people	əˈbaʊt ˈfɪfti ˈpiːpəl
+en-US	Boeing 747	ˈboʊɪŋ ˈsɛvən fɔɹtiˈsɛvən
+en-US	Room 204	ˈɹuːm ˈtuː ˈoʊ ˈfɔɹ
 # en-GB: more rows.
+en-GB	There were A400M people here.	ðə wəɹ ˈeɪfɔː hʌndɹɪdˈɛm ˈpiːpəl ˈhɪə.
 en-GB	US$2.50 May	juːˈɛs$2.50 ˈmeɪ
-en-GB	a 10 ft wall	ə 10 ˈfiːt ˈwɔːl
+en-GB	There were 007 k people here.	ðə wə ˈzɪəɹəʊ ˈzɪəɹəʊ ˈsɛvən ˈkeɪ ˈpiːpəl ˈhɪə.
+en-GB	There were 24/7 people here.	ðə wə twɛntiˈfɔː ˈsɛvən ˈpiːpəl ˈhɪə.
+en-GB	1st-1st	ˈfɜːst tə ˈfɜːst
+en-GB	There were 10-12 m people here.	ðə wə ˈtɛn tə ˈtwɛlv ˈmɪljən ˈpiːpəl ˈhɪə.
+en-GB	over 2:1	ˈəʊvə ˈtuː tə ˈwʌn
+en-GB	a 10 ft wall	ə ˈtɛn ˈfʊt ˈwɔːl
+en-GB	a PhD in 4K, 56 kbit/s	ə piːeɪtʃˈdiː ɪn fɔːˈkeɪ, fɪftiˈsɪks ˈkɪləbɪts pə ˈsɛkənd
+en-GB	42nd St.	fɔːtiˈsɛkənd ˈstɹiːt
+en-GB	Jan 5	ˈdʒænjuːəɹi ˈfɪfθ
+en-GB	75¢	sɛvəntiˈfaɪv ˈsɛnts
+en-GB	€9.99	ˈnaɪn ˈjʊəɹəʊz ənd naɪntiˈnaɪn ˈsɛnts
+en-GB	the 1980s	ðə naɪnˈtiːn ˈeɪtiz
+en-GB	2 tsp salt	ˈtuː ˈtiːspuːnz ˈsɔːlt
+en-GB	20 sq. ft.	ˈtwɛnti ˈskwɛə ˈfiːt
+en-GB	Bake at 350F.	ˈbeɪk ət ˈθɹiː ˈhʌndɹɪd ənd ˈfɪfti dɪˈɡɹiːz ˈfɛɹənhaɪt.
+en-GB	7bn people	ˈsɛvən ˈbɪljən ˈpiːpəl
+en-GB	a 100m sprint	ə ˈwʌn ˈhʌndɹɪd ˈmiːtə ˈspɹɪnt
+en-GB	2 + 2 = 4	ˈtuː + ˈtuː ˈiːkwəlz ˈfɔː
+en-GB	~50 people	əˈbaʊt ˈfɪfti ˈpiːpəl
+en-GB	Boeing 747	ˈbəʊɪŋ ˈsɛvən fɔːtiˈsɛvən
+en-GB	Room 204	ˈɹuːm ˈtuː ˈəʊ ˈfɔː
+en-GB	2-0	ˈtuː ˈnɪl
+en-GB	0-0	ˈnɪl ˈnɪl
+en-GB	25/12	ðə twɛntiˈfɪfθ əv dɪˈsɛmbə
+en-GB	+44 7700 900123	ˈplʌs ˈfɔː ˈfɔː ˈsɛvən ˈsɛvən ˈzɪəɹəʊ ˈzɪəɹəʊ ˈnaɪn ˈzɪəɹəʊ ˈzɪəɹəʊ ˈwʌn ˈtuː ˈθɹiː
 # fr-FR: more rows.
 fr-FR	$2,50 mai	$2,50 mɛ
+fr-FR	nº 1 G	nymeʁo ɛ̃ ʒe
+fr-FR	Il y avait 1.10.24 personnes ici.	il i avɛ pʁəmjɛʁ ɔktɔbʁə vɛ̃tkatʁə pɛʁsɔn isi.
+fr-FR	xtél. 2:1	kstel. dø a ɛ̃
 fr-FR	Il y avait 8-12.30 personnes ici.	il i avɛ 8-12.30 pɛʁsɔn isi.
+fr-FR	400 m2, 5000 mAh, 200 ch, pp. 12	katʁə sɑ̃ mɛtʁə kaʁe, sɛ̃k mil miljɑ̃pɛʁ œʁ, dø sɑ̃ ʃəvo, paʒ duz
+fr-FR	03/10	tʁwaz ɔktɔbʁ
+fr-FR	06/2024	ʒɥɛ̃ dø mil vɛ̃tkatʁ
+fr-FR	2 c. à soupe d'huile	dø kɥijɛʁ a sup dɥil
+fr-FR	1 c. à café	yn kɥijɛʁ a kafe
+fr-FR	5 L	sɛ̃k litʁ
+fr-FR	1997 L'Abyssin	mil nœf sɑ̃ katʁəvɛ̃disɛt labisɛ̃
+fr-FR	6 l	si litʁ
+fr-FR	19,99 euros	diznœf øʁo katʁəvɛ̃diznœf
+fr-FR	100 EUR	sɑ̃t øʁo
+fr-FR	50 k€	sɛ̃kɑ̃t mil øʁo
+fr-FR	15 €/kg	kɛ̃z øʁo paʁ kilo
+fr-FR	1m80	ɛ̃ mɛtʁə katʁəvɛ̃
+fr-FR	2nd tour	səɡɔ̃ tuʁ
+fr-FR	2nde guerre mondiale	səɡɔ̃d ɡɛʁ mɔ̃djal
+fr-FR	30s	tʁɑ̃t səɡɔ̃d
+fr-FR	2024 s'est	dø mil vɛ̃tkatʁə sɛ
+fr-FR	7j/7	sɛt ʒuʁ syʁ sɛt
+fr-FR	24h/24	vɛ̃tkatʁ œʁ syʁ vɛ̃tkatʁ
+fr-FR	06.12.34.56.78	zeʁo sis ɛ̃ dø tʁwa katʁə sɛ̃k sis sɛt ɥit
+fr-FR	3 millions €	tʁwa miljɔ̃ d øʁo
+# es-ES: more rows.
+es-ES	Hay 1.10.24 personas aquí.	ˈaj pɾiˈmeɾo de okˈtubɾe de bejntiˈkwatɾo peɾˈsonas aˈki.
+es-ES	Hay 1x2 personas aquí.	ˈaj ˈuna poɾ ˈdos peɾˈsonas aˈki.
+es-ES	las 2:1	las ˈdos a ˈuno
+es-ES	el viernes 05/07	el ˈbjeɾnes ˈθinko de ˈxuljo
+es-ES	la 4T, el 8M, 110 CV, 1013 hPa	la kwatɾoˈte, el otʃoˈeme, ˈθjento ˈdjeθ kaˈbaʝos, ˈmil ˈtɾeθe ektopasˈkales
+es-ES	1 noche	ˈuna ˈnotʃe
+es-ES	21 noches	bejnˈtjuna ˈnotʃes
+es-ES	1 clase	ˈuna ˈklase
+es-ES	200 flores	dosˈθjentas ˈfloɾes
+es-ES	1 coche	ˈun ˈkotʃe
+es-ES	21 hinchas	bejnˈtjun ˈintʃas
+es-ES	1.200 policías	ˈmil dosˈθjentos poliˈθias
+es-ES	300.000 mujeres	tɾesˈθjentas ˈmil muˈxeɾes
+es-ES	21 muertes	bejnˈtjuna ˈmweɾtes
+es-ES	las 21	las bejnˈtjuna
+es-ES	a 38º de fiebre	a ˈtɾejnta i ˈotʃo ˈɡɾados de ˈfjebɾe
+es-ES	136° Aniversario	θenˈtesimo tɾiˈxesimo ˈseksto anibeɾˈsaɾjo
+es-ES	el 1º premio	el pɾiˈmeɾ ˈpɾemjo
+es-ES	3.er premio	teɾˈθeɾ ˈpɾemjo
+es-ES	a 2ª hora	a seˈɡunda ˈoɾa
+es-ES	30 M€	ˈtɾejnta miˈʝones de ˈewɾos
+es-ES	50 cts.	θinˈkwenta ˈθentimos
+es-ES	£50	θinˈkwenta ˈlibɾas
+es-ES	12€/kg	ˈdoθe ˈewɾos poɾ ˈkilo
+es-ES	Km 7, hoy	kiˈlometɾo ˈsjete, ˈoj
+es-ES	200 gr	dosˈθjentos ˈɡɾamos
+es-ES	1,5 l	ˈuno ˈkoma ˈθinko ˈlitɾos
+es-ES	42,195 km	kwaˈɾenta i ˈdos ˈkoma ˈθjento noˈbenta i ˈθinko kiˈlometɾos
+es-ES	2024-05-12	ˈdos ˈmil bejntiˈkwatɾo ˈmaʝo ˈdoθe
+es-ES	n°5	ˈnumeɾo ˈθinko
 # it-IT: more rows.
+it-IT	MP3	emmeˈpi ˈtre
 it-IT	nr.2,50 enne	nr.2,50 ˈɛnne
+it-IT	Ci sono 1.10.24 persone qui.	tʃi ˈsono ˈprimo otˈtobre ventiˈkwattro perˈsone ˈkwi.
+it-IT	Ci sono 10-12 mila persone qui.	tʃi ˈsono ˈdjɛtʃi a dodiˈtʃimila perˈsone ˈkwi.
+it-IT	le 2:1	le ˈdue a ˈuno
+it-IT	Ci sono 8-12.30 persone qui.	tʃi ˈsono ˈɔtto a ˈdoditʃi ˈvirɡola ˈtrenta perˈsone ˈkwi.
+it-IT	le 2,50	le ˈdue e tʃinˈkwanta
+it-IT	nel 2005 l'Italia, 160 CV, 5000 mAh	nel duemilaˈtʃinkwe liˈtalja, tʃentosesˈsanta kaˈvalli, tʃinkweˈmila milˈljampere ˈora
+it-IT	1 persona	una perˈsona
+it-IT	1 giorno	un ˈdʒorno
+it-IT	1 ora	un ˈora
+it-IT	1 cipolla	una tʃiˈpolla
+it-IT	1 uovo	un ˈwɔvo
+it-IT	1 milione di euro	un miˈljone di ˈɛwro
+it-IT	1 euro	un ˈɛwro
+it-IT	1,5mln	uno ˈvirɡola ˈtʃinkwe miˈljoni
+it-IT	12 lug 2024	ˈdoditʃi ˈluʎʎo duemilaventiˈkwattro
+it-IT	800 123456	ˈɔtto ˈdzɛro ˈdzɛro uno ˈdue ˈtre ˈkwattro ˈtʃinkwe ˈsɛj
+it-IT	Infornare a 200° per 30 minuti	inforˈnare a dueˈtʃɛnto ˈɡradi per ˈtrenta miˈnuti
+it-IT	200 gr di burro	dueˈtʃɛnto ˈɡrammi di ˈburro
+it-IT	2 L di acqua	ˈdue ˈlitri di ˈakkwa
+it-IT	80 Km/h	otˈtanta kiˈlɔmetri oˈrari
+it-IT	12 €/kg	ˈdoditʃi ˈɛwro al ˈkilo
+it-IT	la 2a volta	la seˈkonda ˈvɔlta
+it-IT	5a elementare	ˈkwinta elemenˈtare
+it-IT	3^ media	ˈtɛrtsa ˈmɛdja
+it-IT	5 ha di terreno	ˈtʃinkwe ˈɛttari di terˈreno
+# pt-BR: more rows.
+pt-BR	MP3	ẽmiˈpe ˈtɾes
+pt-BR	Há 1/10/24 pessoas aqui.	ˈa pɾiˈmeɾu dʒi owˈtubɾu dʒi ˈvĩtʃi i ˈkwatɾu peˈsoɐz aˈki.
+pt-BR	dia 2:1	ˈdʒiɐ ˈdojz a ˈũ
+pt-BR	o H1N1, às 21H16, 244 m2, 160 cv	u aɡaũẽniˈũ, az ˈvĩtʃi i ˈũmɐ ˈɔɾɐz i dezeˈsejs, duˈzẽtuz i kwaˈɾẽtɐ i ˈkwatɾu ˈmɛtɾus kwaˈdɾadus, ˈsẽtu i seˈsẽtɐ kaˈvalus
+pt-BR	2 colheres	ˈduɐs koˈʎɛɾis
+pt-BR	2 mulheres	ˈduɐz muˈʎɛɾis
+pt-BR	2 mãos	ˈduɐz ˈmɐ̃ws
+pt-BR	22 atletas	ˈvĩtʃi i ˈdojz aˈtlɛtɐs
+pt-BR	200 gramas	duˈzẽtuz ˈɡɾɐ̃mɐs
+pt-BR	200 mil toneladas	duˈzẽtɐz ˈmiw toneˈladɐs
+pt-BR	6,3mil	ˈsejz ˈviʁɡulɐ ˈtɾez ˈmiw
+pt-BR	às 21	az ˈvĩtʃi i ˈũmɐ
+pt-BR	das 2 às 5	daz ˈduɐz as ˈsĩku
+pt-BR	R$ 3 mi	ˈtɾez miˈʎõjz dʒi ʁeˈajs
+pt-BR	R$ 3,5 bi	ˈtɾez ˈviʁɡulɐ ˈsĩku biˈʎõjz dʒi ʁeˈajs
+pt-BR	19,99€	dezeˈnɔvi ˈewɾuz i noˈvẽtɐ i ˈnɔvi sẽˈtavus
+pt-BR	£ 50	sĩˈkwẽtɐ ˈlibɾɐs
+pt-BR	3 jan 2025	ˈtɾez dʒi ʒaˈneɾu ˈdojz ˈmiw i ˈvĩtʃi i ˈsĩku
+pt-BR	3/out	ˈtɾez dʒi owˈtubɾu
+pt-BR	a 200° por 30 min	a duˈzẽtuz ˈɡɾaws poʁ ˈtɾĩtɐ miˈnutus
+pt-BR	2345-6789	ˈdojs ˈtɾes ˈkwatɾu ˈsĩku ˈsejs ˈsɛtʃi ˈojtu ˈnɔvi
+pt-BR	n.º 5	ˈnũmeɾu ˈsĩku
+pt-BR	c/ 3 quartos	kõ ˈtɾes ˈkwaʁtus
+# ko-KR: more rows.
+ko-KR	모두 007 % 사람	motu koŋkoŋtɕʰil % salam
+ko-KR	3경기 연속, 10배로	sekjʌŋki jʌnsok, jʌlp͈ɛlo
+ko-KR	2024.3.5	itɕʰʌnisips͈anjʌn samwʌl oil
+ko-KR	2024-03-05	itɕʰʌnisips͈anjʌn samwʌl oil
+ko-KR	2024/3/5	itɕʰʌnisips͈anjʌn samwʌl oil
+ko-KR	3/5(화)	samwʌl oil(hwa)
+ko-KR	₩15,000	man otɕʰʌnwʌn
+ko-KR	$100만	pɛŋmantallʌ
+ko-KR	¥1000	tɕʰʌnen
+ko-KR	2큰술	tukʰɯnsul
+ko-KR	2작은술	tutɕakɯnsul
+ko-KR	2스푼	tusɯpʰun
+ko-KR	3숟가락	sesutk͈alak
+ko-KR	2꼬집	tuk͈otɕip
+ko-KR	중2병	tɕuŋip͈jʌŋ
+ko-KR	6.25 전쟁	jukio tɕʌntɕɛŋ
+ko-KR	3.1절	samilt͈ɕʌl
+ko-KR	8.15 광복절	pʰalilo kwaŋpokt͈ɕʌl
+ko-KR	8.15km	pʰalt͈ɕʌmilokʰillomitʰʌ
+ko-KR	5.18민주화운동	oilpʰalmintɕuhwauntoŋ
+ko-KR	010 1234 5678	koŋilkoŋilisamsaojuktɕʰilpʰal
+ko-KR	2×3	ikopʰakisam
+ko-KR	10÷2	simnanukii
+ko-KR	전화 3통	tɕʌnhwa samtʰoŋ
+# Dates with slashes, counters and signs.
+de-DE	AOL hat 111 Leute.	aːoːˈɛl hat ˈhʊndɐtɛlf ˈlɔʏtə.
+en-US	It was -10 °C at night.	ɪt wəz ˈmaɪnəs ˈtɛn dɪˈɡɹiːz ˈsɛlsiəs ət ˈnaɪt.
+en-US	On 3/15/2024 it was cold.	ɑn ˈmɑɹtʃ ˈfɪftiːnθ ˈtwɛnti twɛntiˈfɔɹ ɪt wəz ˈkoʊld.
+fr-FR	Le 1er mai, 10 000 personnes ont couru pour la 3e fois, comme le 15/03/2023.	lə pʁəmje mɛ, di mil pɛʁsɔn ɔ̃ kuʁy puʁ la tʁwazjɛm fwa, kɔm lə kɛ̃z maʁs dø mil vɛ̃ttʁwa.
+es-ES	La reunión es el 15/03/2024 a las 14:30.	la rewˈnjon ˈes el ˈkinθe de ˈmaɾθo de ˈdos ˈmil bejntiˈkwatɾo a las kaˈtoɾθe i ˈtɾejnta.
+it-IT	É vero, be', era il 15/03/1906.	ˈɛ ˈvero, ˈbɛ, ˈɛra il ˈkwinditʃi ˈmartso millenovetʃentoˈsɛj.
+ko-KR	컴퓨터가 1대 있고 1만 원이 남았다.	kʰʌmpʰjutʰʌka hantɛ itk͈o man wʌni namatt͈a.
 
 # == Words in context: weak forms, liaison, homographs
 # A line break after a stop and before a capital bounds the context, since a long text may be cut there (blessed).
@@ -891,10 +1385,11 @@ it-IT	Il presidente ha visitato la nuova biblioteca di Milano.	il presiˈdɛnte 
 pt-BR	O ritmo da música brasileira é contagiante.	u ˈʁitʃimu da ˈmuzikɐ bɾaziˈleɾɐ ˈɛ kõtaʒiˈɐ̃tʃi.
 it-IT	C'è l'anno dell'ONU, quell'uomo e quest'anno nell'ambito.	ˈtʃɛ ˈlanno delˈlɔnu, kwelˈlwɔmo e kwesˈtanno nelˈlambito.
 it-IT	Riascoltare, sciare, viale, quando, guerra.	riaskolˈtare, ʃiˈare, viˈale, ˈkwando, ˈɡwɛrra.
-it-IT	Secondo art. 3 della legge, ecc.	seˈkondo arˈtikolo 3 della ˈleddʒe, etˈtʃɛtera.
-pt-BR	O Sr. Silva, a Sra. Souza e o Dr. Lima, pág. 3, Av. Paulista.	u sẽˈɲoʁ ˈsiwvɐ, a sẽˈɲɔɾɐ ˈsowzɐ i u dowˈtoʁ ˈlĩmɐ, ˈpaʒinɐ 3, aveˈnidɐ pawˈlistɐ.
-it-IT	Il 2024 è stato un anno difficile, e il 3 è dispari.	il 2024 ˈɛ ˈstato un ˈanno difˈfitʃile, e il 3 ˈɛ ˈdispari.
+it-IT	Secondo art. 3 della legge, ecc.	seˈkondo arˈtikolo ˈtre della ˈleddʒe, etˈtʃɛtera.
+pt-BR	O Sr. Silva, a Sra. Souza e o Dr. Lima, pág. 3, Av. Paulista.	u sẽˈɲoʁ ˈsiwvɐ, a sẽˈɲɔɾɐ ˈsowzɐ i u dowˈtoʁ ˈlĩmɐ, ˈpaʒinɐ ˈtɾes, aveˈnidɐ pawˈlistɐ.
+it-IT	Il 2024 è stato un anno difficile, e il 3 è dispari.	il duemilaventiˈkwattro ˈɛ ˈstato un ˈanno difˈfitʃile, e il ˈtre ˈɛ ˈdispari.
 it-IT	La Cgil, la Tv e il DNA dell'HPV.	la tʃiddʒiˈɛlle, la tivˈvu e il dienneˈa dellakkapivˈvu.
+pt-BR	O 3 é ímpar. O pdf, o html e os DVDs.	u ˈtɾez ˈɛ ˈĩpɐʁ. u pedeˈɛfi, u html i uz deveˈdes.
 # Heteronyms: English and Portuguese by the network, the other languages by context rules.
 de-DE	Es sieht aus wie neu.	ɛs ˈziːt ˈaʊs viː ˈnɔʏ.
 de-DE	Weg da! Der Weg ist weit.	ˈvɛk ˈdaː! deːɐ ˈveːk ɪst ˈvaɪt.
@@ -978,6 +1473,8 @@ en-US	I read books.	aɪ ˈɹiːd ˈbʊks.
 en-US	The scandal has dogged Smith for years.	ðə ˈskændəl həz ˈdɔɡd ˈsmɪθ fəɹ ˈjɪɹz.
 en-GB	The scandal has dogged Smith for years.	ðə ˈskændəl həz ˈdɒɡd ˈsmɪθ fə ˈjɪəz.
 en-US	It is in widespread use as a drug.	ɪt ɪz ɪn waɪdˈspɹɛd ˈjuːs əz ə ˈdɹəɡ.
+it-IT	alle 18:15h	alle diˈtʃɔtto e ˈkwinditʃi
+fr-FR	à 18:15h	a dizɥit œʁ kɛ̃z
 en-US	I have <b>read</b> it.	aɪ həv <b>ˈɹɛd</b> ɪt.
 # Compounds with an inserted n, with a particle, and 안과 as clinic and as inside and.
 ko-KR	강남역에서 솜이불을 샀다.	kaŋnamnjʌkesʌ somnipulɯl satt͈a.
@@ -985,18 +1482,55 @@ ko-KR	기존 안과 달리	kitɕon ankwa talli
 # Homographs of nouns and adjectives.
 it-IT	l'ancora della nave	ˈlankora della ˈnave
 it-IT	il premio più ambito	il ˈprɛmjo ˈpju amˈbito
+fr-FR	50 cents	sɛ̃kɑ̃t sɛnt
+en-US	$2.5M dollars and $5 million dollars	ˈtuː ˈpɔɪnt ˈfaɪv ˈmɪljən ˈdɑləɹz ənd ˈfaɪv ˈmɪljən ˈdɑləɹz
+de-DE	statt $20 $15	ʃtat ˈtsvantsɪç ˈdɔlaʁ ˈfʏnftseːn ˈdɔlaʁ
+ko-KR	(1.5~1.9㎞)	(ilt͈ɕʌmoesʌ ilt͈ɕʌmkukʰillomitʰʌ)
+pt-BR	bom dia 1 milhão de vezes, dia 1 de maio	ˈbõ ˈdʒiɐ ˈũ miˈʎɐ̃w dʒi ˈvezis, ˈdʒiɐ pɾiˈmeɾu dʒi ˈmaju
+en-US	December 10-15, 2009	dɪˈsɛmbəɹ ˈtɛnθ tə ˈfɪftiːnθ, ˈtuː ˈθaʊzənd ˈnaɪn
+ko-KR	9·13대책	kuilsamtɛtɕʰɛk
+ko-KR	119구급대	ililkukukɯpt͈ɛ
 pt-BR	vou colher de novo	ˈvow koˈʎeʁ dʒi ˈnovu
 # Prices per unit, falling pairs as scores
+en-US	It costs $50/month.	ɪt ˈkɔsts ˈfɪfti ˈdɑləɹz pəɹ ˈmənθ.
+en-US	$2.50/kg	ˈtuː ˈdɑləɹz ənd ˈfɪfti ˈsɛnts pəɹ ˈkɪləɡɹæm
+de-DE	12,50 €/kg	ˈtsvœlf ˈɔʏʁo ˈfʏnftsɪç pʁoː ˈkiːlo
+de-DE	30 Euro/Stunde	ˈdʁaɪsɪç ˈɔʏʁo pʁoː ˈʃtʊndə
+de-DE	Sie gewannen 3-2 gegen Köln.	ziː ɡəˈvanən ˈdʁaɪ tsuː ˈtsvaɪ ɡeːɡən ˈkœln.
+de-DE	Heute ist der 3.	ˈhɔʏtə ɪst deːɐ ˈdʁɪtə.
+fr-FR	9,99 €/mois	nœf øʁo katʁəvɛ̃diznœf paʁ mwa
+it-IT	10 €/mese	ˈdjɛtʃi ˈɛwro al ˈmeze
+pt-BR	R$ 50/mês	sĩˈkwẽtɐ ʁeˈajs poʁ ˈmes
+en-GB	a 9-5 job	ə ˈnaɪn tə ˈfaɪv ˈdʒɒb
+en-US	555-123-4567 555-123-4568	ˈfaɪv ˈfaɪv ˈfaɪv ˈwən ˈtuː ˈθɹiː ˈfɔɹ ˈfaɪv ˈsɪks ˈsɛvən ˈfaɪv ˈfaɪv ˈfaɪv ˈwən ˈtuː ˈθɹiː ˈfɔɹ ˈfaɪv ˈsɪks ˈeɪt
 en-US	12:34:56:ab:cd:ef	12:34:56:ˈæb:siːˈdiː:ˈɛf
+ko-KR	3-2 승리	sam tɛ i sɯŋni
 it-IT	dott.ssa.it	dotˈtor.ˈssa.it
 es-ES	La OMS y el FMI.	la oemeˈese i el efeemeˈi.
 it-IT	L'FBI, la CIA e l'OMS.	leffebiˈi, la ˈtʃia e loemmeˈɛsse.
 pt-BR	O INSS, o CPF	u iẽniɛsiˈɛsi, u sepeˈɛfi
+ko-KR	12월14일, 3대0	sipiwʌl sips͈ail, samtɛjʌŋ
+ko-KR	(코로나-19), 3-1구역	(kʰolonailku), samilkujʌk
+de-DE	2:03:47 Stunden, 14:45:15 Uhr	ˈtsvaɪ ˈʃtʊndən ˈdʁaɪ miˈnuːtən ˈziːbənʊntfɪʁtsɪç zeˈkʊndən, ˈfɪʁtseːn ˈuːɐ ˈfʏnfʊntfɪʁtsɪç ʊnt ˈfʏnftseːn zeˈkʊndən
+de-DE	Telefon 37 48 32-0	teleˈfoːn ˈdʁaɪ ˈziːbən ˈaxtʊntfɪʁtsɪç ˈtsvaɪʊntdʁaɪsɪç bɪs ˈnʊl
 de-DE	Sie rasten über die Autobahn	ziː ˈʁaːstən yːbɐ diː ˈaʊtobaːn
 en-US	the will of the people, a will to live, he will go	ðə ˈwɪl əv ðə ˈpiːpəl, ə ˈwɪl tə ˈlɪv, hi wəl ˈɡoʊ
+en-US	a 5-km run, He is 6'2" tall	ə ˈfaɪv kɪˈlɑmətəɹ ˈɹən, hi ɪz ˈsɪks ˈfʊt ˈtuː ˈtɔl
 en-US	a project-based course, record-breaking heat	ə ˈpɹɑdʒɛktbeɪst ˈkɔɹs, ˈɹɛkəɹdbɹeɪkɪŋ ˈhiːt
+en-US	(667)401-6700, 50-50, long-term IV access	ˈsɪks ˈsɪks ˈsɛvən ˈfɔɹ ˈzɪɹoʊ ˈwən ˈsɪks ˈsɛvən ˈzɪɹoʊ ˈzɪɹoʊ, ˈfɪfti ˈfɪfti, lɔŋˈtəɹm IV ˈæksɛs
+en-GB	a scale of 1:100, at 1:50, a 2:1 degree	ə ˈskeɪl əv ˈwʌn tə ˈwʌn ˈhʌndɹɪd, ət ˈwʌn ˈfɪfti, ə ˈtuː ˈwʌn dɪˈɡɹiː
+it-IT	una pesca matura, chi viola la legge, 9,8 s, gli 80s	una ˈpɛska maˈtura, ki ˈviola la ˈleddʒe, ˈnɔve ˈvirɡola ˈɔtto seˈkondi, ʎi otˈtanta
+pt-BR	ele fora eleito, lá fora, 6,1s	ˈeli ˈfoɾɐ eˈlejtu, ˈla ˈfɔɾɐ, ˈsejz ˈviʁɡulɐ ˈũ seˈɡũdus
+pt-BR	R$ 100/US$ 20, 3000-5000 pessoas	ˈsẽj ʁeˈajs/ˈvĩtʃi ˈdɔlɐɾis, ˈtɾez ˈmiw a ˈsĩku ˈmiw peˈsoɐs
+es-ES	91 555 12 34, 20 s., $50/mes	ˈnwebe ˈuno ˈθinko ˈθinko ˈθinko ˈuno ˈdos ˈtɾes ˈkwatɾo, ˈbejnte seˈɡundos., θinˈkwenta ˈdolaɾes al ˈmes
 fr-FR	des fils électriques, les fils du roi, un mile	de fil elɛktʁik, le fis dy ʁwa, ɛ̃ majl
+de-DE	20 Euro/ermäßigt 16 Euro	ˈtsvantsɪç ˈɔʏʁo ɛɐˈmɛːsɪçt ˈzɛçtseːn ˈɔʏʁo
+de-DE	der 49ers	deːɐ ˈfɔʁtinaɪnɐs
 en-GB	not wrong per se, twice per week	ˈnɒt ˈɹɒŋ pɜː ˈseɪ, ˈtwaɪs pə ˈwiːk
+en-US	Kongsberg (KM) said, 20 KM away	ˈkɔŋzbəɹɡ (keɪˈɛm) ˈsɛd, ˈtwɛnti kɪˈlɑmətəɹz əˈweɪ
+ko-KR	37번이나 언급했다	sʌlɯnilkopp͈ʌnina ʌnkɯpʰɛtt͈a
+ko-KR	23번의 부동산 대책	sɯmuls͈epʌnɰi putoŋsan tɛtɕʰɛk
+ko-KR	고양시 47번의 경우	kojaŋsi sasiptɕʰilpʌnɰi kjʌŋu
 # de-DE: more rows.
 de-DE	Lady Di. kam	ˈlɛɪdi ˈdiː. ˈkaːm
 de-DE	Er ruft an.	eːɐ ˈʁuːft ˈan.
@@ -1014,9 +1548,10 @@ de-DE	Werden Sie kommen?	veːɐdən ziː ˈkɔmən?
 de-DE	Mithilfe von Freunden ging es.	mɪtˈhɪlfə fɔn ˈfʁɔʏndən ˈɡɪŋ ɛs.
 de-DE	während die Preise steigen	ˈvɛːʁənt diː ˈpʁaɪzə ˈʃtaɪɡən
 de-DE	Um das Problem zu umgehen	ʊm das pʁoˈbleːm tsuː ʊmˈɡeːən
+de-DE	Sa 10-14 Uhr	ˈzamstaːk ˈtseːn bɪs ˈfɪʁtseːn ˈuːɐ
 # en-US: more rows.
 en-US	Des Moines	də ˈmɔɪn
-en-US	ON FRI., 6 OZ. IN N.Y.	ɑn ˈfɹaɪdeɪ, 6 ˈaʊnsɪz. ɪn ɛnˈwaɪ.
+en-US	ON FRI., 6 OZ. IN N.Y.	ɑn ˈfɹaɪdeɪ, ˈsɪks ˈaʊnsɪz. ɪn ɛnˈwaɪ.
 en-US	They discharge water into the river.	ðeɪ dɪsˈtʃɑɹdʒ ˈwɔtəɹ ˈɪntuː ðə ˈɹɪvəɹ.
 en-US	do I know	duː aɪ ˈnoʊ
 en-US	what do they want	ˈwət də ðeɪ ˈwɑnt
@@ -1027,6 +1562,8 @@ en-US	Where are you from?	ˈwɛɹ əɹ jə ˈfɹəm?
 en-US	From there he left	fɹəm ˈðɛɹ hi ˈlɛft
 en-US	There is a cat	ðəɹ ɪz ə ˈkæt
 en-US	for some time	fəɹ səm ˈtaɪm
+en-US	In 2020 I used to go.	ɪn ˈtwɛnti ˈtwɛnti aɪ ˈjuːst tə ˈɡoʊ.
+en-US	at 5 a suspect was	ət ˈfaɪv ə ˈsəspɛkt ˈwəz
 en-US	He records songs.	hi ɹɪˈkɔɹdz ˈsɔŋz.
 en-US	It imports oil.	ɪt ɪmˈpɔɹts ˈɔɪl.
 en-US	She protests the law.	ʃi pɹoʊˈtɛsts ðə ˈlɔ.
@@ -1040,7 +1577,11 @@ en-US	Do you read books?	də jə ˈɹiːd ˈbʊks?
 en-US	to house the	tə ˈhaʊz ðə
 en-US	The curate overdosed	ðə ˈkjʊɹət ˈoʊvəɹdoʊst
 en-US	what it was for – nothing	ˈwət ɪt wəz ˈfɔɹ – ˈnəθɪŋ
+en-US	12 Main St.	ˈtwɛlv ˈmeɪn ˈstɹiːt.
+en-US	5 Ferry St, Boston	ˈfaɪv ˈfɛɹi ˈstɹiːt, ˈbɑstən
 en-US	He saw St. Basil there.	hi ˈsɔ ˈseɪnt ˈbæzəl ˈðɛɹ.
+en-US	5 Oak Dr, Austin	ˈfaɪv ˈoʊk ˈdɹaɪv, ˈɔstən
+en-US	Sat 14 Oct	ˈsætəɹdeɪ ˈfɔɹtiːnθ ɑkˈtoʊbəɹ
 en-US	Mon to Fri	ˈməndeɪ tə ˈfɹaɪdeɪ
 en-US	A or B?	ˈeɪ əɹ ˈbiː?
 # en-GB: more rows.
@@ -1049,8 +1590,8 @@ en-GB	to eat	tuː ˈiːt
 en-GB	I do not know	aɪ də ˈnɒt ˈnəʊ
 en-GB	what do they want	ˈwɒt də ðeɪ ˈwɒnt
 en-GB	the use of force	ðə ˈjuːs əv ˈfɔːs
-en-GB	a 5 yr old	ə 5 ˈjɪəɹ ˈəʊld
-en-GB	for 120 yds.	fə 120 ˈjɑːdz.
+en-GB	a 5 yr old	ə ˈfaɪv ˈjɪəɹ ˈəʊld
+en-GB	for 120 yds.	fə ˈwʌn ˈhʌndɹɪd ənd ˈtwɛnti ˈjɑːdz.
 en-GB	drug abuse is	ˈdɹʌɡ əˈbjuːs ˈɪz
 en-GB	to and from	ˈtuː ənd ˈfɹɒm
 en-GB	I have to go	aɪ ˈhæf tə ˈɡəʊ
@@ -1080,8 +1621,13 @@ en-GB	I read books	aɪ ˈɹiːd ˈbʊks
 en-GB	Do you read books?	də jə ˈɹiːd ˈbʊks?
 en-GB	to house the	tə ˈhaʊz ðə
 en-GB	The curate overdosed	ðə ˈkjʊəɹət ˈəʊvədəʊst
+en-GB	12 Main St.	ˈtwɛlv ˈmeɪn ˈstɹiːt.
+en-GB	5 Ferry St, Boston	ˈfaɪv ˈfɛɹi ˈstɹiːt, ˈbɒstən
 en-GB	He saw St. Basil there.	hi ˈsɔː ˈseɪnt ˈbæzəl ˈðɛə.
+en-GB	5 Oak Dr, Austin	ˈfaɪv ˈəʊk ˈdɹaɪv, ˈɒstən
+en-GB	Sat 14 Oct	ˈsætədi ðə ˈfɔːtiːnθ əv ɒkˈtəʊbə
 en-GB	Mon to Fri	ˈmʌndi tə ˈfɹaɪdi
+en-GB	See you on Fri at 7pm.	ˈsiː juː ɒn ˈfɹaɪdi ət ˈsɛvən piːˈɛm.
 en-GB	A or B?	ˈeɪ ə ˈbiː?
 # fr-FR: more rows.
 fr-FR	moins efficace, moins intense, moins ouverte, moins intime, moins ample, moins approfondie	mwɛ̃z efikas, mwɛ̃z ɛ̃tɑ̃s, mwɛ̃z uvɛʁt, mwɛ̃z ɛ̃tim, mwɛ̃z ɑ̃pl, mwɛ̃z apʁɔfɔ̃di
@@ -1091,6 +1637,7 @@ fr-FR	elles excellent en maths	ɛlz ɛksɛl ɑ̃ mat
 fr-FR	ils content une histoire, il est content	il kɔ̃t yn istwaʁ, il ɛ kɔ̃tɑ̃
 fr-FR	Est il là? Il Est là, elle l'est aussi.	ɛt il la? il ɛ la, ɛl lɛ osi.
 fr-FR	L'Est Républicain	lɛst ʁepyblikɛ̃
+fr-FR	Fin 2023. Est bon	fɛ̃ dø mil vɛ̃ttʁwa. ɛ bɔ̃
 fr-FR	Je sens une odeur.	ʒə sɑ̃ yn ɔdœʁ.
 fr-FR	chez vous en ce moment	ʃe vu ɑ̃ sə mɔmɑ̃
 fr-FR	elles aussi	ɛl osi
@@ -1120,11 +1667,15 @@ fr-FR	d'un commun accord	dɛ̃ kɔmɛ̃n akɔʁ
 fr-FR	En fait, il dort	ɑ̃ fɛt, il dɔʁ
 fr-FR	C'est en fait très simple	sɛ ɑ̃ fɛt tʁɛ sɛ̃pl
 fr-FR	Il en fait trop, on en fait une affaire	il ɑ̃ fɛ tʁo, ɔ̃n ɑ̃ fɛ yn afɛʁ
+fr-FR	Ça en fait 71, ça en fait 18 déjà	sa ɑ̃ fɛ swasɑ̃t e ɔ̃z, sa ɑ̃ fɛ dizɥit deʒa
 fr-FR	le reporter, pour reporter	lə ʁəpɔʁtɛʁ, puʁ ʁəpɔʁte
+fr-FR	81 ans	katʁəvɛ̃ɛ̃n ɑ̃
+fr-FR	06 12 34 56 78	zeʁo sis duz tʁɑ̃tkatʁə sɛ̃kɑ̃tsis swasɑ̃tdizɥit
 fr-FR	la bd	la bede
+fr-FR	il est 10 min.	il ɛ di minyt.
 # es-ES: more rows.
-es-ES	En 2023. Am I, MP3 am, COVID-19 am, a las 8.am	en 2023. ˈam ˈi, MP3 ˈam, koˈbid-19 ˈam, a las 8.aˈeme
-es-ES	a las 10 ‎am	a las 10 ‎aˈeme
+es-ES	En 2023. Am I, MP3 am, COVID-19 am, a las 8.am	en ˈdos ˈmil bejntiˈtɾes. ˈam ˈi, emeˈpe ˈtɾes aˈeme, kobiddjeθiˈnwebe ˈam, a las 8.aˈeme
+es-ES	a las 10 ‎am	a las ˈdjeθ ‎aˈeme
 es-ES	en su contra	en su ˈkontɾa
 es-ES	abrió el sobre.	aˈbɾjo el ˈsobɾe.
 es-ES	un sobre cerrado	ˈun ˈsobɾe θeˈrado
@@ -1155,7 +1706,7 @@ it-IT	usato come esca, che esca	uˈzato ˈkome ˈeska, ke ˈɛska
 # pt-BR: more rows.
 pt-BR	a colher de pau	a koˈʎɛʁ dʒi ˈpaw
 pt-BR	meia colher	ˈmejɐ koˈʎɛʁ
-pt-BR	1 colher (sopa)	1 koˈʎɛʁ (ˈsopɐ)
+pt-BR	1 colher (sopa)	ˈũmɐ koˈʎɛʁ (ˈsopɐ)
 pt-BR	o problema é seu.	u pɾoˈblẽmɐ ˈɛ ˈsew.
 pt-BR	Que se foda, é foda	ki si ˈfodɐ, ˈɛ ˈfɔdɐ
 pt-BR	A corte decidiu	a ˈkoʁtʃi desiˈdʒiw
@@ -1179,3 +1730,8 @@ en-US	They lead mining companies.	ðeɪ ˈliːd ˈmaɪnɪŋ ˈkəmpəniz.
 fr-FR	Ceux qui résident ici veulent gagner plus.	sø ki ʁezid isi vœl ɡaɲe plys.
 it-IT	I piloti perdono secondi, cose che capitano.	i piˈlɔti ˈpɛrdono seˈkondi, ˈkɔze ke ˈkapitano.
 it-IT	I principi azzurri hanno subito un torto.	i ˈprintʃipi adˈdzurri ˈanno suˈbito un ˈtɔrto.
+
+# == Mandarin, Cantonese and Japanese
+# The spell section (ko-KR): its word list first, then letter names. Other words stay as written.
+ko-KR	A씨가 LG에서 TV를 봤다.	eis͈ika elt͈ɕiesʌ tʰipilɯl pwatt͈a.
+ko-KR	NC가 KBO리그 R&D CCTV NATO 5G	ens͈ika kʰeipiolikɯ alɛnti s͈is͈itʰipi natʰo pʰaipɯtɕi
