@@ -1,0 +1,340 @@
+//! Model file loader: parses a model file (after gunzip) into a Language. Each section is parsed in the file of its
+//! runtime type. This file holds the top level and the checks that span sections. Unknown and repeated fields are
+//! refused. Not checked: duplicate labels of a letter, two equal keys of a map (the last wins), a chain smoothing below
+//! 0, and a transition with an unknown label or letter, which is ignored.
+
+use crate::model::classes::{Classes, ClassesFile, UNIT};
+use crate::model::{At, Ending, Language, LetterName, Marks, Respell};
+use crate::packed::{MAX, Packed};
+use crate::stages::context::{Context, ContextFile, PairMap};
+use crate::stages::guess::crf::{Crf, LetterFile};
+use crate::stages::guess::features::{Form, Spelling, Stress};
+use crate::stages::scan::{LONG, is_letter, unjoined};
+use crate::stages::segment::lattice::{CompoundFile, Compounds};
+use rustc_hash::{FxHashMap, FxHashSet};
+use serde::Deserialize;
+use unicode_script::{Script, UnicodeScript};
+
+/// The top level of the model file. "" is the empty label, onset or string. A field without a comment is described at
+/// the same field of Language. Words may be in any normalization form, a letter key must be in that of the spelling
+/// section.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct File {
+    /// The spelling facts of the CRF. This field, marks, stress_onsets, letters, transitions and stress_weights are
+    /// all six given.
+    spelling: Option<Spelling>,
+    /// The prosodic marks (model/mod.rs Marks).
+    marks: Option<MarksFile>,
+    /// Phone clusters, phones joined by dots, that may stand between ˈ and the stressed vowel. They include every
+    /// single consonant phone, and are empty in a language without lexical stress.
+    stress_onsets: Option<Vec<String>>,
+    /// Per letter its labels and weight rows.
+    letters: Option<FxHashMap<char, LetterFile>>,
+    /// `[a, b, c, w]`: weight w for label a on the previous letter followed by label b on letter c. The first label
+    /// of c has no transition weights.
+    transitions: Option<Vec<(String, String, char, f64)>>,
+    /// `[key, weight]` for the stress keys, in their stored order, which fixes the order of summation.
+    stress_weights: Option<Vec<(String, f64)>>,
+    /// The roles of the characters (classes.rs ClassesFile).
+    classes: ClassesFile,
+    /// The compound segmenter (segment/lattice.rs), absent for a language without one.
+    compound: Option<CompoundFile>,
+    /// Word to its phones joined by spaces.
+    #[serde(default)]
+    exceptions: FxHashMap<String, String>,
+    /// Letter to the forms of its name, each its phones joined by spaces (model/mod.rs LetterName).
+    #[serde(default)]
+    letter_forms: FxHashMap<char, Vec<String>>,
+    /// The letters whose name is open: the next name takes its after-open form.
+    #[serde(default)]
+    open_letters: String,
+    /// Clitic to its phones, in lower case: a proclitic ends in an apostrophe (l'), an enclitic starts with a hyphen
+    /// (-il).
+    #[serde(default)]
+    clitics: FxHashMap<String, String>,
+    /// Ending to its forms, in lower case: phones joined by spaces, mapped to the last phones of the host. One form
+    /// lists none and follows any other host.
+    #[serde(default)]
+    endings: FxHashMap<String, FxHashMap<String, Vec<String>>>,
+    #[serde(default)]
+    stress_letter: bool,
+    #[serde(default)]
+    spell_lone_consonants: bool,
+    #[serde(default)]
+    read_apart: bool,
+    #[serde(default)]
+    read_apart_listed: bool,
+    #[serde(default)]
+    roman_endings: Vec<String>,
+    /// Letter to its value as a Roman numeral (I 1, V 5, X 10). Absent: the model reads no Roman numeral.
+    #[serde(default)]
+    roman_numerals: FxHashMap<char, u32>,
+    #[serde(default)]
+    respell: Vec<(String, String)>,
+    #[serde(default)]
+    ending_marks: Vec<char>,
+    #[serde(default)]
+    joined_endings: Vec<String>,
+    #[serde(default)]
+    joined_middles: Vec<String>,
+    #[serde(default)]
+    short_words: FxHashSet<String>,
+    /// The context rules (context.rs ContextFile).
+    context: Option<ContextFile>,
+    #[serde(default)]
+    transliteration: FxHashMap<char, String>,
+}
+
+/// The longest phone list of the model file in bytes. A token has at most LONG letters, each with a few such lists, so
+/// a reading stays below packed.rs MAX (the assert below).
+pub(crate) const PHONES: usize = 1024;
+const _: () = assert!(8 * LONG * PHONES < MAX);
+
+/// An Err that names what if the phone list s is longer than PHONES bytes.
+pub(crate) fn bounded(s: &str, what: &str) -> Result<(), String> {
+    match s.len() {
+        n if n > PHONES => Err(format!("model {what}: {n} bytes, over {PHONES}")),
+        _ => Ok(()),
+    }
+}
+
+/// Whether p can be one phone of the model file: not empty and without whitespace.
+pub(crate) fn one_phone(p: &str) -> bool {
+    !p.is_empty() && !p.contains(char::is_whitespace)
+}
+
+/// The phones of s, joined by spaces, at most PHONES bytes.
+pub(crate) fn packed(s: &str) -> Result<Packed, String> {
+    bounded(s, "reading")?;
+    Ok(Packed::new(s.split_whitespace()))
+}
+
+/// The map m with its readings packed (packed).
+pub(crate) fn packed_map<K: Eq + std::hash::Hash>(m: FxHashMap<K, String>) -> Result<FxHashMap<K, Packed>, String> {
+    m.into_iter().map(|(k, v)| Ok((k, packed(&v)?))).collect()
+}
+
+/// The error of an item of the model file that the reader does not know, what giving the item and its name.
+pub(crate) fn unknown(what: &str) -> String {
+    format!("model {what}: unknown to this reader")
+}
+
+/// Err(msg()) if bad, the form of a loader check: `refuse(n > 2, || "model: n above 2".into())?`.
+pub(crate) fn refuse(bad: bool, msg: impl FnOnce() -> String) -> Result<(), String> {
+    if bad { Err(msg()) } else { Ok(()) }
+}
+
+/// Err(msg(x)) if found is Some(x), a loader check that names what it found.
+pub(crate) fn none<T>(found: Option<T>, msg: impl FnOnce(T) -> String) -> Result<(), String> {
+    found.map_or(Ok(()), |x| Err(msg(x)))
+}
+
+/// The marks section: the marks in order, the stress mark first, [] for none.
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+struct MarksFile {
+    items: Vec<String>,
+}
+
+/// A respell rule of the file: "^from", "from$" or "from", and the sequence it is read as. from may not be empty.
+fn respell((a, to): (String, String)) -> Result<Respell, String> {
+    let r = match (a.strip_prefix('^'), a.strip_suffix('$')) {
+        (Some(from), _) => Respell { at: At::Start, from: from.into(), to },
+        (_, Some(from)) => Respell { at: At::End, from: from.into(), to },
+        _ => Respell { at: At::Any, from: a, to },
+    };
+    refuse(r.from.is_empty(), || "model respell: an empty letter sequence".into())?;
+    if r.from.starts_with('^') || r.from.ends_with('$') {
+        return Err(format!("model respell {}: a second anchor ^ or $", r.from));
+    }
+    Ok(r)
+}
+
+/// The map m with its keys in form, without joiners (scan.rs unjoined).
+pub(crate) fn formed<V>(m: FxHashMap<String, V>, form: Form) -> FxHashMap<String, V> {
+    m.into_iter().map(|(k, v)| (unjoined(form, &k), v)).collect()
+}
+
+/// Put k into m at key, unless m holds a key there with a lower rank, or the same rank and first in code point order.
+fn least(m: &mut FxHashMap<String, String>, key: String, k: &String, rank: impl Fn(&str) -> usize) {
+    let old = m.entry(key).or_insert_with(|| k.clone());
+    if (rank(k), k) < (rank(old), &*old) {
+        *old = k.clone();
+    }
+}
+
+/// Parse the bytes of a model file after gunzip: UTF-8 JSON text, perhaps followed by a NUL and the binary sections.
+pub fn file(model: &[u8]) -> Result<Language, String> {
+    std::str::from_utf8(model)
+        .map_err(|e| match model {
+            [0x1f, 0x8b, ..] => "model file: gzipped bytes, Reader::new takes them gunzipped".to_string(),
+            _ => format!("model file: no UTF-8 text ({e})"),
+        })
+        .and_then(language)
+}
+
+/// Parse a whole model file into a Language.
+fn language(text: &str) -> Result<Language, String> {
+    // serde names an unknown field or enum value in backticks.
+    let json = |e: serde_json::Error| {
+        let m = e.to_string();
+        let item = [("field", "key"), ("variant", "name")].into_iter().find_map(|(k, what)| {
+            let name = m.strip_prefix(&format!("unknown {k} `"))?.split('`').next()?;
+            Some(format!("{what} `{name}`"))
+        });
+        match item {
+            Some(item) => format!("{} (JSON: {m})", unknown(&item)),
+            None => format!("model file (JSON): {m}"),
+        }
+    };
+    // serde reads a File from an array by position too.
+    refuse(!text.trim_start().starts_with('{'), || "model file (JSON): the text is no JSON object".into())?;
+    let mut f: File = serde_json::from_str(text).map_err(json)?;
+    let crf = (f.letters.take(), f.transitions.take(), f.stress_weights.take(), f.stress_onsets.take());
+    let (letter_files, transition_rows, stress_weights, stress_onsets, spelling, marks) =
+        match (crf, f.spelling.take(), f.marks.take()) {
+            ((Some(a), Some(b), Some(c), Some(d)), Some(s), Some(m)) => (a, b, c, d, s, m),
+            _ => {
+                return Err("model file: a model needs letters, transitions, stress_weights, \
+                    stress_onsets, spelling and marks"
+                    .into());
+            }
+        };
+    if spelling.stress == Stress::Lexical && marks.items.is_empty() {
+        return Err("model marks: lexical stress needs the stress mark".into());
+    }
+    none(f.roman_numerals.iter().find(|x| *x.1 == 0), |(c, _)| format!("model roman_numerals {c}: the value 0"))?;
+    let mut roman_numerals: Vec<(char, u32)> = f.roman_numerals.iter().map(|(&c, &v)| (c, v)).collect();
+    roman_numerals.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    for (name, list) in [("roman_endings", &f.roman_endings), ("joined_endings", &f.joined_endings)] {
+        refuse(list.iter().any(String::is_empty), || format!("model {name}: an empty ending"))?;
+    }
+    // scan joins an ending only at a character that is no letter, and shape drops the character it starts with.
+    if let Some(e) = f.joined_endings.iter().find(|e| e.starts_with(is_letter)) {
+        return Err(format!("model joined_endings {e}: starts with a letter, not a mark"));
+    }
+    if let Some(e) = f.joined_middles.iter().find(|e| !f.joined_endings.contains(e)) {
+        return Err(format!("model joined_middles {e}: not one of joined_endings"));
+    }
+    let form = spelling.form;
+    let classes = Classes::new(f.classes)?;
+    // The reader compares these with words in the model's form without joiners (Language::straight). A letter cannot
+    // change its form, so a letter key must be in it already.
+    f.exceptions = formed(f.exceptions, form);
+    f.clitics = formed(f.clitics, form);
+    f.endings = formed(f.endings, form);
+    f.short_words = f.short_words.iter().map(|w| unjoined(form, w)).collect();
+    let rules = f.respell.iter_mut().flat_map(|(a, b)| [a, b]);
+    rules.chain(&mut f.roman_endings).for_each(|w| *w = unjoined(form, w));
+    let keys = letter_files.keys().chain(f.letter_forms.keys()).chain(f.transliteration.keys());
+    if let Some(c) = keys.chain(&spelling.vowel_letters).find(|&&c| !form.apply(&c.to_string()).chars().eq([c])) {
+        return Err(format!("model letter {c}: not in the normalization form of the spelling section"));
+    }
+    let crf = Crf::new(letter_files, transition_rows, stress_weights, spelling)?;
+    if let Some(k) = f
+        .clitics
+        .keys()
+        .find(|k| !(k.len() > 1 && (k.ends_with('\'') || k.starts_with('-')) && **k == k.to_lowercase()))
+    {
+        return Err(format!(
+            "model clitic {k}: not lower case, or neither ends in an apostrophe nor starts with a hyphen"
+        ));
+    }
+    // A word is cut after its first apostrophe (affix.rs), so a proclitic with a second one never matches.
+    if let Some(k) = f.clitics.keys().find(|k| !k.starts_with('-') && k[..k.len() - 1].contains('\'')) {
+        return Err(format!("model clitic {k}: an apostrophe inside"));
+    }
+    if let Some(k) = f.endings.keys().find(|k| k.is_empty() || **k != k.to_lowercase()) {
+        return Err(format!("model ending {k}: empty or not lower case"));
+    }
+    none(marks.items.iter().find(|m| !one_phone(m)), |m| format!("model mark {m:?}: empty or not one phone"))?;
+    marks.items.iter().try_for_each(|m| bounded(m, "mark"))?;
+    let mut seen = FxHashSet::default();
+    none(marks.items.iter().find(|m| !seen.insert(m.as_str())), |m| format!("model mark {m:?}: twice"))?;
+    let marks = Marks { items: marks.items.into_iter().map(String::into_boxed_str).collect() };
+    let context = f.context.map(|c| Context::new(c, form, &crf.index, &marks)).transpose()?;
+    let mut context = context.unwrap_or_default();
+    // Each ending becomes its default form and a pair map from the last phone of its host to the form listed for it
+    // (Language::ending_form). The default must then be one phone.
+    let mut endings = vec![];
+    for (key, forms) in f.endings {
+        let bad = |why: &str| format!("model ending {key}: {why}");
+        let mut any = forms.iter().filter(|(_, after)| after.is_empty());
+        let (Some((default, _)), None) = (any.next(), any.next()) else {
+            return Err(bad("not exactly one form for any other host"));
+        };
+        let default = packed(default)?;
+        let mut pairs = PairMap::default();
+        for (form, after) in &forms {
+            for a in after {
+                refuse(!one_phone(a), || bad(&format!("the host phone {a:?} is not one phone")))?;
+                let [d] = default.phones().collect::<Vec<_>>()[..] else {
+                    return Err(bad("forms by host after a default of other than one phone"));
+                };
+                let row = (packed(a)?, packed(form)?);
+                let twice = pairs.entry(a.as_str().into()).or_default().insert(d.into(), row).is_some();
+                refuse(twice, || bad(&format!("the host phone {a:?} listed twice")))?;
+            }
+        }
+        endings.push(Ending { key, default, pairs: context.pairs.len() });
+        context.pairs.push(pairs);
+    }
+    endings.sort_by(|a, b| b.key.len().cmp(&a.key.len()).then_with(|| a.key.cmp(&b.key)));
+    // dotless: a key with two or more dots, or one at its end, without its dots. It needs two or more letters and no
+    // vowel letter (bzw to bzw., dh to d.h.), or two dots and a capital after its first letter (zB to z.B., not Ko to
+    // K.o.). Of two keys with one dotless form the one with fewer dots wins, then the first in code point order.
+    let mut dotless: FxHashMap<String, String> = FxHashMap::default();
+    for k in f.exceptions.keys() {
+        let d: String = k.chars().filter(|&c| c != '.').collect();
+        let vowelless = !crf.spelling.vowel_letter_in(d.chars());
+        let chain = k.matches('.').count() > 1 && (vowelless || d.chars().skip(1).any(char::is_uppercase));
+        if (chain || k.ends_with('.') && vowelless) && d.chars().count() > 1 {
+            least(&mut dotless, d, k, |x| x.matches('.').count());
+        }
+    }
+    let mut caps: FxHashMap<String, String> = FxHashMap::default();
+    for k in f.exceptions.keys() {
+        let mixed = k.chars().all(char::is_alphanumeric)
+            && k.chars().any(char::is_lowercase)
+            && k.chars().skip(1).any(char::is_uppercase);
+        if mixed || k.contains('.') || k.ends_with(|c| classes.is(c, UNIT)) {
+            least(&mut caps, k.to_uppercase(), k, |x| x.chars().filter(|c| c.is_uppercase()).count());
+        }
+    }
+    let scripts = crf.index.keys().map(|c| c.script()).filter(|s| *s != Script::Common).collect();
+    let mut letter_names = FxHashMap::default();
+    for (c, forms) in f.letter_forms {
+        refuse(![1, 2, 4].contains(&forms.len()), || format!("model letter_forms {c}: not 1, 2 or 4 forms"))?;
+        forms.iter().try_for_each(|v| bounded(v, &format!("letter_forms {c}")))?;
+        let forms = forms.iter().map(|v| v.split_whitespace().map(String::from).collect()).collect();
+        letter_names.insert(c, LetterName { forms, open: f.open_letters.contains(c) });
+    }
+    Ok(Language {
+        exceptions: packed_map(f.exceptions)?,
+        letter_names,
+        clitics: packed_map(f.clitics)?,
+        endings,
+        stress_letter: f.stress_letter,
+        spell_lone_consonants: f.spell_lone_consonants,
+        read_apart: f.read_apart,
+        read_apart_listed: f.read_apart_listed,
+        roman_endings: f.roman_endings,
+        roman_numerals,
+        respell: f.respell.into_iter().map(respell).collect::<Result<_, _>>()?,
+        ending_marks: f.ending_marks,
+        joined_endings: f.joined_endings,
+        joined_middles: f.joined_middles,
+        scripts,
+        transliteration: f.transliteration,
+        short_words: f.short_words,
+        dotless,
+        caps,
+        context,
+        marks,
+        stress_onsets: stress_onsets.iter().map(|x| x.split_terminator('.').map(String::from).collect()).collect(),
+        crf,
+        compounds: f.compound.map(Compounds::new).transpose()?,
+        classes,
+    })
+}

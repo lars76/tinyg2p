@@ -24,8 +24,8 @@ class Word(NamedTuple):
     end: int
     ipa: str
     phones: tuple[str, ...]
-    p: float = 1.0
-    alternatives: "tuple[Word, ...]" = ()
+    p: float
+    alternatives: "tuple[Word, ...]"
 
 
 _SURROGATE: re.Pattern[str] = re.compile("[\ud800-\udfff]")
@@ -34,8 +34,7 @@ _SURROGATE: re.Pattern[str] = re.compile("[\ud800-\udfff]")
 class G2P:
     """The reader of one language.
 
-    A G2P pickles as its language, so it can be sent to worker processes. After a fork the child
-    gets its own Core on first use, because the word cache of a Core is not shared across processes.
+    A G2P pickles as its language, so it can be sent to worker processes, and it works after a fork.
     """
 
     _lang: str
@@ -45,7 +44,7 @@ class G2P:
     def __init__(self, lang: str) -> None:
         """Load the shipped model of lang, a BCP 47 tag such as de-DE. A ValueError lists the shipped tags."""
         folder = os.path.join(os.path.dirname(__file__), "models")
-        files = {f.removesuffix(".model.json.gz"): f for f in sorted(os.listdir(folder)) if f.endswith(".model.json.gz")}
+        files = {f.removesuffix(".model.gz"): f for f in sorted(os.listdir(folder)) if f.endswith(".model.gz")}
         if lang not in files:
             raise ValueError(f'unknown language "{lang}", expected one of {", ".join(files)}')
         with open(os.path.join(folder, files[lang]), "rb") as fh:
@@ -62,10 +61,9 @@ class G2P:
         return self._core
 
     def read(self, s: str, k: int = 1) -> list[Word]:
-        """The words of s with their readings, each with at most k - 1 alternatives. Lone surrogates, which UTF-8
-        cannot encode, are read as U+FFFD. A k that is no integer from 1 to 100 raises ValueError.
-        p can grow slightly with k: it sums the ways to the same reading among the readings kept. The cache keeps
-        the readings of one k: a call with another k reads every word again, so keep one k per reader."""
+        """The words of s with their readings, each with at most k - 1 alternatives. A k that is no integer from 1 to
+        100 raises ValueError. p sums the ways to one reading among the k kept, so it can grow with k. The cache keeps
+        the readings of one k, so keep one k per reader. Lone surrogates are read as U+FFFD."""
         try:
             return self._now.read(s, Word, k)
         except UnicodeEncodeError:
@@ -76,8 +74,7 @@ class G2P:
         try:
             return self._now.ipa(s)
         except UnicodeEncodeError:
-            out, at = list[str](), 0
-            for w in self.read(s):
-                out += [s[at:w.start], w.ipa]
-                at = w.end
-            return "".join(out) + s[at:]
+            # Read as U+FFFD, which ipa keeps as written and in order, then put each character back.
+            t = _SURROGATE.sub("\ufffd", s)
+            back = iter([c for c, d in zip(s, t) if d == "\ufffd"])
+            return re.sub("\ufffd", lambda _: next(back), self._now.ipa(t))

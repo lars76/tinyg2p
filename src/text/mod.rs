@@ -1,0 +1,500 @@
+//! The drivers of read and ipa. scan finds the words, each distinct key is read once per cache, and Walk
+//! (stages/context.rs) gives each word its reading in context. Big texts and many new words go to the thread pool.
+
+pub(crate) mod cache;
+mod pool;
+
+use crate::dist::Dist;
+use crate::model::Language;
+use crate::model::classes::{Classes, HYPHEN};
+use crate::packed::Packed;
+use crate::stages::context::{Bits, Walk, apart};
+use crate::stages::scan::{Token, cut_at, is_letter, line_breaks, scan, space};
+pub(crate) use cache::Cache;
+use cache::{Choices, Slot, trim};
+use pool::{map, pool};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::borrow::Cow;
+use std::sync::PoisonError;
+use unicode_normalization::char::{canonical_combining_class, compose, decompose_canonical};
+use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfc_quick};
+
+/// A call that finds more than CAP words in the cache empties it first.
+const CAP: usize = 500_000;
+/// The least number of new words that are read on the thread pool.
+const PAR: usize = 64;
+/// The least text length in bytes that ipa cuts into pieces for the thread pool.
+const BIG: usize = 1 << 20;
+
+/// The cache entry of a reading of key w: with its set bits and whether it takes in the dot at the end of w.
+fn slot(lang: &Language, w: &str, reading: Packed) -> Slot {
+    let dot = !w.ends_with(is_letter) && !reading.is_empty() && lang.takes_dot(w);
+    Slot { bits: lang.bits(w, &reading), reading, dot }
+}
+
+/// A reading of a word in the sentence, with its set bits (Language::bits) and its probability.
+type Read<'a> = (&'a Packed, (Bits, Bits), f64);
+
+/// The end of a word that ends at byte end of s, past the dot after it if its reading takes that dot in (Dr. Müller).
+/// The dot stays at the end of the text or a line (Er ist Dr.) and before a letter (St.Gallen). The dot of a written
+/// number (9 a.m.) never ends a sentence.
+fn past_dot(s: &str, end: usize, takes: bool, nums: &[(usize, usize)]) -> usize {
+    if takes && !s[end..].starts_with('.') {
+        return end + s[end..].chars().next().map_or(0, char::len_utf8);
+    }
+    if !takes || s[end + 1..].starts_with(is_letter) {
+        return end;
+    }
+    if nums.get(nums.partition_point(|x| x.1 <= end)).is_some_and(|x| x.0 < end) {
+        return end + 1;
+    }
+    let tail = s[end + 1..].trim_start_matches(space);
+    if tail.chars().next().is_none_or(|c| line_breaks(c, false) > 0) { end } else { end + 1 }
+}
+
+/// Whether c starts a stretch that NFC changes apart from the text before it: combining class 0 and quick check yes.
+/// The common scripts are tested by range first.
+fn nfc_start(c: char) -> bool {
+    matches!(
+        c,
+        '\0'..='\u{2ff}'
+            | '\u{3041}'..='\u{3096}'
+            | '\u{309b}'..='\u{30ff}'
+            | '\u{4e00}'..='\u{9fff}'
+            | '\u{ac00}'..='\u{d7a3}'
+    ) || canonical_combining_class(c) == 0 && is_nfc_quick(std::iter::once(c)) == IsNormalized::Yes
+}
+
+/// The pairs (byte in nfc, byte in from), each moved by at, at which a stretch from and its NFC nfc split: no character
+/// of nfc has sources on both sides. NFC is taken again here with the source of each character (UAX 15). If nfc is one
+/// character, or that does not give nfc, only the two ends split.
+fn splits(from: &str, nfc: &str, at: (usize, usize), pairs: &mut Vec<(usize, usize)>) {
+    if nfc.chars().nth(1).is_none() {
+        return;
+    }
+    let mut d: Vec<(char, usize)> = vec![];
+    for (q, c) in from.char_indices() {
+        decompose_canonical(c, |x| d.push((x, q)));
+    }
+    let ccc = |x: &(char, usize)| canonical_combining_class(x.0);
+    d.split_mut(|x| ccc(x) == 0).for_each(|marks| marks.sort_by_key(ccc));
+    // Each character of the NFC with the first and the last byte of from that it comes from.
+    let mut out: Vec<(char, usize, usize)> = vec![];
+    // The last starter in out, and the class of the last character after it (None: none after it).
+    let (mut starter, mut last): (Option<usize>, Option<u8>) = (None, None);
+    for (c, q) in d {
+        let cc = canonical_combining_class(c);
+        if let Some(k) = starter
+            && last.is_none_or(|l| l < cc)
+            && let Some(x) = compose(out[k].0, c)
+        {
+            out[k] = (x, out[k].1.min(q), out[k].2.max(q));
+            continue;
+        }
+        (starter, last) = if cc == 0 { (Some(out.len()), None) } else { (starter, Some(cc)) };
+        out.push((c, q, q));
+    }
+    if !out.iter().map(|x| x.0).eq(nfc.chars()) {
+        return;
+    }
+    // low[j]: the first byte of from that a character from j on comes from.
+    let mut low = vec![from.len(); out.len() + 1];
+    for j in (0..out.len()).rev() {
+        low[j] = low[j + 1].min(out[j].1);
+    }
+    let (mut high, mut t) = (0, 0);
+    for (j, &(c, _, hi)) in out.iter().enumerate() {
+        if j > 0 && high < low[j] {
+            pairs.push((at.0 + t, at.1 + low[j]));
+        }
+        (high, t) = (high.max(hi), t + c.len_utf8());
+    }
+}
+
+/// A text of the caller in NFC, the form that every later stage reads. at maps a byte of text back to the caller's s,
+/// so spans and text left as written are the caller's. Where NFC moves a mark across the edge of a word, the mark is in
+/// the word's span.
+struct Composed<'a> {
+    s: &'a str,
+    text: Cow<'a, str>,
+    /// The stretches that NFC changed, in order: start and end in text and in s, and the range of their splits in
+    /// pairs.
+    changed: Vec<[usize; 6]>,
+    pairs: Vec<(usize, usize)>,
+    /// The written numbers, readings and spelled words, start and end in text, and whether it is no number.
+    numbers: Vec<(usize, usize, bool)>,
+}
+
+impl<'a> Composed<'a> {
+    /// A text in NFC, the common case, is borrowed after one pass over its characters.
+    fn new(s: &'a str) -> Composed<'a> {
+        if s.is_ascii() || s.chars().all(nfc_start) {
+            return Composed { s, text: Cow::Borrowed(s), changed: vec![], pairs: vec![], numbers: vec![] };
+        }
+        let (mut text, mut changed, mut pairs, mut a) = (String::with_capacity(s.len()), vec![], vec![], 0);
+        let starts = s.char_indices().filter(|x| x.0 > 0 && nfc_start(x.1)).map(|x| x.0);
+        for b in starts.chain([s.len()]) {
+            let (from, at, p) = (&s[a..b], text.len(), pairs.len());
+            text.extend(from.nfc());
+            if text[at..] != *from {
+                splits(from, &text[at..], (at, a), &mut pairs);
+                changed.push([at, text.len(), a, b, p, pairs.len()]);
+            }
+            a = b;
+        }
+        Composed { s, text: Cow::Owned(text), changed, pairs, numbers: vec![] }
+    }
+
+    /// The ends of the written numbers in bytes lo..=hi of text, moved by -lo, for the context walk. A number joined by
+    /// a hyphen to the letter before it is part of a name (F-16) and left out.
+    fn ends(&self, lang: &Language, lo: usize, hi: usize) -> Vec<usize> {
+        let hyphen = |c: char| lang.classes.is(c, HYPHEN);
+        let named = |a: usize| self.text[..a].strip_suffix(hyphen).is_some_and(|h| h.ends_with(char::is_alphabetic));
+        let ends = self.numbers.iter().filter(|x| x.1 > lo && x.1 <= hi && !x.2 && !named(x.0));
+        ends.map(|x| x.1 - lo).collect()
+    }
+
+    /// The written numbers that bytes lo..hi of text overlap, moved by -lo and cut to that piece.
+    fn marks(&self, lo: usize, hi: usize) -> Vec<(usize, usize)> {
+        let inside = self.numbers.iter().filter(|x| x.0 < hi && x.1 > lo && !x.2);
+        inside.map(|x| (x.0.max(lo) - lo, x.1.min(hi) - lo)).collect()
+    }
+
+    /// The byte of s at byte i of text. Inside a changed stretch it is the split before i, or after it for an end (up).
+    fn at(&self, i: usize, up: bool) -> usize {
+        let k = self.changed.partition_point(|x| x[0] <= i);
+        let Some(&[a, b, sa, sb, p, q]) = k.checked_sub(1).map(|k| &self.changed[k]) else { return i };
+        if i >= b {
+            return sb + (i - b);
+        }
+        if i == a {
+            return sa;
+        }
+        let inner = &self.pairs[p..q];
+        let j = inner.partition_point(|x| x.0 < i);
+        let next = inner.get(j).copied().unwrap_or((b, sb));
+        let before = j.checked_sub(1).map_or((a, sa), |j| inner[j]);
+        if next.0 == i || up { next.1 } else { before.1 }
+    }
+
+    /// The words of read with their spans in text moved to s, each after the span before, as ipa replaces them
+    /// (chunk).
+    fn spans(&self, words: Vec<Word>) -> Vec<Word> {
+        let (mut out, mut last): (Vec<Word>, usize) = (vec![], 0);
+        for w in words {
+            let start = self.at(w.start, false).max(last);
+            last = self.at(w.end, true).max(start);
+            out.push(Word { start, end: last, ..w });
+        }
+        out
+    }
+
+    /// The caller's text at bytes a..b of text, the gap from the end of one span to the start of the next.
+    fn orig(&self, a: usize, b: usize) -> &str {
+        let x = self.at(a, true);
+        &self.s[x..self.at(b, false).max(x)]
+    }
+}
+
+/// One reading of a word in context with its probability.
+#[derive(Clone, Debug)]
+pub struct Reading {
+    packed: Packed,
+    /// The probability of the reading under the model, 1 when no model chose anything.
+    pub p: f64,
+}
+
+impl Reading {
+    /// The reading as one IPA string.
+    pub fn ipa(&self) -> &str {
+        self.packed.ipa()
+    }
+
+    /// The reading, one item per sound. ˈ is an item of its own.
+    pub fn phones(&self) -> Vec<&str> {
+        self.packed.phones().collect()
+    }
+}
+
+/// One word of a text read by Reader::read.
+#[derive(Clone, Debug)]
+pub struct Word {
+    /// The first byte of the word in the text.
+    pub start: usize,
+    /// The byte after the word, after its dot if ipa drops that dot (an abbreviation inside a sentence, Dr. Müller).
+    pub end: usize,
+    /// The reading ipa gives.
+    pub reading: Reading,
+    /// The other readings, most probable first.
+    pub alternatives: Vec<Reading>,
+}
+
+/// Read the words of s with at most k readings each (Reader::read). A word without a reading is left out. The context
+/// walk runs over the picks, as in ipa. Each other reading is pushed into a copy of the walk, then the next word's
+/// pick, which gives that reading in context. Readings that become the same add up.
+pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word> {
+    let n = Composed::new(s);
+    let s = &*n.text;
+    let nums = n.marks(0, s.len());
+    let (tokens, keys) = scanned(s, lang, &nums);
+    // A word holds up to k readings, so the spreads hold about as many readings as the words of ipa.
+    trim(&cache.spreads, CAP / k);
+    let guard = cache.spreads.read().unwrap_or_else(PoisonError::into_inner);
+    let mut seen: FxHashMap<&str, u32> = FxHashMap::default();
+    let mut have: Vec<Option<Choices>> = vec![];
+    let mut missing: Vec<(u32, &str)> = vec![];
+    let mut ids: Vec<u32> = Vec::with_capacity(tokens.len());
+    for w in &keys {
+        let w: &str = w;
+        ids.push(*seen.entry(w).or_insert_with(|| {
+            let e = guard.get(w).filter(|e| e.0 == k).map(|e| e.1.clone());
+            if e.is_none() {
+                missing.push((have.len() as u32, w));
+            }
+            have.push(e);
+            have.len() as u32 - 1
+        }));
+    }
+    drop(guard);
+    if !missing.is_empty() {
+        let got = map((missing.len() >= PAR).then(pool).flatten(), &missing, |&(_, w)| {
+            lang.spread(w, k).0.into_iter().map(|(r, p)| (slot(lang, w, r), p)).collect::<Choices>()
+        });
+        // The pick is the reading ipa gives, so ipa finds these words in its own map too.
+        trim(&cache.words, CAP);
+        let mut words = cache.words.write().unwrap_or_else(PoisonError::into_inner);
+        for (&(_, w), e) in missing.iter().zip(&got) {
+            words.entry(w.into()).or_insert_with(|| e[0].0.clone());
+        }
+        drop(words);
+        let mut guard = cache.spreads.write().unwrap_or_else(PoisonError::into_inner);
+        for (&(id, w), e) in missing.iter().zip(got) {
+            guard.insert(w.into(), (k, Choices::clone(&e)));
+            have[id as usize] = Some(e);
+        }
+    }
+    let have: Vec<Choices> = have.into_iter().map(|e| e.unwrap()).collect();
+    let pick = |j: usize| &have[ids[j] as usize][0];
+    // The readings of each word in the sentence with their set bits and probabilities, the pick first: those of the
+    // word, whose pick changes if it is an ending written apart (apart).
+    let read: Vec<Vec<Read>> = (0..tokens.len())
+        .map(|j| {
+            let before = j.checked_sub(1).map(|i| (tokens[i].key_end, &pick(i).0.reading));
+            let own = apart(lang, s, &tokens[j], &keys[j], before);
+            let mut list: Vec<_> = have[ids[j] as usize].iter().map(|(e, p)| (&e.reading, e.bits, *p)).collect();
+            if let Some(r) = own {
+                (list[0].0, list[0].1) = (r, lang.bits(&keys[j], r));
+            }
+            list
+        })
+        .collect();
+    let span = |j: usize| (tokens[j].start, tokens[j].end);
+    let mut ctx: Vec<Option<Packed>> = vec![None; tokens.len()];
+    let mut others: Vec<Vec<(Packed, f64)>> = vec![vec![]; tokens.len()];
+    let ends = n.ends(lang, 0, s.len());
+    let mut walk = Walk::new(lang, &ends);
+    for j in 0..tokens.len() {
+        for &(a, bits, p) in read[j].iter().skip(1) {
+            let mut fork = walk.clone();
+            let (_, hold) = fork.push(s, j, span(j), &keys[j], a, bits);
+            let r = match (hold, j + 1 < tokens.len()) {
+                (false, _) => None,
+                (true, true) => fork.push(s, j + 1, span(j + 1), &keys[j + 1], read[j + 1][0].0, read[j + 1][0].1).0,
+                (true, false) => fork.finish(s),
+            };
+            others[j].push((r.and_then(|x| x.1).unwrap_or_else(|| a.clone()), p));
+        }
+        if let (Some((h, Some(r))), _) = walk.push(s, j, span(j), &keys[j], read[j][0].0, read[j][0].1) {
+            ctx[h.k] = Some(r);
+        }
+    }
+    if let Some((h, Some(r))) = walk.finish(s) {
+        ctx[h.k] = Some(r);
+    }
+    // The words with their spans in s (the text read), moved to the caller's text by n.spans.
+    let mut out = vec![];
+    for (j, t) in tokens.iter().enumerate() {
+        let (own, _, p) = read[j][0];
+        if ctx[j].is_none() && own.is_empty() {
+            continue;
+        }
+        let end = past_dot(s, t.end, ctx[j].is_none() && pick(j).0.dot, &nums);
+        let r = ctx[j].take().unwrap_or_else(|| own.clone());
+        let mix = std::iter::once((r.clone(), p)).chain(std::mem::take(&mut others[j]));
+        let mut readings = Dist::new(r, p, mix, k).0.into_iter().map(|(packed, p)| Reading { packed, p });
+        let reading = readings.next().expect("Dist::new puts the pick first");
+        out.push(Word { start: t.start, end, reading, alternatives: readings.collect() });
+    }
+    n.spans(out)
+}
+
+/// Byte offsets that cut s into at most n pieces, each at the first line break after its share of s where scan.rs
+/// cut_at allows one, so the pieces read as the whole text.
+fn cuts(s: &str, n: usize, cl: &Classes) -> Vec<usize> {
+    let mut out = vec![0];
+    for k in 1..n {
+        // A \n byte is always a whole character, so any byte may start the search.
+        let from = (s.len() * k / n).max(out[out.len() - 1] + 1);
+        match (from..s.len()).find(|&i| s.as_bytes()[i] == b'\n' && cut_at(s, i, cl)) {
+            Some(i) => out.push(i),
+            None => break,
+        }
+    }
+    out.push(s.len());
+    out
+}
+
+/// The words of a text and their keys.
+type Scanned<'a> = (Vec<Token>, Vec<Cow<'a, str>>);
+
+/// The words of s and their keys. nums are the written numbers of s (Composed::marks).
+fn scanned<'a>(s: &'a str, lang: &Language, nums: &[(usize, usize)]) -> Scanned<'a> {
+    let tokens = scan(s, lang, nums);
+    let keys = tokens.iter().map(|t| t.key(s)).collect();
+    (tokens, keys)
+}
+
+/// Replace the words of s by their cached readings in context, or return the words that are not cached yet. orig(a, b)
+/// gives the caller's text for bytes a..b, numbers the ends of the written numbers.
+fn chunk<'a, 'b>(
+    lang: &Language,
+    c: &FxHashMap<Box<str>, Slot>,
+    s: &'a str,
+    (tokens, keys): &Scanned<'a>,
+    (nums, numbers): (&[(usize, usize)], &[usize]),
+    orig: impl Fn(usize, usize) -> &'b str,
+) -> Result<String, FxHashSet<Cow<'a, str>>> {
+    let slots: Vec<&Slot> = keys.iter().filter_map(|w| c.get(w.as_ref())).collect();
+    if slots.len() < keys.len() {
+        return Err(keys.iter().filter(|w| !c.contains_key(w.as_ref())).cloned().collect());
+    }
+    let mut out = String::with_capacity(s.len() + s.len() / 2);
+    let mut at = 0;
+    let mut walk = Walk::new(lang, numbers);
+    let mut prev: Option<(usize, &Packed)> = None;
+    // Whether the word pushed last takes in the dot after it. A word that changes in context (Lady Di.) does not.
+    let mut held_dot = false;
+    for ((t, w), e) in tokens.iter().zip(keys).zip(slots) {
+        let own = apart(lang, s, t, w, prev);
+        prev = Some((t.key_end, &e.reading));
+        let (r, bits) = own.map_or((&e.reading, e.bits), |r| (r, lang.bits(w, r)));
+        let (held, hold) = walk.push(s, 0, (t.start, t.end), w, r, bits);
+        if let Some((h, r)) = held {
+            out.push_str(orig(at, h.start));
+            out.push_str(r.as_ref().unwrap_or(h.r).ipa());
+            at = past_dot(s, h.end, r.is_none() && held_dot, nums);
+        }
+        held_dot = e.dot;
+        if !hold && !r.is_empty() {
+            out.push_str(orig(at, t.start));
+            out.push_str(r.ipa());
+            at = past_dot(s, t.end, e.dot, nums);
+        }
+    }
+    if let Some((h, r)) = walk.finish(s) {
+        out.push_str(orig(at, h.start));
+        out.push_str(r.as_ref().unwrap_or(h.r).ipa());
+        at = past_dot(s, h.end, r.is_none() && held_dot, nums);
+    }
+    out.push_str(orig(at, s.len()));
+    Ok(out)
+}
+
+/// Reader::ipa: replace each word of s that has a reading by its phone string. Each round fills the pieces whose words
+/// are all cached, then reads the missing words. The second round finishes, unless another call emptied the cache
+/// meanwhile.
+pub fn ipa(cache: &Cache, lang: &Language, s: &str) -> String {
+    let n = Composed::new(s);
+    let s = &*n.text;
+    let pool = (s.len() >= BIG).then(pool).flatten();
+    let cut = cuts(s, pool.as_ref().map_or(1, |p| (4 * p.current_num_threads()).max(s.len() / BIG)), &lang.classes);
+    let mut parts: Vec<Option<String>> = vec![None; cut.len() - 1];
+    // A text in one piece is scanned once. The pieces of a big text are scanned in each round, to hold fewer words.
+    let whole = (parts.len() == 1).then(|| scanned(s, lang, &n.marks(0, s.len())));
+    trim(&cache.words, CAP);
+    loop {
+        let guard = cache.words.read().unwrap_or_else(PoisonError::into_inner);
+        let (c, todo) = (&*guard, (0..parts.len()).filter(|&k| parts[k].is_none()).collect::<Vec<_>>());
+        let got: Vec<Result<String, FxHashSet<Cow<str>>>> = map(pool, &todo, |&k| {
+            let piece = &s[cut[k]..cut[k + 1]];
+            let orig = |a: usize, b: usize| n.orig(cut[k] + a, cut[k] + b);
+            let (nums, ends) = (n.marks(cut[k], cut[k + 1]), n.ends(lang, cut[k], cut[k + 1]));
+            match &whole {
+                Some(x) => chunk(lang, c, piece, x, (&nums, &ends), orig),
+                None => chunk(lang, c, piece, &scanned(piece, lang, &nums), (&nums, &ends), orig),
+            }
+        });
+        drop(guard);
+        let mut sets = vec![];
+        for (&k, r) in todo.iter().zip(got) {
+            match r {
+                Ok(x) => parts[k] = Some(x),
+                Err(m) => sets.push(m),
+            }
+        }
+        let missing: Vec<Cow<str>> = sets.into_iter().flatten().collect::<FxHashSet<_>>().into_iter().collect();
+        if missing.is_empty() {
+            break;
+        }
+        // The missing words with their set bits, on the pool if there are at least PAR of them.
+        let read = map((missing.len() >= PAR).then(self::pool).flatten(), &missing, |w| slot(lang, w, lang.word(w)));
+        let mut guard = cache.words.write().unwrap_or_else(PoisonError::into_inner);
+        guard.reserve(missing.len());
+        for (w, e) in missing.iter().zip(read) {
+            guard.insert(w.as_ref().into(), e);
+        }
+    }
+    parts.into_iter().map(|x| x.unwrap()).collect()
+}
+
+#[cfg(all(test, feature = "models"))]
+mod tests {
+    /// A text cut into 499 pieces reads as the whole. The lower-case that after a list number reads weak in the
+    /// sentence, so no cut may come before it.
+    #[test]
+    fn pieces_read_as_the_whole() {
+        let r = crate::Reader::language("en-US").unwrap();
+        let s = "He must.\n2. that is it.\nHe must.\nWww.x.com. that is it.\n".repeat(1000);
+        let cut = super::cuts(&s, 499, &r.lang.classes);
+        assert!(cut.len() > 400 && cut.iter().any(|&i| s[i..].starts_with("\nWww")), "{cut:?}");
+        let pieces: String = cut.windows(2).map(|w| r.ipa(&s[w[0]..w[1]])).collect();
+        assert_eq!(pieces, r.ipa(&s));
+    }
+
+    /// nfc_start agrees with the quick check. Composed gives the NFC of random texts, with a map back that keeps the
+    /// order of the bytes, and the caller's text before each split composes to the text before it.
+    #[test]
+    fn composed_is_nfc() {
+        use super::{Composed, nfc_start};
+        use unicode_normalization::char::canonical_combining_class;
+        use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfc_quick};
+        for c in (0..0x110000).filter_map(char::from_u32).filter(|&c| nfc_start(c)) {
+            assert!(canonical_combining_class(c) == 0 && is_nfc_quick(std::iter::once(c)) == IsNormalized::Yes);
+        }
+        let marks = "\u{301}\u{308}\u{323}\u{302}\u{30a}\u{3099}\u{309a}";
+        let pool: Vec<char> =
+            format!("aeAÄé {marks}かはぱ\u{1100}\u{1161}\u{11a8}가x.\u{212a}\u{2000}\u{f900}").chars().collect();
+        let mut x: u64 = 0x2545F4914F6CDD1D;
+        for _ in 0..20_000 {
+            let s: String = (0..x % 9)
+                .map(|_| {
+                    x ^= x << 13;
+                    x ^= x >> 7;
+                    x ^= x << 17;
+                    pool[x as usize % pool.len()]
+                })
+                .collect();
+            let n = Composed::new(&s);
+            assert_eq!(*n.text, s.nfc().collect::<String>(), "{s:?}");
+            for up in [false, true] {
+                let at: Vec<usize> =
+                    n.text.char_indices().map(|c| n.at(c.0, up)).chain([n.at(n.text.len(), up)]).collect();
+                assert!(at.windows(2).all(|w| w[0] <= w[1]) && at[0] == 0 && at[at.len() - 1] == s.len(), "{s:?}");
+            }
+            let ends = n.changed.iter().flat_map(|x| [(x[0], x[2]), (x[1], x[3])]);
+            for (t, q) in n.pairs.iter().copied().chain(ends) {
+                assert_eq!(s[..q].nfc().collect::<String>(), n.text[..t], "{s:?}");
+            }
+        }
+    }
+}

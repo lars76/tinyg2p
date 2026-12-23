@@ -35,9 +35,9 @@ export declare class G2P {
   /** A reader of a model file, gzipped or not. */
   static fromBytes(bytes: Uint8Array | ArrayBuffer): Promise<G2P>;
   /**
-   * The words of text with their readings, each with at most k - 1 alternatives. k, taken as a number, must be an
-   * integer from 1 to MAX_K, else RangeError. A text that is no string is a TypeError. The cache keeps the readings
-   * of one k: a call with another k reads every word again, so keep one k per reader.
+   * The words of text with their readings, each with at most k - 1 alternatives. k is an integer from 1 to MAX_K, else
+   * RangeError. A text that is no string is a TypeError. The cache keeps the readings of one
+   * k, so keep one k per reader.
    */
   read(text: string, k?: number): Word[];
   /** text with each word replaced by its IPA reading in context. A lone surrogate comes back as U+FFFD. */

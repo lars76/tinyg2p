@@ -15,16 +15,16 @@ RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$root=tinyg2p --remap-path-prefix=
   cargo build --release --locked --target wasm32-unknown-unknown
 rm -rf pkg models models.js models.d.ts
 wasm-bindgen --target web --no-typescript --remove-name-section --out-dir pkg \
-  target/wasm32-unknown-unknown/release/tinyg2p_wasm.wasm
+  "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/release/tinyg2p_wasm.wasm"
 mkdir models
-cp ../tinyg2p/models/*.model.json.gz models/
+cp ../tinyg2p/models/*.model.gz models/
 cp ../README.md ../LICENSE .
 # The languages are the model files. Each URL is written out, so bundlers find the models and emit them as assets.
-tags=$(for f in models/*.model.json.gz; do f=${f#models/}; echo "${f%.model.json.gz}"; done)
+tags=$(for f in models/*.model.gz; do f=${f#models/}; echo "${f%.model.gz}"; done)
 {
   echo "// Made by build.sh from the model files."
   echo "export default {"
-  for t in $tags; do echo "  \"$t\": () => new URL(\"./models/$t.model.json.gz\", import.meta.url),"; done
+  for t in $tags; do echo "  \"$t\": () => new URL(\"./models/$t.model.gz\", import.meta.url),"; done
   echo "};"
 } > models.js
 echo "/** The language tags of the shipped models. */

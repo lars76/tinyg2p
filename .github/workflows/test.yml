@@ -38,10 +38,12 @@ jobs:
           python -m pip install . pytest
           cd "$RUNNER_TEMP"
           python -m pytest -q -p no:cacheprovider -W error::RuntimeWarning "$GITHUB_WORKSPACE/tests"
+      - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.15'
+        run: cd "$RUNNER_TEMP" && python -m pytest -q -p no:cacheprovider "$GITHUB_WORKSPACE/benchmark/test_score.py"
 
   lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

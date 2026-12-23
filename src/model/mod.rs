@@ -1,0 +1,164 @@
+//! One loaded model (Language): the data of every stage, parsed from the model file by load.rs.
+
+pub(crate) mod classes;
+pub(crate) mod load;
+
+use crate::packed::Packed;
+use crate::stages::context::Context;
+use crate::stages::guess::crf::Crf;
+use crate::stages::segment::lattice::Compounds;
+use classes::Classes;
+use rustc_hash::{FxHashMap, FxHashSet};
+use unicode_script::Script;
+
+/// An ending of the model file (load.rs File::endings): its key, its reading after any other host, and the pair map in
+/// context.pairs that gives its form by the last phone of its host.
+pub struct Ending {
+    pub key: String,
+    pub default: Packed,
+    pub pairs: usize,
+}
+
+/// The prosodic marks of a model: phones of a reading that are no segments, such as ˈ. The first is the stress mark
+/// that join.rs add_stress_mark places. Solid phones are the phones without marks.
+#[derive(Default)]
+pub struct Marks {
+    pub(crate) items: Vec<Box<str>>,
+}
+
+impl Marks {
+    /// Whether phone p is a mark.
+    pub(crate) fn is(&self, p: &str) -> bool {
+        self.items.iter().any(|m| &**m == p)
+    }
+
+    /// The stress mark, the first item. None without marks.
+    pub(crate) fn stress(&self) -> Option<&str> {
+        self.items.first().map(|m| &**m)
+    }
+
+    /// Whether reading r holds a mark.
+    pub(crate) fn marked(&self, r: &Packed) -> bool {
+        r.phones().any(|p| self.is(p))
+    }
+
+    /// The first solid phone of reading r (last: its last one).
+    pub(crate) fn edge<'r>(&self, r: &'r Packed, last: bool) -> Option<&'r str> {
+        let mut solid = r.phones().filter(|p| !self.is(p));
+        if last { solid.next_back() } else { solid.next() }
+    }
+
+    /// Reading r with its first (last: its last) solid phone replaced by the phones to, None if no solid phone is left.
+    pub(crate) fn rewrite(&self, r: &Packed, to: &Packed, last: bool) -> Option<Packed> {
+        let solid = |p: &str| !self.is(p);
+        let i = if last {
+            r.phones().count() - 1 - r.phones().rev().position(solid)?
+        } else {
+            r.phones().position(solid)?
+        };
+        // A solid phone stays if r has another one or to has one.
+        let kept = r.phones().filter(|p| solid(p)).nth(1).is_some() || to.phones().any(solid);
+        kept.then(|| Packed::new(r.phones().take(i).chain(to.phones()).chain(r.phones().skip(i + 1))))
+    }
+}
+
+/// A respell rule: a letter sequence that the guesser reads as another one, at the start of a word or hyphen part, at
+/// its end, or anywhere.
+pub struct Respell {
+    pub at: At,
+    pub from: String,
+    pub to: String,
+}
+
+#[derive(Clone, Copy)]
+pub enum At {
+    Start,
+    End,
+    Any,
+}
+
+impl Respell {
+    /// The lower-case word w with this rule applied, w itself, without a copy, where it does not hold the letters.
+    pub(crate) fn apply(&self, w: String) -> String {
+        let (from, to) = (self.from.as_str(), self.to.as_str());
+        // A start that holds the hyphen is that of the whole word (^re-: re-enter, not store-bought).
+        if matches!(self.at, At::Start) && from.contains('-') {
+            return w.strip_prefix(from).map(|t| format!("{to}{t}")).unwrap_or(w);
+        }
+        if !w.contains(from) {
+            return w;
+        }
+        let parts = |part: &dyn Fn(&str) -> Option<String>| {
+            w.split('-').map(|p| part(p).unwrap_or_else(|| p.to_string())).collect::<Vec<_>>().join("-")
+        };
+        match self.at {
+            At::Start => parts(&|p| Some(format!("{to}{}", p.strip_prefix(from)?))),
+            At::End => parts(&|p| Some(format!("{}{to}", p.strip_suffix(from)?))),
+            At::Any => w.replace(from, to),
+        }
+    }
+}
+
+/// The forms of a letter's name in a spelled word: 1 for every place, 2 for an inner and the last letter, 4 for the
+/// same two, then the two after an open name (Italian PD p i d ˈ d i).
+pub struct LetterName {
+    pub forms: Vec<Box<[String]>>,
+    pub open: bool,
+}
+
+impl LetterName {
+    pub(crate) fn form(&self, last: bool, after_open: bool) -> &[String] {
+        let i = usize::from(last) + 2 * usize::from(after_open);
+        &self.forms[if self.forms.len() == 4 { i } else { i % self.forms.len() }]
+    }
+}
+
+/// One loaded model: the CRF, the optional segmenter and the lookup tables.
+pub struct Language {
+    pub exceptions: FxHashMap<String, Packed>,
+    pub letter_names: FxHashMap<char, LetterName>,
+    /// Clitic to its phones (load.rs File::clitics).
+    pub clitics: FxHashMap<String, Packed>,
+    /// The endings of the model file, longest first (see ending).
+    pub endings: Vec<Ending>,
+    /// Whether a hyphen word with a single capital as its first part keeps the stress of that letter (X-Men).
+    pub stress_letter: bool,
+    /// Whether a lower-case consonant letter as the first or last part of a hyphen word reads by its name (x-axis).
+    pub spell_lone_consonants: bool,
+    /// Whether a hyphen word takes the sounds of its parts and the stress of the part its whole reading stresses.
+    pub read_apart: bool,
+    /// Whether a hyphen word with a part that the exception list holds with a stress is read part by part.
+    pub read_apart_listed: bool,
+    /// Endings after a Roman numeral that keep it a numeral (French XIXe, Ier).
+    pub roman_endings: Vec<String>,
+    /// The letters of the Roman numerals and their values, the highest value first (I 1, V 5, X 10), empty for a
+    /// language that reads none (shape.rs roman).
+    pub roman_numerals: Vec<(char, u32)>,
+    /// Letter sequences that the guesser reads as another sequence, in file order (Spanish ff of Affleck as f).
+    pub respell: Vec<Respell>,
+    /// Marks after which a run is an ending, not a word (French · of inclusive writing).
+    pub ending_marks: Vec<char>,
+    /// A mark and the ending after it that join a word, the mark dropped (German Kolleg*innen, eine:n).
+    pub joined_endings: Vec<String>,
+    /// The joined endings that also join before lower-case letters (German Täter*innenschutz).
+    pub joined_middles: Vec<String>,
+    /// The Unicode scripts of the alphabet, whose letters the language reads (scan.rs scan).
+    pub scripts: FxHashSet<Script>,
+    /// Lower-case letter outside the alphabet to the letters it is read as, where NFKD gives none or the wrong ones
+    /// (ł to l, č to tsch).
+    pub transliteration: FxHashMap<char, String>,
+    /// Frequent words of 3 or 4 letters, read as words also in capitals (SEHR, JUST), not spelled.
+    pub short_words: FxHashSet<String>,
+    /// A dotted exception key without its dots, to that key (zB to z.B.). load.rs language chooses the keys.
+    pub dotless: FxHashMap<String, String>,
+    /// An exception key in capitals to the key with the fewest capitals, for a line in capitals: keys with a dot (E.G.
+    /// to e.g.) or a unit mark at the end (N°), and keys in mixed case (AFD to AfD).
+    pub caps: FxHashMap<String, String>,
+    pub context: Context,
+    pub crf: Crf,
+    pub compounds: Option<Compounds>,
+    pub stress_onsets: FxHashSet<Vec<String>>,
+    pub marks: Marks,
+    /// The roles of the characters (classes.rs).
+    pub classes: Classes,
+}

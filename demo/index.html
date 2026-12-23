@@ -66,8 +66,7 @@
   #output { flex: 1; padding: 12px 18px; font-size: 26px; line-height: 1.85; white-space: pre-wrap; }
   #output:empty::before { content: "The reading appears here."; color: var(--muted); font-size: 19px;
     font-family: system-ui, sans-serif; }
-  /* A word moves to the next line whole. Without this a line may break inside it before a stress mark. Only a word
-     wider than the line is broken. */
+  /* A word moves to the next line whole. Only a word wider than the line is broken. */
   #output .w { display: inline-block; max-width: 100%; overflow-wrap: anywhere; line-height: 1.3; border-radius: 4px;
     cursor: default; }
   #output .w:hover, #output .w.open { background: var(--hl); }
@@ -267,8 +266,8 @@ const SNIPPETS = {
   ]],
 };
 let tab = "py";
-// read shows the word with alternatives that has the lowest p, the first of them on a tie. The printed ipa is cut after
-// its first line or 60 characters.
+// read shows the word with alternatives that has the lowest p. The printed ipa is cut after its first line or 60
+// characters.
 function showCode() {
   if (!lang) return;
   let i = 0;
@@ -325,12 +324,11 @@ async function selectLanguage() {
   render();
 }
 
-// Text the user did not type: blank or the example the page put in last. A language change replaces it with the new
-// example.
+// The example the page put in last. A language change replaces it, but never text the user typed.
 let example = "";
 const untyped = (t) => !t.trim() || t === example;
-// The language and the typed text are kept in the URL after #, so a reload or a shared link shows the same. The browser
-// does not send this part to the server. Text longer than MAX_URL_TEXT is left out, as chat apps break long links.
+// The language and the typed text are kept in the URL after #, which the browser does not send to the server. Text
+// longer than MAX_URL_TEXT is left out, as chat apps break long links.
 const MAX_URL_TEXT = 2000;
 function saveState() {
   const p = new URLSearchParams({ lang });
@@ -357,8 +355,8 @@ async function render() {
     return `${s} ${n}`;
   });
   let h = "", at = 0;
-  // One word at a time can take focus (tabindex 0), the arrow keys move it (roving tabindex), so Tab passes the output
-  // in one step however long the text.
+  // One word at a time can take focus and the arrow keys move it (roving tabindex), so Tab passes the output in one
+  // step.
   words.forEach((w, i) => {
     const x = shown(i), cls = x !== w ? "w picked" : w.p < LOW ? "w low" : "w";
     h += esc(text.slice(at, w.start)) + `<span class="${cls}" data-i="${i}" tabindex="${i ? -1 : 0}">${esc(x.ipa)}</span>`;
@@ -503,9 +501,8 @@ for (const b of document.querySelectorAll(".copy")) b.addEventListener("click", 
 
 // One option per shipped model, named by the browser: German (Germany), English (United States), ...
 const names = new Intl.DisplayNames(["en"], { type: "language", languageDisplay: "standard" });
-// The start language comes from the URL, else from the first of the browser's languages with a model, else it is
-// en-US. A tag takes its own model (en-GB), else the main model of its language in MAIN, else a model of its language.
-// The main English model is en-US, so en, en-AU, en-CA and en-IE (Irish English is rhotic) start in en-US.
+// The start language: from the URL, else the first browser language with a model, else en-US. MAIN gives the main model
+// of a language (en).
 const state = new URLSearchParams(location.hash.slice(1)), base = (t) => t.split("-")[0].toLowerCase(), MAIN = { en: "en-US" };
 const model = (t) => LANGUAGES.find((l) => l === t) ?? LANGUAGES.find((l) => MAIN[base(t)] ? l === MAIN[base(t)] : base(l) === base(t));
 const start = [state.get("lang"), ...navigator.languages].map((t) => t && model(t)).find(Boolean) ?? "en-US";

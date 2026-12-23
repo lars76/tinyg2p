@@ -67,33 +67,6 @@ def isv(c):
     return unicodedata.normalize("NFD", c)[0] in VOW
 
 
-def stressed(x):
-    """x without ˈ, and the number of vowels before ˈ, or -1 without one."""
-    a, m, b = x.partition(ST)
-    return a + b, sum(map(isv, a)) if m else -1
-
-
-def strict(tag, read):
-    """The strict score of the bench of tag. A reading is right only when it equals the gold reading
-    with ˈ on the same vowel.
-
-    read(s) gives the words of sentence s in order as (text, ipa). A bench word takes the first word at or after the
-    last one taken with the same text, or the same text and the dot that tinyg2p reads with an abbreviation. Returns the number of sentences, the number of words and per wrong word (kind,
-    word, reading, gold), kind unread, phones or stress.
-    """
-    n, wrong, groups = 0, [], bench(tag)
-    for s, rows in groups:
-        words, at = read(s), 0
-        for _, _, w, g in rows:
-            j = next((k for k in range(at, len(words)) if words[k][0] in (w, w + ".")), None)
-            x = "" if j is None else words[j][1]
-            at = at if j is None else j + 1
-            n += 1
-            if (y := stressed(x)) != (h := stressed(g)):
-                wrong.append(("unread" if not x else "phones" if y[0] != h[0] else "stress", w, x, g))
-    return len(groups), n, wrong
-
-
 def light(s):
     s = unicodedata.normalize("NFD", s).replace("ɡ", "g")
     return "".join("R" if c in "rɾɹʁʀɐɜɚɝ" else c for c in s if unicodedata.category(c).startswith("L") and c not in "ˈˌːˑ")

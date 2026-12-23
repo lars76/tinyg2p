@@ -11,7 +11,7 @@ readme = "README.md"
 keywords = ["g2p", "phonemizer", "ipa", "pronunciation", "tts"]
 categories = ["text-processing", "multimedia::audio"]
 # The crate on crates.io: the Rust source and the shipped models (for the feature models).
-include = ["/src/**/*.rs", "/tinyg2p/models/*.model.json.gz", "/README.md", "/LICENSE"]
+include = ["/src/**/*.rs", "/tinyg2p/models/*.model.gz", "/README.md", "/LICENSE"]
 
 [features]
 # The Python extension tinyg2p._core (src/python.rs). Without it the crate is the plain Rust reader (src/lib.rs Reader).

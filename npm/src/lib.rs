@@ -34,7 +34,7 @@ extern "C" {
 
 #[wasm_bindgen]
 impl Model {
-    /// Parse model, the bytes of a `<L>.model.json.gz` file after gunzip.
+    /// Parse model, the bytes of a `<L>.model.gz` file after gunzip.
     #[wasm_bindgen(constructor)]
     pub fn new(model: &[u8]) -> Result<Model, JsError> {
         Ok(Model(Reader::new(model)?))

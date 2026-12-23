@@ -156,8 +156,7 @@ jobs:
           path: tinyg2p-*.tgz
           retention-days: 7
 
-  # Each publish job skips a version the registry already has, so a run can be repeated and the first versions on npm
-  # and crates.io can be published by hand.
+  # Each publish job skips a version the registry already has, so a run can be repeated.
   publish:
     needs: [wheel, sdist, prepare]
     if: startsWith(github.ref, 'refs/tags/')
@@ -198,8 +197,8 @@ jobs:
           # No cache in a release job, so no other run can put files in it.
           package-manager-cache: false
           registry-url: https://registry.npmjs.org
-      # Trusted publishing (OIDC, no token) needs npm 11.5.1 or newer. It adds provenance itself. It is set up on
-      # npmjs.com for this workflow and the environment npm.
+      # Trusted publishing (OIDC, no token) needs npm 11.5.1 or newer. It is set up on npmjs.com for this workflow and
+      # the environment npm.
       - run: |
           npm install -g npm@11.21.3
           if [ -n "$(npm view "tinyg2p@${GITHUB_REF_NAME#v}" version 2> /dev/null)" ]; then echo "already published"; exit 0; fi
@@ -223,8 +222,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: stable
-      # Trusted publishing: a token for this run from crates.io, set up there for this workflow and the environment
-      # crates.
+      # Trusted publishing: a token for this run, set up on crates.io for this workflow and the environment crates.
       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
         id: auth
       - run: |

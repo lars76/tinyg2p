@@ -15,24 +15,22 @@
 //! # }
 //! ```
 //!
-//! Without it, [`Reader::new`] takes the bytes of a model file, gunzipped (`tinyg2p/models/*.model.json.gz` in the
+//! Without it, [`Reader::new`] takes the bytes of a model file, gunzipped (`tinyg2p/models/*.model.gz` in the
 //! repository).
 
-mod compounds;
-mod context;
-mod crf;
 mod dist;
-mod features;
-mod load;
+mod model;
+mod packed;
 #[cfg(feature = "python")]
 mod python;
+mod stages;
 mod text;
-mod word;
 
+use model::Language;
+use model::load;
 use std::sync::Arc;
 use text::Cache;
 pub use text::{Reading, Word};
-use word::Language;
 
 /// A reader for one language model. It caches every word that read and ipa have read.
 pub struct Reader {
@@ -47,10 +45,10 @@ impl std::fmt::Debug for Reader {
 }
 
 impl Reader {
-    /// Parse model, the UTF-8 bytes of a `<L>.model.json.gz` file after gunzip. The error says what is malformed.
+    /// Parse model, the bytes of a model file (`<L>.model.gz`) after gunzip: UTF-8 JSON text.
+    /// The error says what is malformed.
     pub fn new(model: &[u8]) -> Result<Reader, Error> {
-        let lang = std::str::from_utf8(model).map_err(|e| e.to_string()).and_then(load::language).map_err(Error)?;
-        Ok(Reader { lang: Arc::new(lang), cache: Cache::default() })
+        Ok(Reader { lang: Arc::new(load::file(model).map_err(Error)?), cache: Cache::default() })
     }
 
     /// The reader of the shipped model of lang, one of LANGUAGES.
@@ -71,24 +69,27 @@ impl Reader {
         Reader { lang: self.lang.clone(), cache: Cache::default() }
     }
 
-    /// Empty the cache without freeing it, for a reader inherited through fork (text.rs Cache::forget).
-    #[doc(hidden)]
-    pub fn forget(&mut self) {
-        self.cache.forget();
+    /// Empty the cache without freeing its entries, for a cache inherited through fork. Freeing would write to every
+    /// entry, so the child would copy the shared pages of the parent. No lock is taken, as the parent may have held it
+    /// at the fork.
+    #[cfg(feature = "python")]
+    pub(crate) fn forget(&mut self) {
+        std::mem::forget(std::mem::take(&mut self.cache));
     }
 
-    /// s with each word that has a reading replaced by its phone string in context. Everything else stays as it was.
+    /// s with each word that has a reading replaced by its phone string in context. The dot of an
+    /// abbreviation inside a sentence is dropped. Everything else stays as it was. Text typed in NFD reads as the same
+    /// text in NFC.
     ///
     /// A text of 1 MiB or more is read in pieces on all cores, cut at blank lines and sentence ends, so the result is
     /// the same as in one piece.
     pub fn ipa(&self, s: &str) -> String {
-        text::ipa(&self.cache, &self.lang, s).concat()
+        text::ipa(&self.cache, &self.lang, s)
     }
 
-    /// The words of s that have a reading, each with its reading in context (the reading ipa gives) and at most k - 1
-    /// other readings, with their probabilities. A k of 0 or above [`MAX_K`] is an error. New words are read on
-    /// all cores if there are at least 64 of them. The cache keeps the readings of one k: a call with another k reads
-    /// every word again, so keep one k per reader.
+    /// The words of s that have a reading, each with the reading ipa gives and at most k - 1 others, with their
+    /// probabilities. A k of 0 or above [`MAX_K`] is an error. The cache keeps the readings of one k, so keep one k per
+    /// reader.
     pub fn read(&self, s: &str, k: usize) -> Result<Vec<Word>, Error> {
         self.read_number(s, k as f64)
     }
@@ -122,7 +123,7 @@ impl std::error::Error for Error {}
 macro_rules! models {
     ($($tag:literal),*) => {
         #[cfg(feature = "models")]
-        const MODELS: &[&[u8]] = &[$(include_bytes!(concat!("../tinyg2p/models/", $tag, ".model.json.gz"))),*];
+        const MODELS: &[&[u8]] = &[$(include_bytes!(concat!("../tinyg2p/models/", $tag, ".model.gz"))),*];
         /// The language tags of the shipped models.
         #[cfg(feature = "models")]
         pub const LANGUAGES: [&str; MODELS.len()] = [$($tag),*];

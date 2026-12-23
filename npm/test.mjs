@@ -20,9 +20,6 @@ test("ipa gives the Python cases", async () => {
     const [lang, text, want] = row.map((x) => x.replaceAll("\\r", "\r").replaceAll("\\n", "\n"));
     assert.equal((await reader(lang)).ipa(text), want, `${lang} ${text}`);
   }
-  for (const [lang, text, want] of rows("context_cases.tsv")) {
-    assert.equal((await reader(lang)).ipa(text), want, `${lang} ${text}`);
-  }
 });
 
 test("read gives the Python read cases", async () => {
@@ -33,7 +30,8 @@ test("read gives the Python read cases", async () => {
 });
 
 test("read agrees with ipa and keeps the probability rules", async () => {
-  for (const [lang, text] of rows("context_cases.tsv")) {
+  for (const [lang, raw] of rows("cases.tsv")) {
+    const text = raw.replaceAll("\\r", "\r").replaceAll("\\n", "\n");
     const g = await reader(lang);
     const words = g.read(text, 3);
     let out = "";
@@ -60,7 +58,7 @@ test("start and end count UTF-16 code units", async () => {
 });
 
 test("fromBytes takes a model gzipped or not, load rejects an unknown tag, k must be from 1 to MAX_K", async () => {
-  const gz = readFileSync(new URL("./models/es-ES.model.json.gz", import.meta.url));
+  const gz = readFileSync(new URL("./models/es-ES.model.gz", import.meta.url));
   for (const bytes of [gz, gunzipSync(gz)]) {
     const g = await G2P.fromBytes(bytes);
     assert.equal(g.ipa("chico"), "ˈtʃiko");
@@ -68,6 +66,10 @@ test("fromBytes takes a model gzipped or not, load rejects an unknown tag, k mus
     assert.throws(() => g.ipa("chico"), /this G2P was freed/);
     assert.throws(() => g.read("chico"), /this G2P was freed/);
     g.free();
+  }
+  await assert.rejects(G2P.fromBytes(gz.subarray(0, 5000)), /the gzipped model is cut off or damaged/);
+  for (const bytes of [undefined, null, "model", 5, [1, 2], new DataView(new ArrayBuffer(4))]) {
+    await assert.rejects(G2P.fromBytes(bytes), TypeError);
   }
   await assert.rejects(G2P.load("tlh"), /unknown language "tlh"/);
   // A name every object inherits is no language.
@@ -86,6 +88,12 @@ test("fromBytes takes a model gzipped or not, load rejects an unknown tag, k mus
     assert.throws(() => en.read("the", k), new RangeError(`k must be an integer from 1 to ${MAX_K}`));
   }
   assert.ok(en.read("the", MAX_K).length);
+});
+
+test("load takes a path or a URL", async () => {
+  const url = new URL("./models/es-ES.model.gz", import.meta.url);
+  for (const u of [url, url.pathname]) assert.equal((await G2P.load("es-ES", { url: u })).ipa("chico"), "ˈtʃiko");
+  await assert.rejects(G2P.load("es-ES", { url: "./no-such.model.gz" }));
 });
 
 test("the demo starts a browser in its own model, else in the main model of its language", () => {

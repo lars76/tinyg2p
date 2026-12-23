@@ -1,7 +1,7 @@
 //! The Python extension tinyg2p._core. It holds one class, Core, a Reader that Python can call.
 
 use crate::{MAX_K, Reader, Reading};
-use pyo3::exceptions::PyValueError;
+use pyo3::exceptions::{PyOverflowError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyAny, PyList, PyString, PyTuple};
 use rustc_hash::FxHashMap;
@@ -20,10 +20,14 @@ impl From<crate::Error> for PyErr {
     }
 }
 
+/// The k of read as a float. An int beyond every float is infinite, so the reader refuses it.
+fn count(k: &Bound<'_, PyAny>) -> PyResult<f64> {
+    k.extract().or_else(|e: PyErr| if e.is_instance_of::<PyOverflowError>(k.py()) { Ok(f64::INFINITY) } else { Err(e) })
+}
+
 impl Drop for Core {
     fn drop(&mut self) {
-        // A Core dropped in a forked child holds the cache the parent filled. Reader::forget leaves those entries
-        // allocated instead of freeing them.
+        // A Core dropped in a forked child holds the cache of the parent, which must not be freed (Reader::forget).
         if self.pid != std::process::id() {
             self.reader.forget();
         }
@@ -44,12 +48,17 @@ impl Core {
 
     /// Reader::read as a list of cls(start, end, ipa, phones, p, alternatives), start and end in characters.
     #[pyo3(signature = (s, cls, k = 1.0))]
-    fn read<'py>(&self, py: Python<'py>, s: &str, cls: Bound<'py, PyAny>, k: f64) -> PyResult<Bound<'py, PyList>> {
+    fn read<'py>(
+        &self,
+        py: Python<'py>,
+        s: &str,
+        cls: Bound<'py, PyAny>,
+        #[pyo3(from_py_with = count)] k: f64,
+    ) -> PyResult<Bound<'py, PyList>> {
         let new = py.get_type::<PyTuple>().getattr("__new__")?;
         let words = py.detach(|| self.reader.read_number(s, k))?;
         let out = PyList::empty(py);
-        // The objects of a reading are made once, as the cached readings of a repeated word share one allocation. The
-        // address of its ipa string is the start of that allocation.
+        // The objects of a reading are made once per allocation, as repeated words share it. The key is its address.
         let mut made: FxHashMap<*const u8, (Bound<'py, PyString>, Bound<'py, PyTuple>)> = FxHashMap::default();
         let mut object = |r: &Reading| -> PyResult<(Bound<'py, PyString>, Bound<'py, PyTuple>)> {
             if let Some(x) = made.get(&r.ipa().as_ptr()) {

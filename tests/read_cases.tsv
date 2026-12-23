@@ -1,4 +1,4 @@
-# lang, text, k, the readings of the first word of text by read(text, k), most probable first after the reading that ipa gives. An exception entry, letter names or a rule have one reading.
+# lang, text, k, the readings of the first word by read(text, k), the reading of ipa first.
 de-DE	Klangvolumen	3	ˈklaŋvoluːmən klaŋvoˈluːmən ˈklaŋfoluːmən
 de-DE	Krankenhaus	3	ˈkʁaŋkənhaʊs ˈkʁaŋkənhaʊ ˈkʁaŋkənhoːs
 de-DE	SPD	3	ɛspeːˈdeː

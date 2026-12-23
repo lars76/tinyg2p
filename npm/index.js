@@ -38,13 +38,20 @@ export class G2P {
 
   /** A reader of the model in bytes, gzipped or not. */
   static async fromBytes(bytes) {
+    if (!(bytes instanceof ArrayBuffer || bytes instanceof Uint8Array)) {
+      throw new TypeError("the model must be an ArrayBuffer or a Uint8Array");
+    }
     // The URL is written here, not left to the glue in pkg/, so a bundler that merges the glue into its bundle finds
     // the module too.
     await init({ module_or_path: new URL("./pkg/tinyg2p_wasm_bg.wasm", import.meta.url) });
     let b = new Uint8Array(bytes);
     if (b[0] === 0x1f && b[1] === 0x8b) {
       const stream = new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"));
-      b = new Uint8Array(await new Response(stream).arrayBuffer());
+      try {
+        b = new Uint8Array(await new Response(stream).arrayBuffer());
+      } catch (cause) {
+        throw new Error("the gzipped model is cut off or damaged", { cause });
+      }
     }
     return new this(new Model(b));
   }

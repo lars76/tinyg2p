@@ -48,7 +48,7 @@ module-name = "tinyg2p._core"
 features = ["python"]
 
 [tool.uv]
-cache-keys = [{ file = "pyproject.toml" }, { file = "Cargo.toml" }, { file = "Cargo.lock" }, { file = "src/*.rs" }, { file = "tinyg2p/models/*.gz" }]
+cache-keys = [{ file = "pyproject.toml" }, { file = "Cargo.toml" }, { file = "Cargo.lock" }, { file = "src/**/*.rs" }, { file = "tinyg2p/models/*.gz" }]
 
 [tool.pyright]
 include = ["tinyg2p"]

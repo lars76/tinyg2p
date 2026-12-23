@@ -1,26 +1,22 @@
-//! The joint stress-and-phone CRF and its exact decoder.
-//! A reading of word w is the stressed letter q and a label y_i per letter. Its score is
-//! S(q, y) = σ(w, q) + Σ_i u(w, i, q, y_i) + Σ_i e(y_{i-1}, y_i, w_i), and p(q, y | w) = exp S(q, y) / Z with Z summed
-//! over every candidate q and label sequence. Given q the model is a linear-chain CRF over the labels, so one
-//! forward and Viterbi pass per candidate gives the exact best reading. The label of the stressed letter must hold
-//! a vowel phone.
-//!
-//! Terms used in the code and the model file:
-//! - Letter: a character of the model alphabet. Position i: a place in the word, w_i the letter there.
-//! - Label: the phones one position reads as, possibly none, from the label list of its letter. Label 0 is the
-//!   most frequent label of its letter and has no weights.
-//! - Candidate q: a letter of a vowel group that may carry the stress. Chain: the labels of a word given one q.
-//! - Key: a named property of the spelling, its head (the first word) and its parts (WINDOW a_b). Letter keys and q
-//!   keys are at a position, and only q keys read q. Stress keys belong to a candidate. Key code: its u128 form.
-//! - Weight: one parameter of (letter, key, label), (previous label, label, letter) or a stress key. A row is the
-//!   letter weights of one key for all labels of one letter.
+//! The joint stress-and-phone CRF and its exact decoder. A reading of word w is the stressed letter q and a label y_i
+//! per letter, with the score
+//! S(q, y) = σ(w, q) + Σ_i u(w, i, q, y_i) + Σ_i e(y_{i-1}, y_i, w_i) and p(q, y | w) = exp S(q, y) / Z.
+//! Given q it is a linear-chain CRF, so one forward and Viterbi pass (a chain) per candidate q is exact. The label of
+//! the stressed letter must hold a vowel phone.
+//! - Label: the phones one letter reads as, possibly none. Label 0 is the most frequent one and has no weights.
+//! - Candidate q: a letter of a vowel group that may carry the stress.
+//! - Key: a named property of the spelling (features.rs Head), its head and its parts (WINDOW a_b). Only q keys read q.
+//! - Row: the weights of one key for all labels of one letter.
 
-use crate::features::{self, KeyCode, Spelling, Syllables, Symbols, Table};
-use rustc_hash::FxHashMap;
+use crate::dist::{argmax, logaddexp};
+use crate::model::load::{bounded, refuse};
+use crate::stages::guess::features::{self, KeyCode, KeySymbols, KeyTable, Spelling, Syllables, name_code};
+use rustc_hash::{FxHashMap, FxHashSet};
+use serde::Deserialize;
 use std::hash::{BuildHasherDefault, Hasher};
 
-/// A map from key code. FxHash on a 32-bit target (wasm32) hashes a u128 key code in 32-bit steps that cluster, which
-/// made reading a word ten times slower there. This hash folds the code to 64 bits and mixes it on every target.
+/// A map from key code. FxHash hashes a u128 in 32-bit steps on wasm32 and its values cluster. This hash folds the code
+/// to 64 bits and mixes it on every target.
 pub type KeyMap<V> = std::collections::HashMap<u128, V, BuildHasherDefault<KeyHash>>;
 
 #[derive(Default)]
@@ -44,44 +40,63 @@ impl Hasher for KeyHash {
 /// The weights of one letter.
 pub struct Letter {
     /// Its labels, each a list of phones.
-    pub labels: Vec<Vec<Box<str>>>,
+    pub(crate) labels: Vec<Vec<Box<str>>>,
     /// Whether each label holds a vowel phone.
-    pub is_vowel: Vec<bool>,
+    is_vowel: Vec<bool>,
     /// Key code (features::KeyCode) to its row, a range of w.
-    pub rows: KeyMap<(usize, usize)>,
+    rows: KeyMap<(usize, usize)>,
     /// The rows, each the (label, weight) pairs the model file lists for it.
-    pub w: Vec<(usize, f64)>,
+    w: Vec<(usize, f64)>,
 }
 
 /// The transition weights e(a, b, c) for one (previous letter, letter c), as a matrix over (label a, label b).
-pub struct Transition {
+struct Transition {
     /// The weights, row-major over (a, b). Column 0 (the first label of c) is always 0.
-    pub score: Vec<f64>,
+    score: Vec<f64>,
     /// exp(score - max), the transition factors of the scaled forward pass.
-    pub exp_score: Vec<f64>,
+    exp_score: Vec<f64>,
     /// The largest weight of the matrix.
-    pub max: f64,
+    max: f64,
 }
 
-/// The model: letter weights u, transition weights e and stress weights σ, plus the spelling facts the keys read.
-/// σ(w, q) sums the weights of the stress keys of q. u(w, i, q, y_i) sums the weights of the letter keys and q keys
-/// at i for label y_i.
+/// The model: the letter weights u by the letter and q keys, the transition weights e, the stress weights σ by the
+/// stress keys, and the spelling facts the keys read.
 pub struct Crf {
     /// The letters of the alphabet, numbered by index.
-    pub letters: Vec<Letter>,
+    pub(crate) letters: Vec<Letter>,
     /// Letter to its number. The keys of this map are the alphabet.
-    pub index: FxHashMap<char, usize>,
+    pub(crate) index: FxHashMap<char, usize>,
     /// Transition matrices, at previous letter * letters.len() + letter.
-    pub transitions: Vec<Transition>,
+    transitions: Vec<Transition>,
     /// Stress key code to (stored order, weight). The stored order fixes the order of summation.
-    pub stress: KeyMap<(usize, f64)>,
-    pub symbols: Symbols,
-    pub spelling: Spelling,
+    stress: KeyMap<(usize, f64)>,
+    symbols: KeySymbols,
+    pub(crate) spelling: Spelling,
 }
 
-/// A reading of a word: the stressed letter (None without a vowel letter), log p(q, y | w) and the labels.
+/// A letter of the model file: its labels and weight rows.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct LetterFile {
+    /// The labels this letter may take, each its phones joined by dots, "" for silent. The first has no weights.
+    labels: Vec<String>,
+    /// Key name to {label: weight}. A label without an entry has weight 0 in that row.
+    rows: FxHashMap<String, FxHashMap<String, f64>>,
+}
+
+/// The most labels of all letters together. The transitions of 2,048 labels take 64 MiB.
+const LABELS: usize = 2048;
+
+/// The code of the key k of a letter row or a stress weight (features.rs name_code).
+fn key_code(symbols: &KeySymbols, k: &str) -> Result<u128, String> {
+    name_code(symbols, k).ok_or_else(|| {
+        format!("model key {k}: an unknown head, a character above U+FFFF or past the 106 symbols, or too long")
+    })
+}
+
+/// A labelling of a word by the CRF: the stressed letter (None without a vowel letter), log p(q, y | w) and the labels.
 #[derive(Clone)]
-pub struct Reading<'a> {
+pub struct Labels<'a> {
     pub stress: Option<usize>,
     pub log_prob: f64,
     pub labels: Vec<&'a [Box<str>]>,
@@ -96,12 +111,90 @@ pub struct Scratch {
     back: Vec<usize>,
 }
 
-fn logaddexp(x: f64, y: f64) -> f64 {
-    let t = x - y;
-    if t > 0.0 { x + libm::log1p(libm::exp(-t)) } else { y + libm::log1p(libm::exp(t)) }
-}
-
 impl Crf {
+    /// The CRF of the model file (load.rs File), with the spelling section. Letter weights become one row of (label,
+    /// weight) pairs per key code, transition weights one dense matrix per (previous letter, letter).
+    pub(crate) fn new(
+        letters: FxHashMap<char, LetterFile>,
+        transition_rows: Vec<(String, String, char, f64)>,
+        stress_weights: Vec<(String, f64)>,
+        spelling: Spelling,
+    ) -> Result<Crf, String> {
+        let (names, files): (Vec<char>, Vec<LetterFile>) = letters.into_iter().unzip();
+        let index: FxHashMap<char, usize> = names.iter().enumerate().map(|(i, &c)| (c, i)).collect();
+        let mut symbols = KeySymbols::default();
+        files
+            .iter()
+            .flat_map(|l| l.rows.keys())
+            .chain(stress_weights.iter().map(|x| &x.0))
+            .for_each(|k| symbols.add(k));
+        let (mut letters, mut raw) = (vec![], vec![]);
+        for (c, l) in names.iter().zip(files) {
+            // The CRF takes the first label of a letter where no weight speaks for another one.
+            refuse(l.labels.is_empty(), || format!("model letter {c}: no labels"))?;
+            l.labels.iter().try_for_each(|x| bounded(x, &format!("letter {c} label")))?;
+            let (mut rows, mut w) = (KeyMap::default(), vec![]);
+            for (k, r) in &l.rows {
+                let from = w.len();
+                for (a, &v) in r {
+                    let bad = || format!("model letter {c} key {k}: {a:?} is not one of its labels");
+                    w.push((l.labels.iter().position(|x| x == a).ok_or_else(bad)?, v));
+                }
+                rows.insert(key_code(&symbols, k)?, (from, w.len()));
+            }
+            let labels: Vec<Vec<Box<str>>> =
+                l.labels.iter().map(|x| x.split_terminator('.').map(Box::from).collect()).collect();
+            let is_vowel = labels.iter().map(|y| y.iter().any(|p| spelling.vowel(p))).collect();
+            letters.push(Letter { labels, is_vowel, rows, w });
+            raw.push(l.labels);
+        }
+        if let Some(c) = names
+            .iter()
+            .zip(&letters)
+            .find(|(c, l)| spelling.vowel_letters.contains(c) && !l.is_vowel.contains(&true))
+            .map(|(c, _)| c)
+        {
+            return Err(format!("model letter {c}: a vowel letter needs a label with a vowel phone"));
+        }
+        if raw.iter().map(Vec::len).sum::<usize>() > LABELS {
+            return Err(format!("model letters: over {LABELS} labels in all"));
+        }
+        let weights: FxHashMap<(&str, &str, char), f64> =
+            transition_rows.iter().map(|(a, b, c, v)| ((&a[..], &b[..], *c), *v)).collect();
+        let mut transitions = vec![];
+        for a in &raw {
+            for (cb, b) in raw.iter().enumerate() {
+                let (ka, kb) = (a.len(), b.len());
+                let mut score = vec![0.0; ka * kb];
+                for x in 0..ka {
+                    for y in 1..kb {
+                        if let Some(&v) = weights.get(&(&a[x][..], &b[y][..], names[cb])) {
+                            score[x * kb + y] = v;
+                        }
+                    }
+                }
+                let max = score.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+                let exp_score = score.iter().map(|v| libm::exp(v - max)).collect();
+                transitions.push(Transition { score, exp_score, max });
+            }
+        }
+        let mut seen = FxHashSet::default();
+        if let Some((k, _)) = stress_weights.iter().find(|(k, _)| !seen.insert(k.as_str())) {
+            return Err(format!("model stress_weights key {k}: twice"));
+        }
+        let stress = stress_weights
+            .iter()
+            .enumerate()
+            .map(|(i, (k, v))| Ok((key_code(&symbols, k)?, (i, *v))))
+            .collect::<Result<_, String>>()?;
+        Ok(Crf { letters, index, transitions, stress, symbols, spelling })
+    }
+
+    /// Whether every letter of w is a letter of the alphabet, so the CRF can read w.
+    pub fn in_alphabet(&self, w: &[char]) -> bool {
+        w.iter().all(|c| self.index.contains_key(c))
+    }
+
     /// Add to scores (one per label) the row of key k, if the letter has it.
     fn add_row(l: &Letter, scores: &mut [f64], k: KeyCode) {
         if let Some(&(a, b)) = k.code().and_then(|c| l.rows.get(&c)) {
@@ -111,9 +204,8 @@ impl Crf {
         }
     }
 
-    /// σ(w, q) for every candidate q, the sum of its stress key weights. The hit weights are summed in
-    /// stored order, so the sum does not depend on the order in which keys are emitted.
-    fn stress_scores(&self, w: &[char], syl: &Syllables, table: &Table<u8>) -> Vec<(Option<usize>, f64)> {
+    /// σ(w, q) for every candidate q. The weights are summed in stored order, whatever the order of the keys.
+    fn stress_scores(&self, w: &[char], syl: &Syllables, table: &KeyTable<u8>) -> Vec<(Option<usize>, f64)> {
         let mut hit: Vec<(usize, f64)> = vec![];
         features::candidates(&syl.groups, self.spelling.stress)
             .iter()
@@ -128,9 +220,9 @@ impl Crf {
             .collect()
     }
 
-    /// One chain: the forward pass and the Viterbi pass together over node scores nodes (states of position p at
-    /// `off[p]..off[p + 1]`). Returns the best path score, log Z of the chain and the best path. The forward
-    /// messages are scaled to sum 1 at each position, with the shifts kept in log_z, so they do not overflow.
+    /// One chain: the forward and the Viterbi pass over node scores nodes (states of position p at `off[p]..off[p +
+    /// 1]`). Returns the best path score, log Z and the best path. The forward messages are scaled to sum 1, so none
+    /// overflows.
     fn forward_viterbi(
         &self,
         nodes: &[f64],
@@ -155,6 +247,7 @@ impl Crf {
                 let tr = &self.transitions[ids[p - 1] * self.letters.len() + ids[p]];
                 let from = &mut t.back[off[p]..off[p + 1]];
                 t.next_best.resize(k, 0.0);
+                // Written twice, so that the loop without the forward sum (best_labels) has no test per cell.
                 if with_z {
                     t.next_alpha.resize(k, 0.0);
                     let column = |b: usize| {
@@ -199,7 +292,7 @@ impl Crf {
                 log_z = log_z + libm::log(total) + m + shift;
             }
         }
-        let mut k = (0..t.best.len()).fold(0, |k, i| if t.best[i] > t.best[k] { i } else { k });
+        let mut k = argmax(&t.best);
         let top = t.best[k];
         let mut path = vec![k; ids.len()];
         for p in (1..ids.len()).rev() {
@@ -209,10 +302,9 @@ impl Crf {
         (top, log_z, path)
     }
 
-    /// The n best label paths of one chain over node scores nodes (laid out as in forward_viterbi), best first, each
-    /// with its score. Viterbi that keeps the n best partial paths per state, each as (score, previous state, rank of
-    /// the previous path) at `(state * n) + rank` of one table, with the number kept per state in kept. On a tie the
-    /// path found first comes first, as in forward_viterbi.
+    /// The n best label paths of one chain over nodes (as in forward_viterbi), best first, each with its score. The
+    /// table holds (score, previous state, rank of the previous path) at `(state * n) + rank`, kept the number per
+    /// state. On a tie the path found first comes first.
     fn kbest_chain(&self, nodes: &[f64], off: &[usize], ids: &[usize], n: usize) -> Vec<(f64, Vec<usize>)> {
         let states = off[ids.len()];
         let mut table = vec![(0.0, 0, 0); states * n];
@@ -231,8 +323,7 @@ impl Crf {
                     continue;
                 }
                 c.clear();
-                // The n best in the order a stable sort gives: each list of a state is sorted, so its first entry
-                // that does not beat the n-th kept ends it.
+                // Each list of a state is sorted, so its first entry that does not beat the n-th kept ends it.
                 for a in 0..off[p] - off[p - 1] {
                     let from = off[p - 1] + a;
                     let edge = tr.score[a * k + b] + v;
@@ -270,33 +361,29 @@ impl Crf {
             .collect()
     }
 
-    /// The most probable reading of w: the candidate q with the largest σ(w, q) + V_q, V_q the score of the Viterbi
-    /// labels given q. Its log probability log p(q, y | w) = σ(w, q) + V_q - log Z, with Z = Σ_q exp σ Z_q and Z_q the
-    /// partition function of the chain given q, which the segmenter gate compares with ln gate. Ranking by the raw sum
-    /// keeps log Z_q, which cancels in exact arithmetic, from breaking ties by rounding. On a tie the last candidate
-    /// wins.
-    pub fn best(&self, w: &[char]) -> Reading<'_> {
+    /// The most probable reading of w: the q with the largest σ(w, q) + V_q, V_q the Viterbi score given q. Its log
+    /// probability is that sum less log Z. Ranking by the sum keeps the rounding of log Z from breaking ties. The last
+    /// candidate wins a tie.
+    pub fn best(&self, w: &[char]) -> Labels<'_> {
         self.decode(w, 1, true).swap_remove(0)
     }
 
     /// best without the forward pass: the same stress and labels, and a log probability that is not a number.
-    pub fn best_labels(&self, w: &[char]) -> Reading<'_> {
+    pub fn best_labels(&self, w: &[char]) -> Labels<'_> {
         self.decode(w, 1, false).swap_remove(0)
     }
 
-    /// The n most probable readings of w (letters of the alphabet) over all candidates, best first, each with
-    /// log p(q, y | w). The first is the reading best gives, with the same log probability: each chain leads with its
-    /// Viterbi path, and the paths are ranked by the raw sum σ(w, q) + V, the later candidate first on a tie. Two
+    /// The n most probable readings of w, best first, each with log p(q, y | w). The first is that of best. Two
     /// readings can have the same phones (Language::crf_spread adds them up).
-    pub fn kbest(&self, w: &[char], n: usize) -> Vec<Reading<'_>> {
+    pub fn kbest(&self, w: &[char], n: usize) -> Vec<Labels<'_>> {
         self.decode(w, n, true)
     }
 
     /// kbest, with log Z and so the log probabilities only if with_z.
-    fn decode(&self, w: &[char], n: usize, with_z: bool) -> Vec<Reading<'_>> {
+    fn decode(&self, w: &[char], n: usize, with_z: bool) -> Vec<Labels<'_>> {
         let ids: Vec<usize> = w.iter().map(|c| self.index[c]).collect();
         let syl = features::syllables(w, &self.spelling);
-        let table = Table::new(&syl, |c| self.symbols.code(c));
+        let table = KeyTable::new(&syl, |c| self.symbols.code(c));
         let cands = self.stress_scores(w, &syl, &table);
         let mut off = Vec::with_capacity(w.len() + 1);
         off.push(0);
@@ -337,8 +424,8 @@ impl Crf {
             .collect();
         let log_z = if with_z { chains.iter().map(|c| c.1 + c.2).reduce(logaddexp).unwrap() } else { f64::NAN };
         let reading = |(stress, score, path): (Option<usize>, f64, Vec<usize>)| {
-            let labels = w.iter().zip(&path).map(|(c, &k)| &self.letters[self.index[c]].labels[k][..]).collect();
-            Reading { stress, log_prob: score - log_z, labels }
+            let labels = ids.iter().zip(&path).map(|(&l, &k)| &self.letters[l].labels[k][..]).collect();
+            Labels { stress, log_prob: score - log_z, labels }
         };
         if n == 1 {
             // One pass, the later candidate on a tie, as the stable sort of the reversed chains gives below.
@@ -349,8 +436,7 @@ impl Crf {
                 .unwrap();
             return vec![reading(top)];
         }
-        // Every other path of a chain scores at most its Viterbi path, so a chain whose Viterbi path is below the
-        // n-th best Viterbi path of all chains adds nothing to the n best.
+        // A chain whose Viterbi path is below the n-th best Viterbi path of all chains adds nothing to the n best.
         let mut tops: Vec<f64> = chains.iter().map(|c| c.1 + c.3).collect();
         tops.sort_by(|a, b| b.total_cmp(a));
         let floor = if tops.len() >= n { tops[n - 1] } else { f64::NEG_INFINITY };
@@ -361,9 +447,8 @@ impl Crf {
                 if s + v < floor {
                     return vec![];
                 }
-                // kbest_chain adds in another order than forward_viterbi, so a path that ties the Viterbi path
-                // can come out a rounding step above it. Capping at v keeps the Viterbi path first, so
-                // kbest(w, n)[0] is best(w).
+                // kbest_chain adds in another order than forward_viterbi, so a tied path can come out a rounding step
+                // higher. Capping at v keeps kbest(w, n)[0] equal to best(w).
                 let mut more = self.kbest_chain(nodes, &off, &ids, n);
                 more.retain(|x| x.1 != *path);
                 more.truncate(n - 1);

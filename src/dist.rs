@@ -1,22 +1,31 @@
-//! The readings of a word with their probabilities, for Reader::read. Language::word reads a word in a mode: Fast carries
-//! one reading and is the path of Reader::ipa, Spread carries a distribution over readings and is the path of read.
-//! A step that chooses between readings (the CRF and the compound segmenter, Mode::crf) gives probabilities. Every
-//! other step is a function of the readings it gets, so the distribution is pushed through it (Mode::push). A reading
-//! that no model chose (an exception entry, letter names, a rule) has probability 1 (Mode::sure).
-//! - Pick: the reading Fast gives. It is the first reading of a Dist, also where another reading has a higher
-//!   probability.
+//! The readings of a word with their probabilities, for Reader::read. Language::reading runs in a mode: Fast carries
+//! one reading (ipa), Spread a distribution (read). The CRF and the segmenter give probabilities (Mode::crf), a reading
+//! that no model chose has probability 1 (Mode::sure), and every other step is a function pushed through the
+//! distribution (Mode::push). The first reading of a Dist is the pick, the reading of Fast, even if another is more
+//! probable.
 
-use crate::crf::Reading;
-use crate::features::Stress;
-use crate::text::Packed;
-use crate::word::{Language, add_stress_mark};
+use crate::model::Language;
+use crate::packed::Packed;
+use crate::stages::guess::combine;
+use crate::stages::guess::crf::Labels;
 
-/// How Language::word carries a reading.
+/// ln(e^x + e^y) without overflow.
+pub(crate) fn logaddexp(x: f64, y: f64) -> f64 {
+    let t = x - y;
+    if t > 0.0 { x + libm::log1p(libm::exp(-t)) } else { y + libm::log1p(libm::exp(t)) }
+}
+
+/// The first index of the largest value of v, 0 for an empty v.
+pub(crate) fn argmax(v: &[f64]) -> usize {
+    (1..v.len()).fold(0, |j, i| if v[i] > v[j] { i } else { j })
+}
+
+/// How Language::reading carries a reading.
 pub trait Mode {
     type R;
     /// A reading that no model chose.
     fn sure(&self, r: Packed) -> Self::R;
-    /// The pick of r. Every decision of word is taken on the pick, as Fast takes it.
+    /// The pick of r. Every decision of reading is taken on the pick, as Fast takes it.
     fn pick<'a>(&self, r: &'a Self::R) -> &'a Packed;
     /// The readings f gives for the readings of parts, read independently. None if f gives None for the picks.
     fn push(&self, parts: &[Self::R], f: impl Fn(&[Packed]) -> Option<Packed>) -> Option<Self::R>;
@@ -43,22 +52,20 @@ impl Mode for Fast {
     }
 
     fn crf(&self, lang: &Language, w: &[char]) -> Packed {
-        Packed::new(&lang.crf_read(w))
+        lang.crf_read(w)
     }
 }
 
-/// A distribution over at most n readings. The CRF gives the n best label paths of a word, and a product of parts keeps
-/// the n most probable combinations.
+/// A distribution over at most n readings: the n best label paths of a word, or the n best combinations of its parts.
 pub struct Spread(pub usize);
 
-/// Readings with their probabilities: the pick, then the others by probability, one per ipa string. The probabilities
-/// sum to at most 1 up to rounding, as the readings left out keep the rest. Each is at most 1.
+/// Readings with their probabilities: the pick, then the others by probability, one per ipa string. They sum to at most
+/// 1.
 pub struct Dist(pub Vec<(Packed, f64)>);
 
 impl Dist {
-    /// The pick and the readings of mix, readings with the same ipa string added up, at most n. The pick keeps its
-    /// phones. It gets p if mix does not hold it (a tie the beam cut). Empty readings and readings without probability
-    /// are left out.
+    /// The pick and the readings of mix, equal ipa strings added up, at most n. The pick gets p if mix does not hold it
+    /// (a tie the beam cut). Empty readings and readings without probability are left out.
     pub fn new(pick: Packed, p: f64, mix: impl IntoIterator<Item = (Packed, f64)>, n: usize) -> Dist {
         let mut out = vec![(pick, 0.0)];
         for (r, q) in mix {
@@ -118,59 +125,31 @@ impl Mode for Spread {
 }
 
 impl Language {
-    /// The n most probable readings of w, lower-cased letters, by the CRF and the segmenter, with the pick of crf_read
-    /// first. The whole word reads by the n best label paths of the CRF. Where the segmenter splits w, the split reads
-    /// by the n best combinations of the n best paths of each piece. The two are mixed with weight
-    /// u = gate·q / (gate·q + r) on the split, q the probability of the best piece paths together and r that of the best
-    /// path of the whole word, so u > 1/2 is the gate test of crf_read. A split only at hyphens is a rule below the gate
-    /// (u = 1) and is not taken above it (u = 0), as in crf_read.
+    /// The n most probable readings of w by the CRF and the segmenter, the pick of crf_read first. The n best label
+    /// paths of the whole word are mixed with the n best combinations of its pieces. The split has weight u = gate·q /
+    /// (gate·q + r), q the probability of the best piece paths together and r that of the best whole path, so u > 1/2
+    /// is the gate test of crf_pick. A split only at hyphens has u = 1 below the gate and 0 above it.
     pub fn crf_spread(&self, w: &[char], n: usize) -> Dist {
         let (crf, spelling) = (&self.crf, &self.crf.spelling);
-        if w.is_empty() || !w.iter().all(|c| crf.index.contains_key(c)) {
-            return Dist(vec![(Packed::new(&[]), 1.0)]);
+        if w.is_empty() || !crf.in_alphabet(w) {
+            return Dist(vec![(Packed::empty(), 1.0)]);
         }
-        let mark = spelling.stress == Stress::Lexical;
-        let marked = |labels: &[&[Box<str>]], q: Option<usize>| {
-            Packed::new(&add_stress_mark(labels, w, q.filter(|_| mark), &self.stress_onsets, &spelling.vowel_phones))
-        };
-        // The CRF reads w and each piece once. The first reading of kbest is that of best, so the pick is the
-        // reading of crf_read.
+        // The first reading of kbest is that of best, so the pick is the reading of crf_read.
         let whole = crf.kbest(w, n);
         let split = self.compounds.as_ref().and_then(|c| Some((c, c.split(w, &spelling.vowel_letters)?)));
-        let pieces: Vec<(&[char], Vec<Reading>)> =
+        let pieces: Vec<(&[char], Vec<Labels>)> =
             split.iter().flat_map(|x| x.1.iter().flatten()).map(|p| (&p[..], crf.kbest(p, n))).collect();
         let best =
             |piece: &[char]| pieces.iter().find(|x| x.0 == piece).map_or_else(|| crf.best(piece), |x| x.1[0].clone());
-        let pick = Packed::new(&self.crf_pick(w, &whole[0], best));
+        let pick = self.crf_pick(w, &whole[0], best);
         let r = whole[0].log_prob;
         let whole: Vec<(Packed, f64)> =
-            whole.iter().map(|x| (marked(&x.labels, x.stress), libm::exp(x.log_prob))).collect();
+            whole.iter().map(|x| (self.stressed(&x.labels, w, x.stress), libm::exp(x.log_prob))).collect();
         let Some((c, parts)) = &split else {
             return Dist::new(pick, libm::exp(r), whole, n);
         };
-        // The beam of combinations as (labels, stressed letters, log probability). A hyphen between hyphen parts gets
-        // the empty label, as in crf_read.
-        type Combo<'a> = (Vec<&'a [Box<str>]>, Vec<usize>, f64);
-        let mut beam: Vec<Combo> = vec![(vec![], vec![], 0.0)];
         let mut at = pieces.iter();
-        for (h, part) in parts.iter().enumerate() {
-            if h > 0 {
-                beam.iter_mut().for_each(|b| b.0.push(&[][..]));
-            }
-            for _ in part {
-                let rs = &at.next().unwrap().1;
-                let mut next = vec![];
-                for (labels, stressed, lp) in &beam {
-                    for x in rs {
-                        let st = stressed.iter().copied().chain(x.stress.map(|q| labels.len() + q)).collect();
-                        next.push(([&labels[..], &x.labels[..]].concat(), st, lp + x.log_prob));
-                    }
-                }
-                next.sort_by(|a, b| b.2.total_cmp(&a.2));
-                next.truncate(n);
-                beam = next;
-            }
-        }
+        let beam = combine(parts, n, 0.0, |_| &at.next().unwrap().1);
         let lq = c.log_gate + beam[0].2;
         let u = if parts.iter().all(|x| x.len() == 1) {
             if r < c.log_gate { 1.0 } else { 0.0 }
@@ -180,7 +159,7 @@ impl Language {
         let p = if u > 0.5 { u * libm::exp(beam[0].2) } else { (1.0 - u) * libm::exp(r) };
         let split = beam.iter().map(|(labels, st, lp)| {
             let q = if c.stress_first { st.first() } else { st.last() };
-            (marked(labels, q.copied()), u * libm::exp(*lp))
+            (self.stressed(labels, w, q.copied()), u * libm::exp(*lp))
         });
         Dist::new(pick, p, split.chain(whole.into_iter().map(|(x, q)| (x, (1.0 - u) * q))), n)
     }

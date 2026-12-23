@@ -2,14 +2,12 @@
 
     python benchmark/run.py [name ...]
 
-Each system runs in its own environment with uv run --script systems/<name>.py and prints its readings and speed as
-one line of JSON. A system reads each bench sentence (read_sentence) or each bench word (read_words). A system that
-reads sentences also reads each word alone, for the words that the alignment cannot match. Speed is bench words per
-second, the median of up to 7 rounds (fewer once they pass 60 s), each on one thread with a fresh model loaded.
+Each system runs in its own environment with uv run --script systems/<name>.py and prints one line of JSON. It reads
+each bench sentence (read_sentence) or each bench word (read_words). Speed is bench words per second on one thread, the
+median of up to 7 rounds, fewer once they pass 60 s.
 
-To add a system, copy a script in systems/ and change its header (dependencies and Python version), NAME, TAGS, and
-read_sentence(text, tag) or read_words(words, tag). Keep the block that calls run.serve. Lock it with
-uv lock --script systems/<name>.py, run it, and copy its rows into the README tables.
+To add a system, copy a script in systems/, change its header, NAME, TAGS and read_sentence(text, tag) or
+read_words(words, tag), and keep the block that calls run.serve. Then run uv lock --script systems/<name>.py.
 """
 
 import importlib.util, json, os, statistics, subprocess, sys, time, unicodedata

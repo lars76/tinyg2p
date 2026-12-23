@@ -5,39 +5,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-British English, new models for all languages, and readings of function words, abbreviations
-and units as in speech.
-
 ### Added
-- British English (`en-GB`), with a model of its own (Standard Southern British, non-rhotic).
-  On the benchmark it reads 1.45 of 100 words wrong.
+- British English (`en-GB`).
 
 ### Changed
-- New models for all languages. Words read wrong per 100 benchmark words: de-DE 2.07, en-US
-  1.47, fr-FR 1.05, es-ES 0.76, it-IT 1.39, pt-BR 1.44, ko-KR 0.43. The benchmark gold now
-  follows the conventions below, so these do not compare with 0.2.0.
-- Function words are unstressed as in speech: German finite forms of haben, sein, werden and
-  the modal verbs and simple prepositions, English weak you and do (jə, də), Italian una, uno
-  and non as articles, Spanish santo and santa before a name, Brazilian Portuguese por and
-  porque (poʁ, poʁˈke). A stressed use stays stressed (Er ruft an. eːɐ ˈʁuːft ˈan, uno dei).
-- English noun/verb homographs after a determiner are the noun (an increase ˈɪnkɹiːs).
-- French keeps the mute e after a consonant and a liquid before a consonant (notre père
-  nɔtʁə pɛʁ), and est links before un and une (il est un ami).
-- Korean compounds that no dictionary lists are read from their parts (화물연대, 구속영장).
-- Unit symbols and abbreviations read as words (km, kg, Dr., dott.).
-- `ipa` is about 1% slower.
+- New models for all languages. The README has the accuracy.
+- Function words are unstressed, as in speech (German ist, English you, Italian una).
+- Brazilian s is z before a vowel or a voiced consonant of the next word (os amigos).
+- Unit symbols and common abbreviations are read as words (km, kg).
+- `ipa` drops the dot of an abbreviation inside a sentence (Dr. Müller).
+- The model files are now `<tag>.model.gz` in a new format. Files of 0.2.0 do not load.
+- In Python, `Word` has no defaults for `p` and `alternatives`.
 
 ### Fixed
-- Initials with dots that are not in the word list (F.B.I., J.R.R.) are read like FBI and JRR.
-  Before, they stayed as written.
-- `ipa` drops the dot of an abbreviation inside a sentence (Dr. Müller), so a speech engine
-  does not end the sentence there. `read` counts that dot in the word.
-- An English 's written apart (Lockheed 's) takes the form of the ending (z, s or ɪz).
-- French keeps the mute e before an enclitic after two consonants (semble-t-il sɑ̃blətil).
-- A word without a vowel letter is spelled (Italian Pd pidˈdi), and so is a lower-case
-  consonant before capitals (mRNA).
-- German Laut, Werden and Mithilfe at the start of a sentence are the preposition and the
-  auxiliary (Laut Polizei laʊt poliˈtsaɪ, Werden Sie), not the noun.
+- Decomposed Unicode (A and U+0308 for Ä) reads like the composed form.
+- Initials with dots (F.B.I., J.R.R.) are read like FBI and JRR.
 
 ## [0.2.0] - 2026-12-09
 

@@ -1,5 +1,4 @@
-//! Orthographic syllables and the feature keys of the CRF (terms in crf.rs). The key functions build each key through
-//! the trait Key: the reader builds key codes (KeyCode), training the key names of the model file.
+//! Orthographic syllables and the feature keys of the CRF. The key functions build each key through the trait Key.
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::borrow::Cow;
@@ -8,9 +7,9 @@ use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfc_quick, is
 /// The widest context in letters on one side of a position, and the width of the # padding.
 const WINDOW: usize = 4;
 
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
 /// The spelling facts of a language, the spelling section of the model file.
+#[derive(serde::Deserialize, Default)]
+#[serde(deny_unknown_fields)]
 pub struct Spelling {
     pub vowel_letters: FxHashSet<char>,
     /// Pairs of vowel letters that start a new syllable, so a vowel group is cut between them.
@@ -25,8 +24,7 @@ pub struct Spelling {
     pub final_consonant_open: bool,
     /// The same for the CLOSED stress key.
     pub stress_final_consonant_open: bool,
-    /// Letter to class symbol, the upper-case first letter of the class name (front F, back B, nasal N). It
-    /// differs from V, C and the other class symbols.
+    /// Letter to class symbol, an upper-case letter other than V, C and the other class symbols (F front, N nasal).
     pub classes: FxHashMap<char, char>,
     /// Whether words have a stressed syllable (lexical), only the phrase does (phrase), or neither (none).
     pub stress: Stress,
@@ -34,35 +32,45 @@ pub struct Spelling {
     pub vowel_phones: FxHashSet<String>,
     /// The Unicode normalization form of the letters, keys and words of the model (NFD for Korean jamo).
     pub form: Form,
-    /// Whether the language writes apostrophes (l'air, don't). Where it does not (Korean writes ‘ ’ as quotes), the
-    /// apostrophes and the accents typed for one neither join two runs nor stick to the edge of a key (text.rs scan).
+    /// Whether the language writes apostrophes (l'air, don't). Where not (Korean), they and accents never join two
+    /// runs.
     pub apostrophe: bool,
+    /// Letters that make a guessed word without a vowel read empty instead of spelled (en, de: h, as in hmm, Hz).
+    pub symbol_letters: FxHashSet<char>,
+    /// The longest word of one letter repeated that is spelled (3: www). A longer one reads as its letter once (kkkkk).
+    pub spelled_repeats: usize,
 }
 
 impl Spelling {
     pub fn vowel(&self, phone: &str) -> bool {
         self.vowel_phones.contains(phone)
     }
+
+    /// Whether the letters cs hold a vowel letter, each compared in lower case. A caller that wants the letters of
+    /// the alphabet passes them transliterated (Language::transliterate).
+    pub fn vowel_letter_in(&self, cs: impl IntoIterator<Item = char>) -> bool {
+        cs.into_iter().flat_map(char::to_lowercase).any(|c| self.vowel_letters.contains(&c))
+    }
 }
 
 /// Where a language has stress.
-#[derive(serde::Deserialize, Clone, Copy, PartialEq, Eq)]
+#[derive(serde::Deserialize, Clone, Copy, Default, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Stress {
     /// A reading has ˈ before its stressed syllable.
     Lexical,
-    /// Stress falls on the phrase (French): a reading has no ˈ, but q is still predicted and conditions the labels,
-    /// and the DISTANCE keys say only before, in or after the stressed syllable.
+    /// Stress falls on the phrase (French): a reading has no ˈ, but q is still predicted and conditions the labels.
     Phrase,
     /// No stress: every word has the one candidate None, so no stress keys and no q keys.
+    #[default]
     None,
 }
 
-/// The Unicode normalization form that the reader puts every word into before anything else (word.rs straight).
-/// Training puts its words into the same form with this code (tinyg2p_train.normalize).
-#[derive(serde::Deserialize, Clone, Copy, PartialEq, Eq)]
+/// The Unicode normalization form that the reader puts every word into (scan.rs straight).
+#[derive(serde::Deserialize, Clone, Copy, Default, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Form {
+    #[default]
     Nfc,
     /// Decomposed: a Hangul syllable becomes its two or three conjoining jamo.
     Nfd,
@@ -83,8 +91,7 @@ impl Form {
     }
 }
 
-/// The orthographic syllables of a word: each vowel group is one. A silent letter still makes a group (English and
-/// French final e).
+/// The orthographic syllables of a word: each vowel group is one, also a silent one (French final e).
 pub struct Syllables {
     /// The vowel groups as letter ranges start..end. A vowel group is a run of vowel letters, cut between two
     /// letters listed as hiatus.
@@ -101,8 +108,19 @@ pub struct Syllables {
     classes: Vec<char>,
 }
 
-/// The key heads, grouped below by kind. Head as usize indexes HEADS, so both list the heads in the same order. The
-/// key code of a head is its position + 1.
+/// The enum Head and HEADS, the names of the heads in the same order, so Head as usize indexes HEADS.
+macro_rules! heads {
+    ($(#[$doc:meta])* $($head:ident $name:literal),* $(,)?) => {
+        $(#[$doc])*
+        #[derive(Clone, Copy)]
+        pub enum Head { $($head),* }
+        /// The head names, in the order of Head.
+        pub const HEADS: [&str; [$($name),*].len()] = [$($name),*];
+    };
+}
+
+heads! {
+/// The key heads, grouped below by kind. The key code of a head is its position + 1.
 ///
 /// Letter keys of position i (letter_keys, # is the word edge):
 /// - BIAS: always on.
@@ -131,69 +149,24 @@ pub struct Syllables {
 /// - GROUP l_r group: the group letters with 0 to 4 padded letters on each side, at least one in all.
 /// - GROUP_LETTER l_r k group: in a group of two or more letters, q is its letter k (0 the first), with 0 to 4
 ///   padded letters on each side. With DIACRITIC the only stress keys that depend on which letter of the group is q.
-#[derive(Clone, Copy)]
-pub enum Head {
-    Diacritic,
-    Antepenult,
-    SyllableType,
-    Closed,
-    StressedSyllableType,
-    Final,
-    Distance,
-    DistanceContext,
-    Initial,
-    Kind,
-    Class,
-    LetterKind,
-    Prefix,
-    Preantepenult,
-    Suffix,
-    Group,
-    StressedVowel,
-    Window,
-    KindLetter,
-    Bias,
-    GroupLetter,
+    Diacritic "DIACRITIC", Antepenult "ANTEPENULT", SyllableType "SYLLABLE_TYPE", Closed "CLOSED",
+    StressedSyllableType "STRESSED_SYLLABLE_TYPE", Final "FINAL", Distance "DISTANCE",
+    DistanceContext "DISTANCE_CONTEXT", Initial "INITIAL", Kind "KIND", Class "CLASS", LetterKind "LETTER_KIND",
+    Prefix "PREFIX", Preantepenult "PREANTEPENULT", Suffix "SUFFIX", Group "GROUP", StressedVowel "STRESSED_VOWEL",
+    Window "WINDOW", KindLetter "KIND_LETTER", Bias "BIAS", GroupLetter "GROUP_LETTER",
 }
-
-/// The head names, in the order of Head.
-pub const HEADS: [&str; 21] = [
-    "DIACRITIC",
-    "ANTEPENULT",
-    "SYLLABLE_TYPE",
-    "CLOSED",
-    "STRESSED_SYLLABLE_TYPE",
-    "FINAL",
-    "DISTANCE",
-    "DISTANCE_CONTEXT",
-    "INITIAL",
-    "KIND",
-    "CLASS",
-    "LETTER_KIND",
-    "PREFIX",
-    "PREANTEPENULT",
-    "SUFFIX",
-    "GROUP",
-    "STRESSED_VOWEL",
-    "WINDOW",
-    "KIND_LETTER",
-    "BIAS",
-    "GROUP_LETTER",
-];
 /// Bits per symbol of a key code. Codes 1 to 21 are the heads, 22 to 127 the symbols, 0 is no symbol.
 const CODE_BITS: u32 = 7;
-/// The most symbols of a key code, the head included: 18 * 7 = 126 bits fit in a u128. So a key has at most 17
-/// symbols after its head, the spaces between parts included. A longer key never fires, and a model containing
-/// one is refused at load.
+/// The most symbols of a key code, the head included: 18 * 7 = 126 bits fit in a u128. A model with a longer key is
+/// refused at load.
 const CODE_LEN: u32 = u128::BITS / CODE_BITS;
 
-/// The symbol table of the key codes: character to its 7-bit code (0 if none), and the number of symbols so far.
-/// load.rs fills it from every character after the head of the model's key names. A key with a character it lacks
-/// has no code.
+/// The symbol table of the key codes: character to its 7-bit code, 0 if none, and the number of symbols so far. load.rs
+/// fills it from the key names of the model.
 #[derive(Default)]
-pub struct Symbols(Vec<u8>, u8);
+pub struct KeySymbols(Vec<u8>, u8);
 
-impl Symbols {
+impl KeySymbols {
     /// The code of c, 0 if it has none.
     pub fn code(&self, c: char) -> u8 {
         self.0.get(c as usize).copied().unwrap_or(0)
@@ -202,8 +175,7 @@ impl Symbols {
     pub fn add(&mut self, name: &str) {
         for c in name.chars().skip_while(|&c| c != ' ') {
             let i = c as usize;
-            // At most 106 symbols (codes 22 to 127), below U+10000. A model key with a character beyond that fails
-            // name_code and the model is refused.
+            // At most 106 symbols, below U+10000. A key with a character beyond that fails name_code.
             if i < 1 << 16 && (self.1 as usize) < (1 << CODE_BITS) - 1 - HEADS.len() {
                 if self.0.len() <= i {
                     self.0.resize(i + 1, 0);
@@ -240,8 +212,7 @@ fn groups(w: &[char], spelling: &Spelling) -> Vec<(usize, usize)> {
     g
 }
 
-/// The stress candidates with their group: every letter of every vowel group. A word without a vowel letter, and
-/// every word without stress, has the one candidate (None, 0), no stress.
+/// The stress candidates with their group: every letter of every vowel group, or (None, 0) for a word without stress.
 pub fn candidates(groups: &[(usize, usize)], stress: Stress) -> Vec<(Option<usize>, usize)> {
     let cs: Vec<(Option<usize>, usize)> =
         groups.iter().enumerate().flat_map(|(gi, &(a, e))| (a..e).map(move |q| (Some(q), gi))).collect();
@@ -267,10 +238,8 @@ fn syllable_type(w: &[char], gs: &[(usize, usize)], gi: usize, spelling: &Spelli
     if cons.chars().count() > usize::from(extra) { 'C' } else { 'O' }
 }
 
-/// Split w into orthographic syllables.
-///
-/// The consonant letters between two groups go to the next syllable as its longest onset, the rest stay with the
-/// syllable before (a letter-level maximal onset).
+/// Split w into orthographic syllables. The longest onset of the consonant letters between two groups goes to the next
+/// syllable.
 pub fn syllables(w: &[char], spelling: &Spelling) -> Syllables {
     let gs = groups(w, spelling);
     let mut syllable_of = vec![0; w.len()];
@@ -304,10 +273,9 @@ pub fn syllables(w: &[char], spelling: &Spelling) -> Syllables {
     let classes = padded.iter().zip(&kinds).map(|(c, &x)| *spelling.classes.get(c).unwrap_or(&x)).collect();
     Syllables { groups: gs, syllable_of, syllable_type, padded, kinds, classes }
 }
-/// The symbols that the keys of one word are built from, each as S: the padded word, its kinds and classes (as in
-/// Syllables), the syllable types and the fixed symbols. The reader holds the 7-bit codes (Symbols::table), looked up
-/// once per word. Training holds the characters themselves.
-pub struct Table<S> {
+/// The symbols that the keys of one word are built from, each as S (the reader takes 7-bit codes), looked up once per
+/// word.
+pub struct KeyTable<S> {
     s: Vec<S>,
     k: Vec<S>,
     kn: Vec<S>,
@@ -321,11 +289,11 @@ pub struct Table<S> {
     digits: [S; 10],
 }
 
-impl<S: Copy> Table<S> {
+impl<S: Copy> KeyTable<S> {
     /// The table of a word, with one giving the symbol of a character.
-    pub fn new(syl: &Syllables, one: impl Fn(char) -> S) -> Table<S> {
+    pub fn new(syl: &Syllables, one: impl Fn(char) -> S) -> KeyTable<S> {
         let all = |x: &[char]| x.iter().map(|&c| one(c)).collect::<Vec<S>>();
-        Table {
+        KeyTable {
             s: all(&syl.padded),
             k: all(&syl.kinds),
             kn: all(&syl.classes),
@@ -341,10 +309,9 @@ impl<S: Copy> Table<S> {
     }
 }
 
-/// A key being built, symbol by symbol after its head. The key functions build every key through this trait, so the
-/// reader (KeyCode) and training (the key names of the model file) get the same keys from the same code.
+/// A key being built, symbol by symbol after its head. Training builds its key names with the same functions.
 pub trait Key: Clone {
-    /// The symbol type of the Table the key is built from.
+    /// The symbol type of the KeyTable the key is built from.
     type S: Copy;
     /// The key of a head alone.
     fn head(head: Head) -> Self;
@@ -353,11 +320,11 @@ pub trait Key: Clone {
     /// Add a separator: the space before a part or the _ of l_r.
     fn sep(self, x: Self::S) -> Self;
     /// Add the small integer x.
-    fn int(self, t: &Table<Self::S>, x: i64) -> Self;
+    fn int(self, t: &KeyTable<Self::S>, x: i64) -> Self;
 }
 
 /// The key so far and the space before its next part.
-fn part<K: Key>(k: K, t: &Table<K::S>) -> K {
+fn part<K: Key>(k: K, t: &KeyTable<K::S>) -> K {
     k.sep(t.space)
 }
 
@@ -366,12 +333,12 @@ fn all<K: Key>(k: K, x: &[K::S]) -> K {
 }
 
 /// l_r: the symbols left and right of a position. Either side may be empty.
-fn around<K: Key>(k: K, t: &Table<K::S>, l: &[K::S], r: &[K::S]) -> K {
+fn around<K: Key>(k: K, t: &KeyTable<K::S>, l: &[K::S], r: &[K::S]) -> K {
     all(all(k, l).sep(t.under), r)
 }
 
-/// A key code being built: the code so far, its length in symbols and whether every symbol had a code. Each symbol
-/// shifts the code left by 7 bits. Codes are never 0 in any digit, so different keys give different codes.
+/// A key code being built: the code so far, its length in symbols and whether every symbol had a code. No symbol has
+/// code 0, so different keys give different codes.
 #[derive(Clone, Copy)]
 pub struct KeyCode(u128, u32, bool);
 
@@ -398,14 +365,14 @@ impl Key for KeyCode {
     }
 
     /// Only -9 to 9 have a code.
-    fn int(self, t: &Table<u8>, x: i64) -> KeyCode {
+    fn int(self, t: &KeyTable<u8>, x: i64) -> KeyCode {
         let k = if x < 0 { self.put(t.minus) } else { self };
         k.put(t.digits.get(x.unsigned_abs() as usize).copied().unwrap_or(0))
     }
 }
 
 /// The code of a key name from the model file. None for an unknown head, an unknown character or a key too long.
-pub fn name_code(sym: &Symbols, name: &str) -> Option<u128> {
+pub fn name_code(sym: &KeySymbols, name: &str) -> Option<u128> {
     let cut = name.find(' ').unwrap_or(name.len());
     let head = KeyCode(HEADS.iter().position(|h| *h == &name[..cut])? as u128 + 1, 1, true);
     name[cut..].chars().fold(head, |k, c| k.put(sym.code(c))).code()
@@ -415,7 +382,7 @@ pub fn name_code(sym: &Symbols, name: &str) -> Option<u128> {
 pub fn stress_keys<K: Key>(
     w: &[char],
     syl: &Syllables,
-    t: &Table<K::S>,
+    t: &KeyTable<K::S>,
     q: Option<usize>,
     gi: usize,
     spelling: &Spelling,
@@ -472,7 +439,7 @@ pub fn letter_keys<K: Key>(
     i: usize,
     spelling: &Spelling,
     syl: &Syllables,
-    t: &Table<K::S>,
+    t: &KeyTable<K::S>,
     f: &mut impl FnMut(K),
 ) {
     let (s, k, kn) = (&t.s, &t.k, &t.kn);
@@ -511,7 +478,7 @@ pub fn q_keys<K: Key>(
     q: Option<usize>,
     spelling: &Spelling,
     syl: &Syllables,
-    t: &Table<K::S>,
+    t: &KeyTable<K::S>,
     f: &mut impl FnMut(K),
 ) {
     let Some(q) = q else { return };

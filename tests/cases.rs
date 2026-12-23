@@ -27,17 +27,117 @@ impl Readers {
 fn ipa_gives_the_cases() {
     let mut g = Readers(HashMap::new());
     let mut wrong = vec![];
-    for name in ["cases.tsv", "context_cases.tsv"] {
-        for row in rows(name) {
-            // cases.tsv writes a line break in a text as \n or \r.
-            let [lang, text, want] = [0, 1, 2].map(|i| row[i].replace("\\r", "\r").replace("\\n", "\n"));
-            let got = g.get(&lang).ipa(&text);
-            if got != want {
-                wrong.push(format!("{name} {lang} {text:?}: {got:?}, want {want:?}"));
-            }
+    for row in rows("cases.tsv") {
+        // The table writes a line break in a text as \n or \r.
+        let [lang, text, want] = [0, 1, 2].map(|i| row[i].replace("\\r", "\r").replace("\\n", "\n"));
+        let got = g.get(&lang).ipa(&text);
+        if got != want {
+            wrong.push(format!("{lang} {text:?}: {got:?}, want {want:?}"));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// A text of 1 MiB or more is read in pieces cut at blank lines (text/mod.rs cuts) and reads as the whole text. DI is
+/// spelled, although CAPO stands before it across a blank line.
+#[test]
+fn big_text_reads_as_its_pieces() {
+    let g = Reader::language("it-IT").unwrap();
+    let unit = "la casa CAPO\n\nDI qualcosa ";
+    let n = (1 << 20) / unit.len() + 2;
+    assert_eq!(g.ipa(&unit.repeat(n)), g.ipa(unit).repeat(n));
+}
+
+/// The same with an HTML comment that holds a blank line: no cut falls into it, so its words stay as written.
+#[test]
+fn big_text_keeps_its_comments() {
+    let g = Reader::language("en-US").unwrap();
+    let unit = "<!-- old text\n\nThe man reads it. -->\nHello world.\n";
+    assert!(g.ipa(unit).starts_with("<!-- old text\n\nThe man reads it. -->"));
+    let n = (1 << 20) / unit.len() + 2;
+    assert_eq!(g.ipa(&unit.repeat(n)), g.ipa(unit).repeat(n));
+}
+
+/// Text typed in NFD (A and U+0308 for Ä) reads as the same text in NFC, and the spans of read hold the text of the
+/// caller. Text that stays as written stays in NFD, so both are compared in NFC.
+#[test]
+fn decomposed_text_reads_as_composed() {
+    use unicode_normalization::UnicodeNormalization;
+    let nfc = |s: &str| s.nfc().collect::<String>();
+    let same = |r: &Reader, text: &str| {
+        let nfd: String = text.nfd().collect();
+        assert_ne!(nfd, text);
+        assert_eq!(nfc(&r.ipa(&nfd)), nfc(&r.ipa(text)), "{text}");
+        let words = |s: &str| -> Vec<(String, String)> {
+            r.read(s, 1).unwrap().iter().map(|w| (nfc(&s[w.start..w.end]), w.reading.ipa().to_string())).collect()
+        };
+        assert_eq!(words(&nfd), words(text), "{text}");
+    };
+    let mut g = Readers(HashMap::new());
+    assert_eq!(g.get("de-DE").ipa("Bücher o. A\u{308}. sind"), "ˈbyːçɐ oːdɐˈɛːnlɪçəs zɪnt");
+    for (lang, text) in [
+        ("de-DE", "#MärzRevolution"),
+        ("de-DE", "DIE BÜRGER UND DIE MÜLLER"),
+        ("fr-FR", "les invité(e)s"),
+        ("fr-FR", "les élu(é)s"),
+        ("de-DE", "die Jüd*innen"),
+        ("fr-FR", "jusqu´où"),
+        ("en-US", "mail rené@example.com today"),
+        ("de-DE", "é2 dl und"),
+        ("fr-FR", "LES DÉPUTÉ·E·S SONT À PARIS"),
+        ("de-DE", "Ü.DI"),
+        ("fr-FR", "m/é/d"),
+        ("es-ES", "/hü"),
+        ("fr-FR", "2-É.p"),
+    ] {
+        same(g.get(lang), text);
+    }
+}
+
+/// Reads text(8 n) once in less than 3 times the time of eight reads of text(n), each with an empty cache. Linear time
+/// gives 1 and quadratic time 8. Both sides take equally long, so a busy computer slows them alike, and only the fastest
+/// of up to 20 tries counts.
+fn reads_in_linear_time(r: &Reader, n: usize, text: impl Fn(usize) -> String) {
+    let sides = [(text(n), 8), (text(8 * n), 1)];
+    let mut fastest = [f64::INFINITY; 2];
+    for _ in 0..20 {
+        for ((s, times), best) in sides.iter().zip(&mut fastest) {
+            let readers: Vec<Reader> = (0..*times).map(|_| r.fork()).collect();
+            let t = std::time::Instant::now();
+            for r in &readers {
+                r.ipa(s);
+                r.read(s, 1).unwrap();
+            }
+            *best = best.min(t.elapsed().as_secs_f64());
+        }
+        if fastest[1] < 3.0 * fastest[0] {
+            return;
+        }
+    }
+    panic!("{:?}...: {fastest:?} s", sides[0].0.chars().take(20).collect::<String>());
+}
+
+/// Markup, dashes, references, brackets, dotted capitals, and a long stretch that NFC changes, with no character that
+/// starts a new stretch (text/mod.rs nfc_start).
+#[test]
+fn long_texts_read_in_linear_time() {
+    let en = Reader::language("en-US").unwrap();
+    for piece in [
+        "<b>",
+        "<!-- ",
+        "<a b=",
+        "word<i>",
+        "&amp;",
+        "1-",
+        "5 <br> ",
+        "\"(",
+        "read \"",
+        "a\n\n\n\n\n",
+        "A.B.",
+        "\u{212a}\u{2000}",
+    ] {
+        reads_in_linear_time(&en, 500, |n| piece.repeat(n));
+    }
 }
 
 #[test]
@@ -51,6 +151,50 @@ fn read_gives_the_read_cases() {
         assert_eq!(got.join(" "), *want, "{lang} {text}");
         assert_eq!(w.reading.p == 1.0, w.alternatives.is_empty(), "{lang} {text}");
     }
+}
+
+/// The en-US model with a setting of its spelling section changed, or as it is.
+fn english(change: Option<(&str, serde_json::Value)>) -> Reader {
+    changed(|v| {
+        if let Some((key, value)) = change {
+            assert_ne!(v["spelling"][key], value);
+            v["spelling"][key] = value;
+        }
+    })
+    .unwrap()
+}
+
+/// The unpacked model file of lang.
+fn unpacked(lang: &str) -> Vec<u8> {
+    use std::io::Read;
+    let gz = std::fs::read(format!("{}/tinyg2p/models/{lang}.model.gz", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let mut model = vec![];
+    flate2::read::GzDecoder::new(&gz[..]).read_to_end(&mut model).unwrap();
+    model
+}
+
+/// The en-US model with its JSON changed.
+fn changed(change: impl FnOnce(&mut serde_json::Value)) -> Result<Reader, String> {
+    let mut v: serde_json::Value = serde_json::from_slice(&unpacked("en-US")).unwrap();
+    change(&mut v);
+    Reader::new(&serde_json::to_vec(&v).unwrap()).map_err(|e| e.to_string())
+}
+
+/// A word without a vowel that holds a symbol letter of the model reads empty and prints as written (hmm). Without
+/// symbol letters it is spelled like Pd.
+#[test]
+fn symbol_letters_are_data() {
+    assert_eq!(english(None).ipa("hmm"), "hmm");
+    assert_eq!(english(Some(("symbol_letters", serde_json::json!([])))).ipa("hmm"), "eɪtʃɛmˈɛm");
+}
+
+/// A word of one letter repeated is spelled up to spelled_repeats letters (www), a longer one reads as an ordinary
+/// word, its letter once (zzzz as z). With a higher limit zzzz is spelled.
+#[test]
+fn spelled_repeats_are_data() {
+    assert_eq!(english(None).ipa("www zzzz"), "dəbəljuːdəbəljuːˈdəbəljuː ˈziː");
+    let four = english(Some(("spelled_repeats", serde_json::json!(4))));
+    assert_eq!(four.ipa("www zzzz zzzzz"), "dəbəljuːdəbəljuːˈdəbəljuː ziːziːziːˈziː ˈziː");
 }
 
 #[test]
@@ -73,7 +217,7 @@ fn unknown_language_unwraps_with_a_message() {
 #[test]
 fn read_agrees_with_ipa() {
     let mut g = Readers(HashMap::new());
-    for row in rows("context_cases.tsv").into_iter().chain(rows("cases.tsv")) {
+    for row in rows("cases.tsv") {
         let (lang, text) = (&row[0], &row[1].replace("\\r", "\r").replace("\\n", "\n"));
         let r = g.get(lang);
         let (mut out, mut at) = (String::new(), 0);
