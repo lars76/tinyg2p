@@ -855,6 +855,9 @@ en-US	from 9am-5pm	fɹəm ˈnaɪn eɪˈɛm tə ˈfaɪv piːˈɛm
 en-US	press F1-F6	ˈpɹɛs ˈɛf ˈwən tuː ˈɛf ˈsɪks
 es-ES	20%-30%	ˈbejnte poɾ ˈθjento a ˈtɾejnta poɾ ˈθjento
 zh-CN	10%-20%	paɪ˨˩˦fən˥ʈʂɨ˥ ʂɨ˧˥ ʈʂɨ˥˩ paɪ˨˩˦fən˥ʈʂɨ˥ ə˞˥˩ʂɨ˧˥
+# So are three.
+en-US	Q1-Q2-Q3	ˈkjuː ˈwən tə ˈkjuː ˈtuː tə ˈkjuː ˈθɹiː
+de-DE	5%-6%-7%	ˈfʏnf pʁoˈtsɛnt bɪs ˈzɛks pʁoˈtsɛnt bɪs ˈziːbən pʁoˈtsɛnt
 # An ordinal sign after a number that stays as written stays too.
 pt-BR	Artigo 2.1.º	aʁˈtʃiɡu 2.1.º
 # A word that touches the number before it is no elided unit.
@@ -927,6 +930,9 @@ ko-KR	9:30~12시 (06.28~07.04)	ahops͈isamsipp͈unesʌ jʌlt͈usi (06.28~07.04)
 pt-BR	dia 1 º de outubro, 10.00-12.00	ˈdʒiɐ pɾiˈmeɾu dʒi owˈtubɾu, 10.00-12.00
 # The ordinal after "der" by the noun, also in a date.
 de-DE	Heute ist der 1.10., morgen der 2.10.2023	ˈhɔʏtə ɪst deːɐ ˈeːɐstə ɔkˈtoːbɐ., ˈmɔʁɡən deːɐ ˈtsvaɪtə ɔkˈtoːbɐ ˈtsvaɪtaʊzəntdʁaɪʊnttsvantsɪç
+de-DE	am 7., 8. und 9. Mai	am ˈziːptən, ˈaxtən ʊnt ˈnɔʏntən ˈmaɪ
+de-DE	Haller (86.) traf	ˈhalɐ (ˈzɛksʊntaxtsɪçstən) ˈtʁaːf
+de-DE	1.) Streit	ˈaɪns.) ˈʃtʁaɪt
 # The time sign apart from the time, and a unit that makes no time.
 en-US	The next update is at 1:30 pm.	ðə ˈnɛkst ˈəpdeɪt ɪz ət ˈwən ˈθəɹti piːˈɛm.
 pt-BR	Costuma acabar às 7:30 hs. Já são 10:30 h	kosˈtũmɐ akaˈbaʁ as ˈsɛtʃi ˈɔɾɐz i ˈtɾĩtɐ. ˈʒa ˈsɐ̃w ˈdɛz ˈɔɾɐz i ˈtɾĩtɐ

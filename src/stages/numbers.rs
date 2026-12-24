@@ -574,8 +574,6 @@ impl Numbers {
             return None;
         }
         let (mut edits, mut last, mut i): (Vec<(usize, usize, String)>, usize, usize) = (vec![], 0, 0);
-        // Whether the last span is a range of two written numbers, which a third one does not join (5%-6%-7%).
-        let mut paired = false;
         let mut kept = addresses(s, letters.glue).into_iter().peekable();
         while let Some(at) = s[i..].find(is_digit) {
             let a = i + at;
@@ -626,8 +624,7 @@ impl Numbers {
             let dash = gap.next_back().filter(|c| matches!(c, '-' | '–') || self.dashes.contains(*c));
             let unit = gap.as_str();
             let name = |i: usize| s[i..].starts_with(char::is_alphabetic);
-            let joined = !paired
-                && (!name(a) || edits.last().is_some_and(|x| name(x.0)))
+            let joined = (!name(a) || edits.last().is_some_and(|x| name(x.0)))
                 && dash.is_some_and(|c| {
                     unit.is_empty()
                         || self.dashes.contains(c) && unit.chars().count() <= 2 && unit.chars().all(letters.glue)
@@ -639,7 +636,7 @@ impl Numbers {
                 x.2.push_str(between);
                 x.2.push_str(&w);
                 x.1 = b;
-                (last, i, paired) = (b, b, true);
+                (last, i) = (b, b);
                 continue;
             }
             // A number that touches the one before it is one span with it (7'47, $5$6, 7월12일).
@@ -651,7 +648,7 @@ impl Numbers {
                 }
                 None => edits.push((a, b, w)),
             }
-            (last, i, paired) = (b, b, false);
+            (last, i) = (b, b);
         }
         (!edits.is_empty()).then(|| rewritten(s, &edits))
     }
@@ -891,8 +888,9 @@ impl Numbers {
         )
     }
 
-    /// An ordinal suffix after plain digits: one of the section, or "." before a lower-case word, an ordinal noun, or
-    /// any word after one of ordinal_before (im 1. Wiener). Not where a longer after sign starts there (25 º C).
+    /// An ordinal suffix after plain digits: one of the section, or "." before a lower-case word, an ordinal noun, any
+    /// word after one of ordinal_before (im 1. Wiener), a comma, a semicolon, or the bracket that closes a list of
+    /// numbers (am 7., 8. und 9. Mai, (86.), but 1.) at a list item). Not where a longer after sign starts there (25 º C).
     fn ordinal(&self, x: &Span) -> Rule {
         // At the end of a line the "." ends the sentence too and stays (am 17.).
         if x.plain
@@ -912,7 +910,10 @@ impl Numbers {
                 return !word.unwrap_or(rest).starts_with(is_letter);
             }
             let word = rest.strip_prefix(space).unwrap_or("");
+            let listed = x.before == ", " || x.before.rfind(['(', ')']).is_some_and(|i| x.before[i..].starts_with('('));
             word.starts_with(char::is_lowercase)
+                || rest.starts_with([',', ';'])
+                || listed && rest.starts_with(')')
                 || word.starts_with(is_letter) && self.ordinal_cue(x.before, word).is_some()
                 || x.letters.starts(word, &self.cues.ordinal_nouns).is_some()
         })?;
