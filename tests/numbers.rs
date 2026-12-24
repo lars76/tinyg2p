@@ -190,6 +190,8 @@ fn every_byte_is_given_once() {
         ("ja-JP", "３日に3月の10分、2024年頃に3本，3.14\u{200b}日"),
         // A sign after the number that is not NFC in the text (é as e and U+0301).
         ("fr-FR", "le 20 fe\u{301}vrier, l’œil"),
+        // A character after the number that NFC makes shorter.
+        ("de-DE", "Sind es 10\u{37e} 20 oder 0\u{37e}"),
     ] {
         let r = Reader::language(tag).unwrap();
         let (mut rebuilt, mut at) = (String::new(), 0);

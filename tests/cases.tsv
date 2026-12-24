@@ -729,6 +729,8 @@ en-GB	the IV line, Malcolm X, John and I	ðə IV ˈlaɪn, ˈmælkəm ˈɛks, ˈd
 en-GB	XI JINPING	XI dʒɪnˈpɪŋ
 # fr-FR: more rows.
 fr-FR	LE XXIE SIÈCLE ET LA IIIE RÉPUBLIQUE	lə XXIE sjɛkl e la IIIE ʁepyblik
+# A soft hyphen (between r and s) does not end a numeral.
+fr-FR	à Ver­sailles, le Ve siècle	a vɛʁsaj, lə sɛ̃kjɛm sjɛkl
 # A numeral that touches a digit stays as written.
 en-US	Louis XIV2 was king of France.	ˈluːəs XIV2 wəz ˈkɪŋ əv ˈfɹæns.
 de-DE	Kapitel IV3, CD4 und MP3	kaˈpɪtəl IV3, tseːˈdeː ˈfiːɐ ʊnt ɛmˈpeː ˈdʁaɪ
@@ -2245,3 +2247,6 @@ ja-JP	3人	saɴɲiɴ
 
 # An old kanji form reads as the new one of a row, also of a row that may only follow another (扇蔵).
 ja-JP	扇藏の元に戻って	seɴ dzoː no moto ɲi modot te
+# A word with an accent or ß before a digit is read, as one without.
+es-ES	José1 dijo que no	xoˈse ˈuno ˈdixo ke ˈno
+de-DE	die Straße1 ist lang	diː ˈʃtʁaːsə ˈaɪns ɪst ˈlaŋ

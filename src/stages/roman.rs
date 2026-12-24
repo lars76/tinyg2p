@@ -3,7 +3,7 @@
 
 use crate::stages::numbers::{Longest, Template};
 use crate::stages::rewritten;
-use crate::stages::scan::{addresses, first_word, is_letter, space};
+use crate::stages::scan::{addresses, first_word, is_letter, joiner, space};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 
@@ -165,7 +165,7 @@ impl Roman {
             let joined = || out.last().is_some_and(|x| self.joins.iter().any(|j| *j == s[x.b..a]));
             let free = head.chars().next_back().is_none_or(|c| c.is_whitespace() || "([{«‹„“‚‘\"'’-–—¿¡".contains(c));
             let Some(n) = value(&s[a..b]).filter(|_| free || joined()) else { continue };
-            let whole = |r: &str| !r.starts_with(is_letter);
+            let whole = |r: &str| !r.trim_start_matches(joiner).starts_with(is_letter);
             let ending = self.endings.iter().find(|(e, _)| rest.strip_prefix(e.as_str()).is_some_and(whole));
             let rest = &rest[ending.map_or(0, |e| e.0.len())..];
             let inner = rest.strip_prefix(['\'', '’', '´', '`']).is_some_and(|r| first_word(r).chars().count() > 1);

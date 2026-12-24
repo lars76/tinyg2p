@@ -80,12 +80,13 @@ fn nfc_start(c: char) -> bool {
     ) || canonical_combining_class(c) == 0 && is_nfc_quick(std::iter::once(c)) == IsNormalized::Yes
 }
 
-/// The pairs (byte in nfc, byte in from), each moved by at, at which a stretch from and its NFC nfc split: no character
-/// of nfc has sources on both sides. NFC is taken again here with the source of each character (UAX 15). If nfc is one
-/// character, or that does not give nfc, only the two ends split.
-fn splits(from: &str, nfc: &str, at: (usize, usize), pairs: &mut Vec<(usize, usize)>) {
+/// The bytes (in nfc, in from) at which a stretch from and its NFC nfc split: no character of nfc has sources on both
+/// sides. NFC is taken again here with the source of each character (UAX 15). If nfc is one character, or that does not
+/// give nfc, there is none.
+fn splits(from: &str, nfc: &str) -> Vec<(usize, usize)> {
+    let mut pairs = vec![];
     if nfc.chars().nth(1).is_none() {
-        return;
+        return pairs;
     }
     let mut d: Vec<(char, usize)> = vec![];
     for (q, c) in from.char_indices() {
@@ -110,7 +111,7 @@ fn splits(from: &str, nfc: &str, at: (usize, usize), pairs: &mut Vec<(usize, usi
         out.push((c, q, q));
     }
     if !out.iter().map(|x| x.0).eq(nfc.chars()) {
-        return;
+        return pairs;
     }
     // low[j]: the first byte of from that a character from j on comes from.
     let mut low = vec![from.len(); out.len() + 1];
@@ -120,10 +121,11 @@ fn splits(from: &str, nfc: &str, at: (usize, usize), pairs: &mut Vec<(usize, usi
     let (mut high, mut t) = (0, 0);
     for (j, &(c, _, hi)) in out.iter().enumerate() {
         if j > 0 && high < low[j] {
-            pairs.push((at.0 + t, at.1 + low[j]));
+            pairs.push((t, low[j]));
         }
         (high, t) = (high.max(hi), t + c.len_utf8());
     }
+    pairs
 }
 
 /// A text of the caller in NFC, the form that every later stage reads. at maps a byte of text back to the caller's s,
@@ -132,10 +134,8 @@ fn splits(from: &str, nfc: &str, at: (usize, usize), pairs: &mut Vec<(usize, usi
 struct Composed<'a> {
     s: &'a str,
     text: Cow<'a, str>,
-    /// The stretches that NFC changed, in order: start and end in text and in s, and the range of their splits in
-    /// pairs.
-    changed: Vec<[usize; 6]>,
-    pairs: Vec<(usize, usize)>,
+    /// The stretches that NFC changed, as short as they split, in order: start and end in text and in s.
+    changed: Vec<[usize; 4]>,
     /// The written numbers, readings and spelled words, start and end in text, and whether it is no number.
     numbers: Vec<(usize, usize, bool)>,
 }
@@ -144,25 +144,27 @@ impl<'a> Composed<'a> {
     /// A text in NFC, the common case, is borrowed after one pass over its characters.
     fn new(s: &'a str) -> Composed<'a> {
         if s.is_ascii() || s.chars().all(nfc_start) {
-            return Composed { s, text: Cow::Borrowed(s), changed: vec![], pairs: vec![], numbers: vec![] };
+            return Composed { s, text: Cow::Borrowed(s), changed: vec![], numbers: vec![] };
         }
-        let (mut text, mut changed, mut pairs, mut a) = (String::with_capacity(s.len()), vec![], vec![], 0);
+        let (mut text, mut changed, mut a) = (String::with_capacity(s.len()), vec![], 0);
         let starts = s.char_indices().filter(|x| x.0 > 0 && nfc_start(x.1)).map(|x| x.0);
         for b in starts.chain([s.len()]) {
-            let (from, at, p) = (&s[a..b], text.len(), pairs.len());
+            let (from, at) = (&s[a..b], text.len());
             text.extend(from.nfc());
             if text[at..] != *from {
-                splits(from, &text[at..], (at, a), &mut pairs);
-                changed.push([at, text.len(), a, b, p, pairs.len()]);
+                let (mut t, mut q) = (at, a);
+                for (i, j) in splits(from, &text[at..]).into_iter().chain([(text.len() - at, b - a)]) {
+                    changed.push([t, at + i, q, a + j]);
+                    (t, q) = (at + i, a + j);
+                }
             }
             a = b;
         }
-        Composed { s, text: Cow::Owned(text), changed, pairs, numbers: vec![] }
+        Composed { s, text: Cow::Owned(text), changed, numbers: vec![] }
     }
 
     /// The text with its Roman numerals and digit spans written out, then its bracketed readings, then its words of
-    /// other letters and its signs. Each is a changed stretch without splits, so a span inside it maps to all of it in
-    /// s.
+    /// other letters and its signs. Each is a changed stretch, so a span inside it maps to all of it in s.
     fn numbered(self, lang: &Language) -> Composed<'a> {
         let run = |c: char| lang.runs.as_ref().is_some_and(|r| r.scan.is_letter(c));
         let first = |t: &str| lang.runs.as_ref().map_or(0, |r| r.first_unit(t));
@@ -174,7 +176,11 @@ impl<'a> Composed<'a> {
         let named = |w: &str| match &lang.runs {
             Some(r) => w.chars().all(|c| letter(c) || r.foreign.iter().any(|x| x.holds(c.encode_utf8(&mut [0; 4])))),
             None if w.chars().nth(LONG).is_some() => false,
-            None => w.chars().all(letter) && (w.chars().count() == 1 || !lang.word(w).is_empty()),
+            None if w.chars().nth(1).is_none() => w.chars().all(letter),
+            None => {
+                let known = |c: char| letter(c) || !lang.transliterate(c.encode_utf8(&mut [0; 4])).is_empty();
+                w.chars().all(known) && !lang.word(w).is_empty()
+            }
         };
         let romans = lang.numbers.as_ref().and_then(|x| x.romans(&self.text, &|w| lang.roman_value(w)));
         let n = self.replaced(romans, false);
@@ -195,27 +201,25 @@ impl<'a> Composed<'a> {
             Some(k) => i + spans[k][3] - spans[k][1],
             None => i,
         };
-        let (mut changed, mut pairs, mut k) = (vec![], vec![], 0);
+        let (mut changed, mut k) = (vec![], 0);
         for x in self.changed.iter().map(Some).chain([None]) {
-            while let Some(&[a, b, a2, b2]) = spans.get(k).filter(|y| x.is_none_or(|x| y[0] < x[0])) {
-                changed.push([a2, b2, self.at(a, false), self.at(b, true), pairs.len(), pairs.len()]);
+            while let Some(&[a, b, a2, b2]) = spans.get(k).filter(|y| x.is_none_or(|x| y[0] <= x[0])) {
+                changed.push([a2, b2, self.at(a, false), self.at(b, true)]);
                 k += 1;
             }
-            if let Some(&[a, b, sa, sb, p, q]) = x {
+            if let Some(&[a, b, sa, sb]) = x {
                 // A stretch inside a span (the û of 20 août in NFD) is part of the span's own stretch.
                 if k > 0 && spans[k - 1][0] <= a && b <= spans[k - 1][1] {
                     continue;
                 }
-                let at = pairs.len();
-                pairs.extend(self.pairs[p..q].iter().map(|&(t, u)| (moved(t), u)));
-                changed.push([moved(a), moved(b), sa, sb, at, pairs.len()]);
+                changed.push([moved(a), moved(b), sa, sb]);
             }
         }
         let mut numbers: Vec<(usize, usize, bool)> =
             self.numbers.iter().map(|x| (moved(x.0), moved(x.1), x.2)).collect();
         numbers.extend(spans.iter().map(|y| (y[2], y[3], gloss)));
         numbers.sort_unstable();
-        Composed { s: self.s, text: Cow::Owned(text), changed, pairs, numbers }
+        Composed { s: self.s, text: Cow::Owned(text), changed, numbers }
     }
 
     /// The written number that bytes a..b of text overlap, as its index in numbers.
@@ -239,21 +243,17 @@ impl<'a> Composed<'a> {
         inside.map(|x| (x.0.max(lo) - lo, x.1.min(hi) - lo)).collect()
     }
 
-    /// The byte of s at byte i of text. Inside a changed stretch it is the split before i, or after it for an end (up).
+    /// The byte of s at byte i of text. Inside a changed stretch it is its start, or its end for an end (up).
     fn at(&self, i: usize, up: bool) -> usize {
         let k = self.changed.partition_point(|x| x[0] <= i);
-        let Some(&[a, b, sa, sb, p, q]) = k.checked_sub(1).map(|k| &self.changed[k]) else { return i };
+        let Some(&[a, b, sa, sb]) = k.checked_sub(1).map(|k| &self.changed[k]) else { return i };
         if i >= b {
             return sb + (i - b);
         }
         if i == a {
             return sa;
         }
-        let inner = &self.pairs[p..q];
-        let j = inner.partition_point(|x| x.0 < i);
-        let next = inner.get(j).copied().unwrap_or((b, sb));
-        let before = j.checked_sub(1).map_or((a, sa), |j| inner[j]);
-        if next.0 == i || up { next.1 } else { before.1 }
+        if up { sb } else { sa }
     }
 
     /// The words of read with their spans moved to s. The words that overlap a written number become one word, with the
@@ -646,7 +646,7 @@ mod tests {
                 assert!(at.windows(2).all(|w| w[0] <= w[1]) && at[0] == 0 && at[at.len() - 1] == s.len(), "{s:?}");
             }
             let ends = n.changed.iter().flat_map(|x| [(x[0], x[2]), (x[1], x[3])]);
-            for (t, q) in n.pairs.iter().copied().chain(ends) {
+            for (t, q) in ends {
                 assert_eq!(s[..q].nfc().collect::<String>(), n.text[..t], "{s:?}");
             }
         }

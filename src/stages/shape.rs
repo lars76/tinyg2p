@@ -90,7 +90,7 @@ impl Language {
 
     /// The rules of shape, in the order they are tried. The first five look at the key with its marks, the others at its
     /// word.
-    fn rules<M: Mode>() -> [Rule<M>; 21] {
+    fn rules<M: Mode>() -> [Rule<M>; 22] {
         [
             Self::chain_row,
             Self::capital_chain,
@@ -110,6 +110,7 @@ impl Language {
             Self::unheld_piece,
             Self::letter,
             Self::abbreviation,
+            Self::capitals_row,
             Self::with_clitic,
             Self::capital_run,
             Self::hyphen_parts,
@@ -311,6 +312,12 @@ impl Language {
     /// An abbreviation by the names of its letters (spell: SPD).
     fn abbreviation<M: Mode>(&self, m: &M, p: &Piece<'_>) -> Option<Step<M::R>> {
         Some(Step::Done(m.sure(self.spell(&p.word(self).written, 2)?)))
+    }
+
+    /// A word in capitals that is no abbreviation by its entry with a capital (JINPING as Jinping).
+    fn capitals_row<M: Mode>(&self, m: &M, p: &Piece<'_>) -> Option<Step<M::R>> {
+        let title = first_case(&Some(p.word(self)).filter(|w| w.capitals)?.lower, true)?;
+        Some(Step::Done(m.sure(self.exceptions.get(&title)?.clone())))
     }
 
     /// A word with a clitic (clitic: qu'un, va-t-il, diz-se).
