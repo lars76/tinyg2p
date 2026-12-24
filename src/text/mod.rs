@@ -452,7 +452,11 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
         }
         let end = past_dot(s, t.end, ctx[j].is_none() && pick(j).0.dot, &nums);
         let r = ctx[j].take().unwrap_or_else(|| own.clone());
-        let mix = std::iter::once((r.clone(), p)).chain(std::mem::take(&mut others[j]));
+        let (p, rest) = match lang.share(&keys[j], own, &r) {
+            Some((p, other)) => (p, vec![(other, 1.0 - p)]),
+            None => (p, std::mem::take(&mut others[j])),
+        };
+        let mix = std::iter::once((r.clone(), p)).chain(rest);
         let mut readings = Dist::new(r, p, mix, k).0.into_iter().map(|(packed, p)| Reading { packed, p });
         let reading = readings.next().expect("Dist::new puts the pick first");
         out.push(Word { start: t.start, end, reading, alternatives: readings.collect() });

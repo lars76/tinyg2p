@@ -14,7 +14,7 @@ class Word(NamedTuple):
     """One word of a text read by G2P.read. start and end are character offsets into the text.
 
     ipa and phones are the reading in context, the one G2P.ipa gives (French les in les amis reads lez). p is how likely
-    it is right, 1.0 when nothing was guessed (an exception entry, letter names, a number, a rule). alternatives are the
+    it is right, 1.0 when nothing was guessed (an exception entry, letter names, a number). alternatives are the
     next readings, most probable first, each a Word without alternatives. One of them may be more probable than ipa. All
     p sum to at most 1.
     """

@@ -6,7 +6,7 @@ export interface Word {
   ipa: string;
   /** The reading, one item per sound. ˈ is an item of its own, and so is the space between the words of a number. */
   phones: string[];
-  /** How likely ipa is right, 1 when nothing was guessed (an exception entry, letter names, a number, a rule). */
+  /** How likely ipa is right, 1 when nothing was guessed (an exception entry, letter names, a number). */
   p: number;
   /** At most k - 1 other readings, most probable first, each with no alternatives. */
   alternatives: Word[];

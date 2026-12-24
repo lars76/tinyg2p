@@ -110,6 +110,8 @@ pub struct Context {
     /// Form tables. Table 0 (form) holds the own forms, which replace the derived one. A word that table k > 0 does not
     /// hold keeps its reading.
     tables: Vec<FxHashMap<String, Packed>>,
+    /// The words of ContextFile::shares.
+    shares: FxHashMap<String, (Packed, Packed, f64, f64)>,
     /// Pair maps: the last phone of the target, then the first phone of the next word, to the phones that replace each.
     /// The endings of the model file add theirs (load.rs).
     pub(crate) pairs: Vec<PairMap>,
@@ -143,6 +145,9 @@ pub(crate) struct ContextFile {
     liaison: FxHashMap<char, String>,
     /// Table name to its words and their forms. The table form holds the own forms. No table is named keep.
     tables: FxHashMap<String, FxHashMap<String, String>>,
+    /// Word to its own reading, its form in a table, and how often it is read right with the form and without it.
+    #[serde(default)]
+    shares: FxHashMap<String, (String, String, f64, f64)>,
     /// Pair map name to "last first" phones of target and next word to the phones that replace each ("t h": ["",
     /// "tʰ"]). No map and form table share a name.
     #[serde(default)]
@@ -236,6 +241,11 @@ impl Context {
         }
         c.liaison.values().try_for_each(|p| bounded(p, "context liaison"))?;
         let mut out = Context::default();
+        for (w, (own, other, taken, kept)) in formed(c.shares, form) {
+            let odd = [taken, kept].iter().any(|p| !(0.0..=1.0).contains(p));
+            refuse(odd, || format!("model context word {w:?}: a share is not from 0 to 1"))?;
+            out.shares.insert(w, (packed(&own)?, packed(&other)?, taken, kept));
+        }
         refuse(c.tables.contains_key("keep"), || "model context: a form table named keep".into())?;
         let own = c.tables.remove("form").unwrap_or_default();
         let (names, tables): (Vec<String>, Vec<_>) = [("form".into(), own)].into_iter().chain(c.tables).unzip();
@@ -462,6 +472,20 @@ impl Language {
         let end = self.marks.edge(r, true);
         let main = self.crf.letters[i].labels.iter().find_map(|y| y.last()).map(|p| &**p);
         (end != main).then(|| Packed::new(r.phones().chain([phone.as_str()])))
+    }
+
+    /// How often the word with cache key key and own reading own is read right where the rules give r, and its other
+    /// reading. None without shares, or with another own reading (AS by letters). A neighbour can change r at its ends,
+    /// so the nearer of the two readings counts. A clitic before the host (n'as) stays in both.
+    pub(crate) fn share(&self, key: &str, own: &Packed, r: &Packed) -> Option<(f64, Packed)> {
+        let w = self.lower_key(key);
+        let (plain, form, taken, kept) = self.context.shares.get(self.host(&w))?;
+        let clitic = own.phones().count().checked_sub(plain.phones().count())?;
+        let [plain, form] = [plain, form].map(|x| Packed::new(own.phones().take(clitic).chain(x.phones())));
+        let near = |x: &Packed| (x.ipa() == r.ipa(), x.phones().zip(r.phones()).filter(|(a, b)| a == b).count());
+        let same = plain.ipa() == own.ipa() && (clitic == 0) == (self.host(&w) == w);
+        let pair = if near(&form) > near(&plain) { (*taken, plain) } else { (*kept, form) };
+        same.then_some(pair)
     }
 
     /// The reading of ending e after the reading host: the form for its last solid phone (Bush's ʃ ɪz), else the

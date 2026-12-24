@@ -82,7 +82,8 @@ for a in &word.alternatives {
 - `read` gives one `Word` per word or number. `phones` has one item per sound, plus `ˈ`, the tone letters of a syllable
   as one item, and a space between the words of a number.
 - `p` is how likely the reading is right, from 0 to 1. It is 1.0 where nothing was guessed: exception words, words with
-  one reading in a word list, numbers and letters read by name (USA). `read(s, k)` adds up to k - 1 alternatives, most
+  one reading in a word list, numbers and letters read by name (USA). For a word that a rule reads by its context, it is
+  how often the rule was right in labelled sentences. `read(s, k)` adds up to k - 1 alternatives, most
   probable first, for k from 1 to 100. The first reading is always the one `ipa` gives.
 - `start` and `end` count characters in Python, UTF-16 units in JavaScript (as `text.slice` does) and bytes in Rust (as
   `&text[start..end]` does).
@@ -91,12 +92,12 @@ for a in &word.alternatives {
 
 | Tag | Variety | Model | Exception words | Load |
 |---|---|---|---|---|
-| `de-DE` | Standard German | 316 kB | 3,534 | 19 ms |
+| `de-DE` | Standard German | 317 kB | 3,534 | 19 ms |
 | `en-US` | General American | 436 kB | 3,109 | 22 ms |
 | `en-GB` | Standard Southern British | 456 kB | 3,937 | 26 ms |
 | `fr-FR` | Parisian standard | 92 kB | 2,270 | 5.1 ms |
-| `es-ES` | Castilian Spanish | 31 kB | 1,944 | 1.6 ms |
-| `it-IT` | Standard Italian (DiPI, modern) | 100 kB | 4,065 | 4.1 ms |
+| `es-ES` | Castilian Spanish | 32 kB | 1,944 | 1.6 ms |
+| `it-IT` | Standard Italian (DiPI, modern) | 100 kB | 4,067 | 4.1 ms |
 | `pt-BR` | Brazilian Portuguese (São Paulo and Rio news speech) | 69 kB | 2,230 | 2.4 ms |
 | `ko-KR` | Standard Korean (표준 발음법) | 73 kB | 325 | 5.0 ms |
 | `zh-CN` | Standard Mandarin (普通话) | 764 kB | none | 87 ms |
