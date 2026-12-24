@@ -171,9 +171,8 @@ pub struct Language {
     pub unstressed: FxHashMap<String, String>,
     /// Endings after a Roman numeral that keep it a numeral (XIXe, Ier).
     pub roman_endings: Vec<String>,
-    /// The letters of the Roman numerals and their values, the highest value first (I 1, V 5, X 10), empty for a
-    /// language that reads none (shape.rs roman).
-    pub roman_numerals: Vec<(char, u32)>,
+    /// The letters of the Roman numerals that the language reads (IVXL), empty for none (shape.rs roman_value).
+    pub roman_numerals: String,
     /// Letter sequences that the guesser reads as another sequence, in file order (ff of Affleck as f).
     pub respell: Vec<Respell>,
     /// Marks after which a run is an ending, not a word (· of inclusive writing).

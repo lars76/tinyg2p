@@ -113,12 +113,11 @@ impl Language {
         label.iter().any(|p| self.crf.spelling.vowel(p)).then_some(label)
     }
 
-    /// Join the readings of the parts of one word. The marks of the first marked part (stress_first) or the last are
-    /// kept.
+    /// Join the readings of the parts of one word. The marks of the first marked part are kept in a language
+    /// with compounds, else those of the last.
     pub(crate) fn join(&self, parts: &[Packed]) -> Packed {
         let mut stressed = (0..parts.len()).filter(|&i| self.marks.marked(&parts[i]));
-        let first = self.compounds.as_ref().is_some_and(|c| c.stress_first);
-        self.join_at(parts, if first { stressed.next() } else { stressed.next_back() })
+        self.join_at(parts, if self.compounds.is_some() { stressed.next() } else { stressed.next_back() })
     }
 
     /// Join the readings of the parts of one word and keep only the marks of part keep. The phones of the others take

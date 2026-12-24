@@ -103,8 +103,6 @@ pub struct Compounds {
     /// The onsets and codas of the known parts. An unknown part must start with one and end with the other.
     onsets: FxHashSet<Vec<char>>,
     codas: FxHashSet<Vec<char>>,
-    /// Compound stress: true keeps the stress of the first stressed part, false that of the last.
-    pub(crate) stress_first: bool,
     /// The shortest unknown part, in letters.
     min_new: usize,
     /// ln p_whole, the prior of leaving a word whole.
@@ -132,7 +130,6 @@ pub(crate) struct CompoundFile {
     /// Letter bigram counts, previous to next letter. ^ is the word start, $ the word end, the context * counts any
     /// letter.
     bigram: FxHashMap<char, FxHashMap<char, i64>>,
-    stress_first: bool,
     /// The prior of leaving a word whole.
     p_whole: f64,
     /// The share of unknown parts.
@@ -171,7 +168,6 @@ impl Compounds {
             score,
             onsets: c.onsets.iter().map(|x| x.chars().collect()).collect(),
             codas: c.codas.iter().map(|x| x.chars().collect()).collect(),
-            stress_first: c.stress_first,
             min_new: c.min_new,
             log_whole: libm::log(c.p_whole),
             log_new: libm::log(c.p_new) + a,

@@ -75,9 +75,8 @@ struct File {
     unstressed: FxHashMap<String, String>,
     #[serde(default)]
     roman_endings: Vec<String>,
-    /// Letter to its value as a Roman numeral (I 1, V 5, X 10). Absent: the model reads no Roman numeral.
     #[serde(default)]
-    roman_numerals: FxHashMap<char, u32>,
+    roman_numerals: String,
     #[serde(default)]
     respell: Vec<(String, String)>,
     #[serde(default)]
@@ -283,9 +282,6 @@ fn language(text: &str, tail: Option<&[u8]>) -> Result<Language, String> {
     if spelling.stress == Stress::Lexical && marks.items.is_empty() {
         return Err("model marks: lexical stress needs the stress mark".into());
     }
-    none(f.roman_numerals.iter().find(|x| *x.1 == 0), |(c, _)| format!("model roman_numerals {c}: the value 0"))?;
-    let mut roman_numerals: Vec<(char, u32)> = f.roman_numerals.iter().map(|(&c, &v)| (c, v)).collect();
-    roman_numerals.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     for (name, list) in [("roman_endings", &f.roman_endings), ("joined_endings", &f.joined_endings)] {
         refuse(list.iter().any(String::is_empty), || format!("model {name}: an empty ending"))?;
     }
@@ -300,7 +296,7 @@ fn language(text: &str, tail: Option<&[u8]>) -> Result<Language, String> {
     let classes = std::sync::Arc::new(Classes::new(f.classes, &binary)?);
     let runs = f.runs.take().map(|r| Runs::new(r, &binary, classes.clone()).map(Box::new));
     let runs = runs.transpose()?;
-    refuse(roman_numerals.is_empty() && f.numbers.as_ref().is_some_and(|n| n.roman.is_some()), || {
+    refuse(f.roman_numerals.is_empty() && f.numbers.as_ref().is_some_and(|n| n.roman.is_some()), || {
         "model numbers roman: without roman_numerals".into()
     })?;
     let mut numbers = f.numbers.take();
@@ -413,7 +409,7 @@ fn language(text: &str, tail: Option<&[u8]>) -> Result<Language, String> {
         hyphen: f.hyphen,
         unstressed: f.unstressed,
         roman_endings: f.roman_endings,
-        roman_numerals,
+        roman_numerals: f.roman_numerals,
         respell: f.respell.into_iter().map(respell).collect::<Result<_, _>>()?,
         ending_marks: f.ending_marks,
         joined_endings: f.joined_endings,

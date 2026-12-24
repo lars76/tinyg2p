@@ -58,10 +58,9 @@ impl Language {
             && let Some(parts) = c.split(w, &self.crf.spelling.vowel_letters)
         {
             let (labels, stressed, log_prob) = combine(&parts, 1, c.log_gate, |piece| [best(piece)]).remove(0);
-            // The split wins only above the whole reading. Its stress goes to the first or last stressed part.
+            // The split wins only above the whole reading. Its stress goes to the first stressed part.
             if log_prob > r.log_prob {
-                let q = if c.stress_first { stressed.first() } else { stressed.last() };
-                return self.stressed(&labels, w, q.copied());
+                return self.stressed(&labels, w, stressed.first().copied());
             }
         }
         self.stressed(&r.labels, w, r.stress)

@@ -17,7 +17,7 @@ cargo add tinyg2p --features models
 - npm: browsers and Node 20.19 or newer, through WebAssembly. Vite 8 and webpack 5 bundle it as is. Older Vite needs
   `optimizeDeps: { exclude: ["tinyg2p"] }`. With esbuild or Rollup, copy `node_modules/tinyg2p/pkg` and `models` next
   to the bundle.
-- Rust 1.88 or newer. The feature `models` puts the models into the binary (4.5 MB).
+- Rust 1.88 or newer. The feature `models` puts the models into the binary (4.7 MB).
 
 ## Use
 
@@ -35,7 +35,7 @@ G2P("es-ES").ipa("La Organización Mundial de la Salud publicó el informe.")
 G2P("it-IT").ipa("Il presidente ha visitato la nuova biblioteca di Milano.")
 # 'il presiˈdɛnte ˈa viziˈtato la ˈnwɔva bibljoˈtɛka di miˈlano.'
 G2P("pt-BR").ipa("A cidade de São Paulo tem muitos advogados.")
-# 'a siˈdadʒi dʒi ˈsɐ̃w ˈpawlu ˈtẽj ˈmũjtus adʒivoˈɡadus.'
+# 'a siˈdadʒi dʒi ˈsɐ̃w ˈpawlu ˈtẽj ˈmũjtuz adʒivoˈɡadus.'
 G2P("ko-KR").ipa("내일 학교에 갈 수 있어요.")
 # 'nɛil hakk͈joe kal s͈u is͈ʌjo.'
 G2P("zh-CN").ipa("他用iPhone给我发了一条微信。")
@@ -46,8 +46,8 @@ G2P("ja-JP").ipa("今日は良い天気ですね。")
 # 'kjoː wa joi teɴki desɯ ne。'
 
 G2P("en-US").read("I read it.", k=3)[1]
-# Word(start=2, end=6, ipa='ˈɹɛd', phones=('ˈ', 'ɹ', 'ɛ', 'd'), p=0.887..., alternatives=(
-#   Word(start=2, end=6, ipa='ˈɹiːd', phones=('ˈ', 'ɹ', 'iː', 'd'), p=0.112..., alternatives=()),))
+# Word(start=2, end=6, ipa='ˈɹɛd', phones=('ˈ', 'ɹ', 'ɛ', 'd'), p=0.952..., alternatives=(
+#   Word(start=2, end=6, ipa='ˈɹiːd', phones=('ˈ', 'ɹ', 'iː', 'd'), p=0.047..., alternatives=()),))
 ```
 
 ```js
@@ -58,7 +58,7 @@ g2p.ipa("The CEO bought an old guitar in the USA.");
 // 'ðə siːiːˈoʊ ˈbɔt ən ˈoʊld ɡɪˈtɑɹ ɪn ðə juːɛsˈeɪ.'
 g2p.read("I read it.", 3);
 // [{start: 0, end: 1, ipa: 'aɪ', phones: ['aɪ'], p: 1, alternatives: []},
-//  {start: 2, end: 6, ipa: 'ˈɹɛd', ..., p: 0.887..., alternatives: [{ipa: 'ˈɹiːd', ...}]}, ...]
+//  {start: 2, end: 6, ipa: 'ˈɹɛd', ..., p: 0.952..., alternatives: [{ipa: 'ˈɹiːd', ...}]}, ...]
 ```
 
 ```rust
@@ -70,8 +70,8 @@ println!("{} {:.3}", word.reading.ipa(), word.reading.p);
 for a in &word.alternatives {
     println!("{} {:.3}", a.ipa(), a.p);
 }
-// ˈɹɛd 0.887
-// ˈɹiːd 0.113
+// ˈɹɛd 0.953
+// ˈɹiːd 0.047
 ```
 
 - `ipa` replaces each word and number with its phones. `ˈ` marks the stressed syllable (none in French, Korean, Chinese,
@@ -92,20 +92,21 @@ for a in &word.alternatives {
 
 | Tag | Variety | Model | Exception words | Load |
 |---|---|---|---|---|
-| `de-DE` | Standard German | 317 kB | 3,534 | 19 ms |
-| `en-US` | General American | 436 kB | 3,109 | 22 ms |
-| `en-GB` | Standard Southern British | 456 kB | 3,937 | 26 ms |
-| `fr-FR` | Parisian standard | 92 kB | 2,270 | 5.1 ms |
-| `es-ES` | Castilian Spanish | 32 kB | 1,944 | 1.6 ms |
-| `it-IT` | Standard Italian (DiPI, modern) | 100 kB | 4,067 | 4.1 ms |
-| `pt-BR` | Brazilian Portuguese (São Paulo and Rio news speech) | 69 kB | 2,230 | 2.4 ms |
-| `ko-KR` | Standard Korean (표준 발음법) | 73 kB | 325 | 5.0 ms |
-| `zh-CN` | Standard Mandarin (普通话) | 764 kB | none | 87 ms |
-| `yue-HK` | Hong Kong Cantonese | 619 kB | none | 88 ms |
-| `ja-JP` | Standard Japanese (Tokyo) | 1,506 kB | none | 443 ms |
+| `de-DE` | Standard German | 384 kB | 5,585 | 22 ms |
+| `en-US` | General American | 498 kB | 7,286 | 26 ms |
+| `en-GB` | Standard Southern British | 512 kB | 7,553 | 27 ms |
+| `fr-FR` | Parisian standard | 130 kB | 3,954 | 7.8 ms |
+| `es-ES` | Castilian Spanish | 45 kB | 2,718 | 3.3 ms |
+| `it-IT` | Standard Italian (DiPI, modern) | 123 kB | 4,432 | 6.8 ms |
+| `pt-BR` | Brazilian Portuguese (São Paulo and Rio news speech) | 91 kB | 2,780 | 5.1 ms |
+| `ko-KR` | Standard Korean (표준 발음법) | 84 kB | 1,401 | 7.8 ms |
+| `zh-CN` | Standard Mandarin (普通话) | 712 kB | none | 65 ms |
+| `yue-HK` | Hong Kong Cantonese | 620 kB | none | 71 ms |
+| `ja-JP` | Standard Japanese (Tokyo) | 1,513 kB | none | 260 ms |
 
-Exception words are read from a list instead of the model. Load is the time of the first `G2P(lang)` in a new Python
-process, the median of 7 runs on an AMD Ryzen 9 8945HS.
+Exception words are read from a list instead of the model. `zh-CN`, `yue-HK` and `ja-JP` read every word from a word
+list, so they need none. Load is the time of the first `G2P(lang)` in a new Python process, the median of 7 runs on an
+AMD Ryzen 9 8945HS.
 
 `zh-CN` and `yue-HK` read Latin words as English: iPhone is `ˈaɪfoʊn` in `zh-CN`. `ja-JP` and `ko-KR` say common Latin
 words and abbreviations as Japanese and Korean speakers do: iPhone is `aiɸoɴ` in `ja-JP`. Other Latin words stay as
@@ -122,7 +123,7 @@ notation are not counted. An empty cell means the system does not support the la
 
 | | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue-HK | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| tinyg2p | **2.04** | **1.41** | **1.43** | **1.01** | **0.69** | **1.41** | **1.22** | **0.40** | **0.74** | **1.29** | **0.71** |
+| tinyg2p | **1.72** | **1.28** | **1.22** | **0.85** | **0.61** | **1.20** | **0.89** | **0.37** | **0.74** | **1.26** | **0.68** |
 | pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 0.83 |
 | pyopenjtalk |  |  |  |  |  |  |  |  |  |  | 1.22 |
 | ToJyutping |  |  |  |  |  |  |  |  |  | 1.95 |  |
@@ -147,12 +148,12 @@ model was trained on readings of pyopenjtalk-plus, so the `ja-JP` bench favours 
 
 ## Speed
 
-Words per second of `ipa` on one thread of an AMD Ryzen 9 8945HS, the fastest in bold. `read` takes 1.4 to 1.9 times as
-long, and the npm package 1.0 to 1.5 times.
+Words per second of `ipa` on one thread of an AMD Ryzen 9 8945HS, the fastest in bold. `read` takes 1.6 to 2.1 times as
+long, and the npm package 1.1 to 1.4 times.
 
 | | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue-HK | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| tinyg2p | 124k | **233k** | **207k** | **242k** | 346k | **290k** | **267k** | 161k | **641k** | 666k | **590k** |
+| tinyg2p | 122k | **218k** | **202k** | **276k** | 397k | **294k** | **300k** | 176k | **630k** | 605k | **508k** |
 | pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 28k |
 | pyopenjtalk |  |  |  |  |  |  |  |  |  |  | 109k |
 | ToJyutping |  |  |  |  |  |  |  |  |  | **905k** |  |
@@ -165,7 +166,7 @@ long, and the npm package 1.0 to 1.5 times.
 | g2p_en |  | 14k |  |  |  |  |  |  |  |  |  |
 | PyCantonese |  |  |  |  |  |  |  |  |  | 226k |  |
 | g2pK2 (word by word) |  |  |  |  |  |  |  | 144 |  |  |  |
-| espeak-ng | **180k** | 139k | 140k | 191k | **464k** | 246k | 188k | **348k** | 57k | 235k |  |
+| espeak-ng | **190k** | 146k | 145k | 205k | **484k** | 263k | 194k | **351k** | 60k | 249k |  |
 | KoG2P |  |  |  |  |  |  |  | 8k |  |  |  |
 | gruut | 25 | 124 |  | 145 | 26 | 181 | 500 |  |  |  |  |
 | CharsiuG2P | 20 | 26 | 25 | 28 | 31 | 27 | 25 | 11 | 23 | 37 | 36 |

@@ -667,7 +667,7 @@ impl Language {
     fn numeral(&self, w: &str) -> bool {
         let letter = |p: &str| {
             let mut cs = p.chars();
-            cs.next().is_some_and(|c| self.roman_numerals.iter().any(|x| x.0 == c)) && cs.next().is_none()
+            cs.next().is_some_and(|c| self.roman_numerals.contains(c)) && cs.next().is_none()
         };
         let part = |p: &str| self.roman(p) || letter(p);
         self.roman(w) || w.contains('-') && w.split('-').all(part) && w.split('-').any(|p| self.roman(p))
@@ -683,39 +683,16 @@ impl Language {
         (suffix || base.chars().count() > 1) && self.roman_value(base).is_some()
     }
 
-    /// The value of the Roman numeral w of the letters of roman_numerals in standard form, None if it is none.
+    /// The value of the Roman numeral w of the letters of roman_numerals in standard form (IV, no IIII), None if it is
+    /// none.
     pub(crate) fn roman_value(&self, w: &str) -> Option<u32> {
-        let value = |c: char| self.roman_numerals.iter().find(|x| x.0 == c).map(|x| x.1);
-        let values = w.chars().map(value).collect::<Option<Vec<u32>>>()?;
-        // A letter before one of a higher value is taken off (IV, XIX).
-        let n = values.iter().enumerate().fold(0i64, |n, (i, &v)| match values.get(i + 1) {
-            Some(&x) if x > v => n - i64::from(v),
-            _ => n + i64::from(v),
-        });
-        u32::try_from(n).ok().filter(|&n| n > 0 && self.standard_form(n).is_some_and(|f| f == w))
-    }
-
-    /// The Roman numeral of n in standard form (IV, IX, XL, no XXXX or LL), None if the letters of roman_numerals
-    /// cannot write n.
-    fn standard_form(&self, mut n: u32) -> Option<String> {
-        let tens = |v: u32| (0..10).map(|k| 10u32.pow(k)).any(|p| p == v);
-        let mut out = String::new();
-        for &(c, v) in &self.roman_numerals {
-            if n / v > if tens(v) { 3 } else { 1 } {
-                return None;
-            }
-            while n >= v {
-                out.push(c);
-                n -= v;
-            }
-            let before = self.roman_numerals.iter().find(|&&(_, s)| tens(s) && (v == 5 * s || v == 10 * s));
-            if let Some(&(s, sv)) = before.filter(|x| n >= v - x.1) {
-                out.push(s);
-                out.push(c);
-                n -= v - sv;
-            }
+        const TENS: [&str; 9] = ["", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX"];
+        const ONES: [&str; 10] = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
+        if w.is_empty() || !w.chars().all(|c| self.roman_numerals.contains(c)) {
+            return None;
         }
-        (n == 0).then_some(out)
+        let at = |t: usize| Some(10 * t + ONES.iter().position(|x| w.strip_prefix(TENS[t]) == Some(x))?);
+        (0..TENS.len()).find_map(at).map(|n| n as u32)
     }
 
     /// Spell an abbreviation of at least min capitals by the names of its letters (SPD ɛspeːˈdeː), or None.
@@ -769,14 +746,14 @@ mod tests {
     fn roman_numerals_are_data() {
         let mut r = crate::Reader::language("fr-FR").unwrap();
         let lang = std::sync::Arc::get_mut(&mut r.lang).unwrap();
-        assert_eq!(lang.roman_numerals, [('X', 10), ('V', 5), ('I', 1)]);
+        assert_eq!(lang.roman_numerals, "IVX");
         let taken = ["II", "IV", "IX", "XIV", "XIX", "XXXIX", "Ve", "IVe", "Ier", "XIXème", "XXIe"];
         let not = ["I", "V", "X", "IIII", "VV", "IIV", "VX", "IXI", "XXXX", "XL", "L", "e", "ème", "XIXz"];
         let wrong: Vec<&str> =
             taken.into_iter().filter(|w| !lang.roman(w)).chain(not.into_iter().filter(|w| lang.roman(w))).collect();
         assert!(wrong.is_empty(), "{wrong:?}");
         assert!(lang.numeral("II") && lang.numeral("I-III") && !lang.numeral("I-V"));
-        lang.roman_numerals.insert(0, ('L', 50));
+        lang.roman_numerals.push('L');
         assert!(lang.roman("XL") && lang.roman("LXXXIX"));
         assert!(!lang.roman("XXXX") && !lang.roman("LL") && !lang.roman("IL"));
         lang.roman_numerals.clear();

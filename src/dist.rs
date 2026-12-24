@@ -176,10 +176,8 @@ impl Language {
         let lq = c.log_gate + beam[0].2;
         let u = 1.0 / (1.0 + libm::exp(r - lq));
         let p = if u > 0.5 { u * libm::exp(beam[0].2) } else { (1.0 - u) * libm::exp(r) };
-        let split = beam.iter().map(|(labels, st, lp)| {
-            let q = if c.stress_first { st.first() } else { st.last() };
-            (self.stressed(labels, w, q.copied()), u * libm::exp(*lp))
-        });
+        let split =
+            beam.iter().map(|(labels, st, lp)| (self.stressed(labels, w, st.first().copied()), u * libm::exp(*lp)));
         Dist::new(pick, p, split.chain(whole.into_iter().map(|(x, q)| (x, (1.0 - u) * q))), n)
     }
 }

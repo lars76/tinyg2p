@@ -104,7 +104,7 @@ es-ES	1.º y 2.ª	pɾiˈmeɾo i seˈɡunda
 en-US	Feb. 3	ˈfɛbjuːɛɹi ˈθəɹd
 # On a line in capitals a held chain is found in any case, in mixed text also with a capital first letter.
 de-DE	DAS GILT U. A. FÜR KINDER	das ˈɡɪlt ʊntɐˈandəʁəm fyːɐ ˈkɪndɐ
-de-DE	von M. E. Braddon und A. D. Hope	fɔn maɪnəsɛɐˈaxtəns bʁaˈdoːn ʊnt aʊsɐˈdiːnst ˈhɔʊp
+de-DE	von M. E. Braddon und A. D. Hope	fɔn maɪnəsɛɐˈaxtəns ˈbʁaːdɔn ʊnt aʊsɐˈdiːnst ˈhɔʊp
 de-DE	Text\nZ. B. Äpfel	ˈtɛkst\ntsʊmˈbaɪʃpiːl ˈɛpfəl
 # A chain of two or more single capitals is spelled, or read as the word they make when it looks like one.
 en-US	J.R.R. Tolkien	dʒeɪɑɹˈɑɹ ˈtɔlkiːn
@@ -255,7 +255,7 @@ it-IT	Microsoft e Google	ˈmajkrosoft e ˈɡuɡol
 # The name prefix Mc, and the company form KG.
 de-DE	McDonald's und McKinsey	mɛkˈdɔnəlts ʊnt məˈkɪnzi
 it-IT	McCoy	mekˈkɔj
-pt-BR	McCoy	maˈkoj
+pt-BR	McCoy	maˈkɔj
 de-DE	die Müller GmbH & Co. KG	diː ˈmʏlɐ ɡeːɛmbeːˈhaː ʊnt ˈkoː. kaːˈɡeː
 # Digit codes, chains whose last piece has no dot
 en-US	See you at 5 p.m and not at 6 a.m today.	ˈsiː juː ət ˈfaɪv piːˈɛm ənd ˈnɑt ət ˈsɪks eɪˈɛm təˈdeɪ.
@@ -307,7 +307,7 @@ es-ES	cuando llegó a la pizzería, aunque era tarde	kwando ʝeˈɡo a la pitse�
 es-ES	mientras iba hacia la casa durante la noche	mjentɾas ˈiba aθja la ˈkasa duɾante la ˈnotʃe
 es-ES	el panzer y el kibutz	el ˈpanθeɾ i el kiˈbuts
 es-ES	el deshielo y la trashumancia	el desˈʝelo i la tɾasuˈmanθja
-es-ES	nuestro vuestro para entre según vía	nwestɾo bwestɾo paɾa entɾe seˈɡun ˈbia
+es-ES	nuestro vuestro para entre según vía	nwestɾo ˈbwestɾo paɾa entɾe seˈɡun ˈbia
 es-ES	barça y o'higgins	ˈbaɾsa i oˈxiɡins
 es-ES	software boulevard	ˈsoftweɾ buleˈbaɾ
 es-ES	ticket tablet youtuber	ˈtiket ˈtablet ʝuˈtubeɾ
@@ -343,7 +343,7 @@ en-US	the monarch and the monarchy	ðə ˈmɑnɑɹk ənd ðə ˈmɑnəɹki
 # German loans and names: sp stays sp in Sponsor, French nasal-free Memoiren, name spelling ie+tt
 de-DE	Der Sponsor hat gesponsert.	deːɐ ˈspɔnzoːɐ hat ɡəˈspɔnzɐt.
 # German compounds that start with a single letter
-de-DE	D-Day und B-Jugend	ˈdeːdɛɪ ʊnt ˈbeːjuːɡənt
+de-DE	D-Day und B-Jugend	ˈdiːdɛɪ ʊnt ˈbeːjuːɡənt
 # German compound seams: s+s, d+sch, t+sch, nk+m must not merge
 de-DE	Messergebnis, Handschuhe, Gutschein, Trinkmilch	ˈmɛsɛɐɡeːpnɪs, ˈhantʃuːə, ˈɡuːtʃaɪn, ˈtʁɪŋkmɪlç
 # English tear, close, produce, refuse
@@ -564,7 +564,7 @@ es-ES	Hnos. y Cnel.	eɾˈmanos i koɾoˈnel.
 es-ES	el SII	el eseiˈi
 es-ES	podcast	ˈpodkast
 es-ES	Sarah y Deborah	ˈsaɾa i ˈdeboɾa
-es-ES	Scholz y Porsche	ˈʃolθ i ˈpoɾʃe
+es-ES	Scholz y Porsche	ˈʃolts i ˈpoɾʃe
 es-ES	Nintendo Switch	ninˈtendo eˈswitʃ
 es-ES	NY	eneˈʝe
 es-ES	Luka Doncic	ˈluka ˈdontʃitʃ
@@ -615,7 +615,7 @@ it-IT	le ricette e le arance	le riˈtʃɛtte e le aˈrantʃe
 it-IT	270 Nm di coppia, 80 mq e 50 Hz	duetʃentosetˈtanta njutonˈmɛtri di ˈkɔppja, otˈtanta ˈmɛtri kwaˈdrati e tʃinˈkwanta ˈɛrts
 it-IT	il Dott. Bianchi e il Sig. Verdi	il dotˈtor ˈbjanki e il siɲˈɲor ˈverdi
 it-IT	il dj e il Dj	il diˈdʒej e il diˈdʒej
-it-IT	il Dr. Rossi e Mr. Bean a St. Moritz	il dotˈtor ˈrossi e ˈmister ˈbin a ˈsejnt moˈrits
+it-IT	il Dr. Rossi e Mr. Bean a St. Moritz	il dotˈtor ˈrossi e ˈmister ˈbin a ˈsejnt ˈmɔrits
 it-IT	su Rai Uno	su ˈraj ˈuno
 it-IT	Maria e Omero	maˈria e oˈmɛro
 it-IT	Fermatelo! Gliel'ho detto.	ferˈmatelo! ʎeˈlɔ ˈdetto.
@@ -625,7 +625,7 @@ it-IT	tel. 02/1234567	teˈlɛfono ˈdzɛro ˈdue uno ˈdue ˈtre ˈkwattro ˈtʃ
 it-IT	la 500L	la tʃinkwetʃentoˈɛlle
 it-IT	quanti kg	ˈkwanti ˈkili
 it-IT	L.go Argentina	ˈlarɡo ardʒenˈtina
-it-IT	Fiat S.p.A. è	ˈfjat ˈspa ˈɛ
+it-IT	Fiat S.p.A. è	ˈfiat ˈspa ˈɛ
 it-IT	p.es. il pane	pereˈzɛmpjo il ˈpane
 it-IT	pag. 5	ˈpadʒina ˈtʃinkwe
 it-IT	XX sec. a Roma	venˈtɛzimo ˈsɛkolo a ˈroma
@@ -647,7 +647,7 @@ pt-BR	Eu resolvo, que eles bebam	ˈew ʁeˈzowvu, ki ˈeliz ˈbebɐ̃w
 pt-BR	Foda-se, a meta é essa	ˈfodɐsi, a ˈmɛtɐ ˈɛ ˈɛsɐ
 pt-BR	Kevin e Jonathan, mas Daniel e o doutor	ˈkɛvĩ i ˈdʒõnatɐ̃, maz daniˈɛw i u dowˈtoʁ
 pt-BR	Prêmio Nobel	ˈpɾẽmju noˈbɛw
-pt-BR	Jefferson, Eddie e Buffy	ˈʒɛfeʁsõ, ˈɛdʒi i ˈbufi
+pt-BR	Jefferson, Eddie e Buffy	ˈʒɛfeʁsõ, ˈɛdʒi i ˈbafi
 pt-BR	no ano 44 a.C. e 79 d.C., Schneider	nu ˈɐ̃nu kwaˈɾẽtɐ i ˈkwatɾu ˈɐ̃tʃizdʒiˈkɾistu i seˈtẽtɐ i ˈnɔvi deˈpojzdʒiˈkɾistu, ˈʃnajdeʁ
 pt-BR	10x sem juros	ˈdɛz ˈvezis sẽj ˈʒuɾus
 pt-BR	x mil kg de	ˈʃiz ˈmiw ˈkiluz dʒi
@@ -679,7 +679,7 @@ ko-KR	iPhone 15	aipʰon sipo
 ko-KR	YouTube	jutʰjupɯ
 ko-KR	Google	kukɯl
 ko-KR	Instagram	insɯtʰakɯlɛm
-ko-KR	ChatGPT	tɕʰɛt͈ɕipʰitʰi
+ko-KR	ChatGPT	tɕʰɛtt͈ɕipʰitʰi
 ko-KR	K-POP	kʰeipʰap
 ko-KR	Wi-Fi	waipʰai
 # German compounds with an English last part.
@@ -702,7 +702,7 @@ fr-FR	Charles V. Dupont	ʃaʁl ve. dypɔ̃
 es-ES	Felipe VI y Alfonso XIII, Isabel II, Juan Carlos I	feˈlipe ˈseksto i alˈfonso ˈtɾeθe, isaˈbel seˈɡunda, ˈxwan ˈkaɾlos pɾiˈmeɾo
 es-ES	el siglo V, los siglos XIX y XX, la XX edición, el I Congreso, el III Congreso	el ˈsiɡlo ˈkinto, los ˈsiɡlos djeθiˈnwebe i ˈbejnte, la biˈxesima ediˈθjon, el pɾiˈmeɾ konˈɡɾeso, el teɾˈθeɾ konˈɡɾeso
 es-ES	la II Guerra Mundial, los IV Juegos, las II Jornadas, capítulo I, Artemis II	la seˈɡunda ˈɡera munˈdjal, los ˈkwaɾtos ˈxweɡos, las seˈɡundas xoɾˈnadas, kaˈpitulo ˈuno, aɾˈtemis ˈdos
-es-ES	Vota XI Jinping, XI JINPING, en X, Francisco I. Madero, XXX, I+D	ˈbota XI ˈxinpin, XI ˈxinpin, en ˈekis, fɾanˈθisko ˈi. maˈdeɾo, XXX, ˈi+ˈde
+es-ES	Vota XI Jinping, XI JINPING, en X, Francisco I. Madero, XXX, I+D	ˈbota XI ʝinˈpin, XI ʝinˈpin, en ˈekis, fɾanˈθisko ˈi. maˈdeɾo, XXX, ˈi+ˈde
 it-IT	Carlo III, Pio X, Elisabetta II, Federico II di Napoli	ˈkarlo ˈtɛrtso, ˈpio ˈdɛtʃimo, elizaˈbɛtta seˈkonda, fedeˈriko seˈkondo di ˈnapoli
 it-IT	la XX edizione, l'XI municipio, Titolo V, classe III, Fase II, Final Fantasy VII	la venˈtɛzima editˈtsjone, lundiˈtʃɛzimo muniˈtʃipjo, ˈtitolo ˈkwinto, ˈklasse ˈtɛrtsa, ˈfaze ˈdue, fiˈnal ˈfantazi ˈsɛtte
 it-IT	VI ASPETTIAMO, I ragazzi, II mio amico, XI Jinping, XXX	VI aspetˈtjamo, i raˈɡattsi, II ˈmio aˈmiko, XI ˈdʒinpinɡ, XXX
@@ -1245,7 +1245,7 @@ es-ES	n°5	ˈnumeɾo ˈθinko
 it-IT	MP3	emmeˈpi ˈtre
 it-IT	nr.2,50 enne	nr.2,50 ˈɛnne
 it-IT	Ci sono 1.10.24 persone qui.	tʃi ˈsono ˈprimo otˈtobre ventiˈkwattro perˈsone ˈkwi.
-it-IT	Ci sono 10-12 mila persone qui.	tʃi ˈsono ˈdjɛtʃi a dodiˈtʃimila perˈsone ˈkwi.
+it-IT	Ci sono 10-12 mila persone qui.	tʃi ˈsono ˈdjɛtʃi a doditʃiˈmila perˈsone ˈkwi.
 it-IT	le 2:1	le ˈdue a ˈuno
 it-IT	Ci sono 8-12.30 persone qui.	tʃi ˈsono ˈɔtto a ˈdoditʃi ˈvirɡola ˈtrenta perˈsone ˈkwi.
 it-IT	le 2,50	le ˈdue e tʃinˈkwanta
@@ -1707,7 +1707,7 @@ fr-FR	la côte est densément peuplée	la kot ɛ dɑ̃semɑ̃ pœple
 fr-FR	presque tous	pʁɛskə tus
 fr-FR	quelque chose	kɛlkə ʃoz
 fr-FR	quelques jours	kɛlkə ʒuʁ
-fr-FR	Google Maps	ɡuɡœl map
+fr-FR	Google Maps	ɡuɡœl maps
 fr-FR	ajoute-elle	aʒutɛl
 fr-FR	il est un ami	il ɛt ɛ̃n ami
 fr-FR	le second étage	lə səɡɔ̃t etaʒ
@@ -2162,7 +2162,7 @@ yue-HK	US$1/2	juːˈɛs$1/2
 yue-HK	US$20-30萬	ji˨sɐp˨ tsi˧ sam˥sɐp˨man˨ mei˩˧jyn˨˩
 yue-HK	US$2:1	juːˈɛs$ji˨ pei˧˥ jɐt˥
 yue-HK	超過9:30	tsʰiu˥kʷɔ˧ kɐu˧˥tim˧˥ sam˥ sɐp˨fɐn˥
-yue-HK	我住三樓	ŋɔ˩˧ tsy˨ sam˥ lɐu˧˥
+yue-HK	我住三樓	ŋɔ˩˧ tsy˨ sam˥lɐu˧˥
 yue-HK	呢位先生	ni˥wɐi˧˥ sin˥saŋ˥
 yue-HK	佢個名叫阿明	kʰɵy˩˧ kɔ˧mɛŋ˧˥kiu˧ a˧ miŋ˨˩
 yue-HK	佢有兩個女	kʰɵy˩˧ jɐu˩˧ lœŋ˩˧kɔ˧ nɵy˧˥

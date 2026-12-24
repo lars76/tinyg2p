@@ -706,7 +706,7 @@ fn keys_lose_their_joiners() {
 /// Values that would read wrong are refused at load, and the message names the section and the value.
 #[test]
 fn bad_values_are_errors() {
-    let compound = json!({"parts": [], "bigram": {"*": {"a": 1}}, "stress_first": false, "p_whole": 0.5,
+    let compound = json!({"parts": [], "bigram": {"*": {"a": 1}}, "p_whole": 0.5,
                           "p_new": 0.1, "gate": 0.9, "onsets": [], "codas": [], "min_new": 2});
     assert!(crf_model(|v| v["compound"] = compound.clone()).is_ok());
     for (key, x) in [("p_whole", 1.5), ("p_new", -0.1), ("gate", 2.0)] {
@@ -748,8 +748,6 @@ fn bad_values_are_errors() {
     assert!(crf_model(stress).unwrap_err().contains("stress_weights key BIAS: twice"));
     assert!(crf_model(|v| v["respell"] = json!([["^", "x"]])).unwrap_err().contains("respell"));
     assert!(crf_model(|v| v["roman_endings"] = json!(["e", ""])).unwrap_err().contains("roman_endings"));
-    assert!(crf_model(|v| v["roman_numerals"] = json!({"I": 1, "V": 0})).unwrap_err().contains("roman_numerals V"));
-    assert!(crf_model(|v| v["roman_numerals"] = json!({"I": 1, "V": 5})).is_ok());
     for list in ["before", "after", "after_digit"] {
         assert!(crf_model(|v| v["numbers"] = json!({list: {"%": []}})).unwrap_err().contains("sign %: no template"));
     }
