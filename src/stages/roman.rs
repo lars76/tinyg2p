@@ -7,14 +7,13 @@ use crate::stages::scan::{addresses, first_word, is_letter, joiner, space};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 
-/// A set of words: words in any case, words with a capital, endings (-a), and whether it has any word with a capital
-/// (*U) or a small letter (*l) first, any number (*0) or the place without a word (-). A point is a word too.
+/// A set of words: words in any case, words with a capital, and whether it has any word with a capital (*U) or a small
+/// letter (*l) first, any number (*0) or the place without a word (-). A point is a word too.
 #[derive(Deserialize, Default)]
 #[serde(from = "String")]
 struct Set {
     lower: FxHashSet<String>,
     exact: FxHashSet<String>,
-    endings: Vec<String>,
     title: bool,
     small: bool,
     digit: bool,
@@ -30,14 +29,9 @@ impl From<String> for Set {
                 "*U" => set.title = true,
                 "*l" => set.small = true,
                 "*0" => set.digit = true,
+                _ if w.contains(char::is_uppercase) => set.exact.extend([w.to_string(), w.to_uppercase()]),
                 _ => {
-                    if let Some(e) = w.strip_prefix('-') {
-                        set.endings.push(e.into());
-                    } else if w.contains(char::is_uppercase) {
-                        set.exact.extend([w.to_string(), w.to_uppercase()]);
-                    } else {
-                        set.lower.insert(w.into());
-                    }
+                    set.lower.insert(w.into());
                 }
             }
         }
@@ -47,14 +41,12 @@ impl From<String> for Set {
 
 impl Set {
     fn has(&self, w: &str) -> bool {
-        let low = || w.to_lowercase();
         self.none && w.is_empty()
             || self.title && w.starts_with(char::is_uppercase)
             || self.small && w.starts_with(char::is_lowercase)
             || self.digit && w.starts_with(|c: char| c.is_ascii_digit())
             || self.exact.contains(w)
-            || self.lower.contains(&low())
-            || self.endings.iter().any(|e| low().ends_with(e))
+            || self.lower.contains(&w.to_lowercase())
     }
 }
 

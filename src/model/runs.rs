@@ -598,10 +598,7 @@ impl Runs {
             None => cs,
         };
         // The number marks as letter ranges of cs: a letter of the map starts at at[i] of run.
-        let off = |c: char| {
-            let k = (c as u32 - NUMBER) as usize;
-            at.as_ref().map_or(k, |at| at.partition_point(|&x| x < k))
-        };
+        let off = |c: char| at.partition_point(|&x| x < (c as u32 - NUMBER) as usize);
         let marks: Vec<char> = nums.chars().collect();
         let ranges: Vec<(usize, usize)> = marks.as_chunks::<2>().0.iter().map(|&[a, b]| (off(a), off(b))).collect();
         let run = Run::new(self, cs, kind(l), kind(r), &ranges);
@@ -609,19 +606,14 @@ impl Runs {
             0 => run.read().into_iter().map(|u| (u, 1.0, vec![])).collect(),
             _ => run.spread(),
         };
-        if let Some(at) = at {
-            units.iter_mut().for_each(|(u, ..)| (u.0, u.1) = (at[u.0], at[u.1]));
-        }
+        units.iter_mut().for_each(|(u, ..)| (u.0, u.1) = (at[u.0], at[u.1]));
         units
     }
 
-    /// The letters of run through the map, the first form of each. With a map, also where each starts in run, and the
-    /// forms of the letters if one has more than one.
-    fn mapped(&self, run: &str) -> (Vec<char>, Option<Vec<usize>>, Option<Forms<'_>>) {
+    /// The letters of run through the map, the first form of each. Also where each starts in run, and the forms of the
+    /// letters if one has more than one.
+    fn mapped(&self, run: &str) -> (Vec<char>, Vec<usize>, Option<Forms<'_>>) {
         let cs: Vec<char> = run.chars().collect();
-        if self.map.is_empty() && self.pairs.is_empty() {
-            return (cs, None, None);
-        }
         let (mut out, mut at, mut i) = (Vec::with_capacity(cs.len()), Vec::with_capacity(cs.len() + 1), 0);
         let mut forms = Forms { forms: Vec::with_capacity(cs.len()), other: false };
         let mut several = false;
@@ -637,7 +629,7 @@ impl Runs {
             i += n;
         }
         at.push(cs.len());
-        (out, Some(at), several.then_some(forms))
+        (out, at, several.then_some(forms))
     }
 
     /// The letters t respelled with the forms that the cheapest split needs: a unit of two or more letters takes the

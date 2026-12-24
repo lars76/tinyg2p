@@ -38,65 +38,30 @@ impl Language {
         self.crf.spelling.vowel_letter_in(self.transliterate(word).chars())
     }
 
-    /// Read a lower-cased word with the CRF and the segmenter (crf_pick). A letter outside the alphabet reads empty.
+    /// Read a lower-cased word with the CRF and the segmenter. A letter outside the alphabet reads empty. A word whose
+    /// best reading has a log probability below ln gate is split, and the joined parts win if ln gate plus their log
+    /// probabilities is above that of the whole word.
     pub fn crf_read(&self, w: &[char]) -> Packed {
         if w.is_empty() || !self.crf.in_alphabet(w) {
             return Packed::empty();
         }
-        // Only the segmenter gate reads the log probability, so without a segmenter the forward pass is left out.
-        if self.compounds.is_none() {
-            return self.crf_pick(w, &self.crf.best_labels(w), |piece| self.crf.best_labels(piece));
-        }
-        self.crf_pick(w, &self.crf.best(w), |piece| self.crf.best(piece))
-    }
-
-    /// The reading of crf_read for w, given r, the best reading of w, and best, which reads a piece. If r is below ln
-    /// gate, w is split by the segmenter, and the split wins if ln gate plus the log probabilities of its pieces is
-    /// above that of r.
-    pub fn crf_pick<'a>(&'a self, w: &[char], r: &Labels<'a>, best: impl Fn(&[char]) -> Labels<'a>) -> Packed {
-        if let Some(c) = self.compounds.as_ref().filter(|c| r.log_prob < c.log_gate)
+        // Only the segmenter reads the log probability, so without one the forward pass is left out.
+        let Some(c) = &self.compounds else { return self.stressed(w, &self.crf.best_labels(w)) };
+        let whole = self.crf.best(w);
+        if whole.log_prob < c.log_gate
             && let Some(parts) = c.split(w, &self.crf.spelling.vowel_letters)
         {
-            let (labels, stressed, log_prob) = combine(&parts, 1, c.log_gate, |piece| [best(piece)]).remove(0);
-            // The split wins only above the whole reading. Its stress goes to the first stressed part.
-            if log_prob > r.log_prob {
-                return self.stressed(&labels, w, stressed.first().copied());
+            let read: Vec<Labels> = parts.iter().map(|p| self.crf.best(p)).collect();
+            if c.log_gate + read.iter().map(|x| x.log_prob).sum::<f64>() > whole.log_prob {
+                return self.join(&parts.iter().zip(&read).map(|(p, x)| self.stressed(p, x)).collect::<Vec<_>>());
             }
         }
-        self.stressed(&r.labels, w, r.stress)
+        self.stressed(w, &whole)
     }
 
-    /// The phones of labels for the letters w, with the stress mark for the stressed letter q (join.rs
-    /// add_stress_mark).
-    pub(crate) fn stressed(&self, labels: &[&[Box<str>]], w: &[char], q: Option<usize>) -> Packed {
-        add_stress_mark(labels, w, q.zip(self.marks.stress()), &self.stress_onsets, &self.crf.spelling.vowel_phones)
+    /// The phones of the labels x of the letters w, with the stress mark (join.rs add_stress_mark).
+    pub(crate) fn stressed(&self, w: &[char], x: &Labels) -> Packed {
+        let (mark, vowels) = (x.stress.zip(self.marks.stress()), &self.crf.spelling.vowel_phones);
+        add_stress_mark(&x.labels, w, mark, &self.stress_onsets, vowels)
     }
-}
-
-/// A path of labels through the pieces of a split: the labels, the stressed letters and the log probability.
-pub(crate) type Combo<'a> = (Vec<&'a [Box<str>]>, Vec<usize>, f64);
-
-/// The n most probable paths through the parts of a split, from log probability start on. read gives the paths of each
-/// piece, best first.
-pub(crate) fn combine<'a, L: AsRef<[Labels<'a>]>>(
-    parts: &[Vec<char>],
-    n: usize,
-    start: f64,
-    mut read: impl FnMut(&[char]) -> L,
-) -> Vec<Combo<'a>> {
-    let mut beam: Vec<Combo> = vec![(vec![], vec![], start)];
-    for piece in parts {
-        let rs = read(piece);
-        let mut next = vec![];
-        for (labels, stressed, lp) in &beam {
-            for x in rs.as_ref() {
-                let st = stressed.iter().copied().chain(x.stress.map(|q| labels.len() + q)).collect();
-                next.push(([&labels[..], &x.labels[..]].concat(), st, lp + x.log_prob));
-            }
-        }
-        next.sort_by(|a, b| b.2.total_cmp(&a.2));
-        next.truncate(n);
-        beam = next;
-    }
-    beam
 }

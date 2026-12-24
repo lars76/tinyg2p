@@ -6,8 +6,6 @@
 
 use crate::model::Language;
 use crate::packed::Packed;
-use crate::stages::guess::combine;
-use crate::stages::guess::crf::Labels;
 use crate::stages::guess::known::RIGHT;
 
 /// ln(e^x + e^y) without overflow.
@@ -148,36 +146,30 @@ impl Mode for Spread {
 }
 
 impl Language {
-    /// The n most probable readings of w by the CRF and the segmenter, the pick of crf_read first. The n best label
-    /// paths of the whole word are mixed with the n best combinations of its pieces. The split has weight u = gate·q /
-    /// (gate·q + r), q the probability of the best piece paths together and r that of the best whole path, so u > 1/2
-    /// is the gate test of crf_pick.
+    /// The n most probable readings of w by the CRF and the segmenter, the pick of crf_read first. The readings of the
+    /// whole word are mixed with those of its joined parts. The split has weight u = gate·q / (gate·q + r), q the
+    /// probability of the best label paths of the parts together and r that of the best path of the word, so u > 1/2 is
+    /// the test of crf_read.
     pub fn crf_spread(&self, w: &[char], n: usize) -> Dist {
-        let (crf, spelling) = (&self.crf, &self.crf.spelling);
-        if w.is_empty() || !crf.in_alphabet(w) {
+        if w.is_empty() || !self.crf.in_alphabet(w) {
             return Dist(vec![(Packed::empty(), 1.0)]);
         }
-        // The first reading of kbest is that of best, so the pick is the reading of crf_read.
-        let whole = crf.kbest(w, n);
-        let split = self.compounds.as_ref().and_then(|c| Some((c, c.split(w, &spelling.vowel_letters)?)));
-        let pieces: Vec<(&[char], Vec<Labels>)> =
-            split.iter().flat_map(|x| &x.1).map(|p| (&p[..], crf.kbest(p, n))).collect();
-        let best =
-            |piece: &[char]| pieces.iter().find(|x| x.0 == piece).map_or_else(|| crf.best(piece), |x| x.1[0].clone());
-        let pick = self.crf_pick(w, &whole[0], best);
-        let r = whole[0].log_prob;
-        let whole: Vec<(Packed, f64)> =
-            whole.iter().map(|x| (self.stressed(&x.labels, w, x.stress), libm::exp(x.log_prob))).collect();
-        let Some((c, parts)) = &split else {
-            return Dist::new(pick, libm::exp(r), whole, n);
+        // The log probability of the best path of a piece, and its readings.
+        let read = |w: &[char]| {
+            let paths = self.crf.kbest(w, n);
+            let mix: Vec<_> = paths.iter().map(|x| (self.stressed(w, x), libm::exp(x.log_prob))).collect();
+            (paths[0].log_prob, Dist::new(mix[0].0.clone(), mix[0].1, mix, n))
         };
-        let mut at = pieces.iter();
-        let beam = combine(parts, n, 0.0, |_| &at.next().unwrap().1);
-        let lq = c.log_gate + beam[0].2;
-        let u = 1.0 / (1.0 + libm::exp(r - lq));
-        let p = if u > 0.5 { u * libm::exp(beam[0].2) } else { (1.0 - u) * libm::exp(r) };
-        let split =
-            beam.iter().map(|(labels, st, lp)| (self.stressed(labels, w, st.first().copied()), u * libm::exp(*lp)));
-        Dist::new(pick, p, split.chain(whole.into_iter().map(|(x, q)| (x, (1.0 - u) * q))), n)
+        let (r, whole) = read(w);
+        let Some(c) = &self.compounds else { return whole };
+        let Some(parts) = c.split(w, &self.crf.spelling.vowel_letters) else { return whole };
+        let (q, parts): (Vec<f64>, Vec<Dist>) = parts.iter().map(|p| read(p)).unzip();
+        let Some(split) = Spread(n).push(&parts, |x| Some(self.join(x))) else { return whole };
+        let u = 1.0 / (1.0 + libm::exp(r - c.log_gate - q.iter().sum::<f64>()));
+        let mut both = [(split, u), (whole, 1.0 - u)];
+        both.sort_by(|a, b| b.1.total_cmp(&a.1));
+        let (pick, p) = both[0].0.0[0].clone();
+        let p = p * both[0].1;
+        Dist::new(pick, p, both.into_iter().flat_map(|(d, u)| d.0.into_iter().map(move |(x, q)| (x, u * q))), n)
     }
 }

@@ -354,10 +354,10 @@ impl Language {
         Some(Step::Again(letters[..i].iter().chain([&'-']).chain(&letters[i..]).collect()))
     }
 
-    /// A hyphen word, each part read as a word of its own in the form it takes before the next (link). Words that
-    /// the list or the known words hold together are one part (E-Mail of E-Mail-Adresse, dix-neuf of Covid-dix-neuf). The part of Hyphen::stress keeps its
-    /// stress, or without one the next that has it. None, so that the word is read whole, without a hyphen section, or
-    /// if a part has no reading or none has a stress.
+    /// A hyphen word, each part read as a word of its own in the form it takes before the next (link). Words that the
+    /// list or the known words hold together are one part (E-Mail of E-Mail-Adresse, dix-neuf of Covid-dix-neuf). The
+    /// part of Hyphen::stress keeps its stress, or without one the next that has it. None, so that the word is read
+    /// whole, without a hyphen section, or if a part has no reading or none has a stress.
     fn hyphen_parts<M: Mode>(&self, m: &M, piece: &Piece<'_>) -> Option<Step<M::R>> {
         let (hyphen, written) = (self.hyphen.as_ref()?, &piece.word(self).written);
         let words: Vec<&str> = written.split('-').collect();
@@ -483,9 +483,9 @@ impl Language {
         m.crf(self, &chars)
     }
 
-    /// Whether w, two capitals, is spelled although the exception list holds it in lower case: the list holds only
-    /// that, as an unstressed word (AI, IT), and w is no Roman numeral. scan.rs scan excepts it next to
-    /// another word in capitals (CAPO DI LEUCA).
+    /// Whether w, two capitals, is spelled although the exception list holds it in lower case: the list holds only that,
+    /// as an unstressed word (AI, IT), and w is no Roman numeral. scan.rs scan excepts it next to another word in
+    /// capitals (CAPO DI LEUCA).
     pub(crate) fn spelled_caps(&self, w: &str) -> bool {
         let mut cs = w.chars();
         cs.next().is_some_and(char::is_uppercase)

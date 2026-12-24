@@ -1,7 +1,7 @@
-//! The spell pass: a word in the letters of another alphabet is written in the
-//! model's script before the reader reads the text (text/mod.rs Composed::numbered). ATM becomes エーティーエム, LG에서 엘지에서. A
-//! sign alone between two words becomes its word (Salt & Pepper), and so does one in a name of capitals (R&D). The letters
-//! and words are data of the spell section.
+//! The spell pass: a word in the letters of another alphabet is written in the model's script before the reader reads
+//! the text (text/mod.rs Composed::numbered). ATM becomes エーティーエム, LG에서 엘지에서. A sign alone between two words
+//! becomes its word (Salt & Pepper), and so does one in a name of capitals (R&D). The letters and words are data of the
+//! spell section.
 
 use crate::stages::numbers::is_digit;
 use crate::stages::rewritten;
