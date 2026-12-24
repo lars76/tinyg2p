@@ -2,8 +2,7 @@
 
 Fast, small and accurate text to IPA for 11 languages, in Python, JavaScript and Rust. Each language is one small model
 file: a conditional random field that reads words by their letters, weighted features that choose between the readings
-of a word by the words around it (I read it, to read), or both. Try it in the browser:
-[lars76.github.io/tinyg2p](https://lars76.github.io/tinyg2p/).
+of a word by its context (I read it, to read), or both. [Try it in the browser](https://lars76.github.io/tinyg2p/).
 
 ## Install
 
@@ -74,19 +73,15 @@ for a in &word.alternatives {
 // ˈɹiːd 0.047
 ```
 
-- `ipa` replaces each word and number with its phones. `ˈ` marks the stressed syllable (none in French, Korean, Chinese,
-  Cantonese and Japanese). Mandarin and Cantonese mark each tone with tone letters (`˥˩`). Punctuation and words it
-  cannot read, such as words in another script, stay as written. The dot of an abbreviation inside a sentence is
-  dropped (Dr. Müller). A reading can depend on the words around it (les enfants `lez ɑ̃fɑ̃`). In `zh-CN`, `yue-HK` and
-  `ja-JP`, `ipa` puts a space between two words that touch.
-- `read` gives one `Word` per word or number. `phones` has one item per sound, plus `ˈ`, the tone letters of a syllable
-  as one item, and a space between the words of a number.
-- `p` is how likely the reading is right, from 0 to 1. It is 1.0 where nothing was guessed: exception words, words with
-  one reading in a word list, numbers and letters read by name (USA). For a word that a rule reads by its context, it is
-  how often the rule was right in labelled sentences. `read(s, k)` adds up to k - 1 alternatives, most
-  probable first, for k from 1 to 100. The first reading is always the one `ipa` gives.
-- `start` and `end` count characters in Python, UTF-16 units in JavaScript (as `text.slice` does) and bytes in Rust (as
-  `&text[start..end]` does).
+- `ipa` replaces each word and number with its phones. `ˈ` marks the stressed syllable in languages with word stress,
+  letters such as `˥˩` the tone in Mandarin and Cantonese. Punctuation and words it cannot read stay as written.
+  The dot of an abbreviation inside a sentence is dropped (Dr. Müller).
+- `read` gives one `Word` per word or number. `phones` has one item per sound. `ˈ`, a tone and the space inside a
+  number are items too.
+- `p` is how likely the reading is right, from 0 to 1. It is 1 where nothing was guessed, such as an exception word.
+- `read(s, k)` adds up to k - 1 other readings, most probable first, for k from 1 to 100. The first reading is always the
+  one `ipa` gives. In rare cases another one has a higher `p`.
+- `start` and `end` count characters in Python, UTF-16 units in JavaScript and bytes in Rust.
 
 ## Languages
 
@@ -104,13 +99,11 @@ for a in &word.alternatives {
 | `yue-HK` | Hong Kong Cantonese | 620 kB | none | 71 ms |
 | `ja-JP` | Standard Japanese (Tokyo) | 1,513 kB | none | 260 ms |
 
-Exception words are read from a list instead of the model. `zh-CN`, `yue-HK` and `ja-JP` read every word from a word
-list, so they need none. Load is the time of the first `G2P(lang)` in a new Python process, the median of 7 runs on an
-AMD Ryzen 9 8945HS.
+Exception words are read from a list instead of the model. Mandarin, Cantonese and Japanese read every word from a list.
+Load is the time of the first `G2P(lang)` in a new Python process on an AMD Ryzen 9 8945HS.
 
-`zh-CN` and `yue-HK` read Latin words as English: iPhone is `ˈaɪfoʊn` in `zh-CN`. `ja-JP` and `ko-KR` say common Latin
-words and abbreviations as Japanese and Korean speakers do: iPhone is `aiɸoɴ` in `ja-JP`. Other Latin words stay as
-written.
+`zh-CN` and `yue-HK` read Latin words as English. `ja-JP` and `ko-KR` read common ones as their speakers do (iPhone is
+`aiɸoɴ` in `ja-JP`) and leave the others as written.
 
 Numbers, dates, times and money are read as words: `$3.50` is `ˈθɹiː ˈdɑləɹz ənd ˈfɪfti ˈsɛnts`. Fractions (`1/2`) and
 powers (`x²`) stay as written.
@@ -118,8 +111,8 @@ powers (`x²`) stay as written.
 ## Accuracy
 
 Words read wrong per 100 words, the best per language in bold. A word is wrong when its phones or its stressed syllable
-differ from the reference reading. French, Korean and the cells marked * are scored without stress. Differences of
-notation are not counted. An empty cell means the system does not support the language.
+differ from the reference. French, Korean and the cells marked * are scored without stress. Differences of
+notation are not counted.
 
 | | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue-HK | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -142,14 +135,14 @@ notation are not counted. An empty cell means the system does not support the la
 | CharsiuG2P | 33.44 | 12.90 | 16.22 | 6.95 | 10.99* | 7.98* | 23.84* | 14.33 | 19.73 | 10.02 | 12.44 |
 | epitran | 38.50* |  |  | 32.84 | 10.95* | 25.11* | 75.16* | 19.57 |  |  |  |
 
-The bench has 502 sentences per language from news and Wikipedia. It is in
-[`benchmark/`](https://github.com/lars76/tinyg2p/tree/main/benchmark), where you can score your own system. The `ja-JP`
-model was trained on readings of pyopenjtalk-plus, so the `ja-JP` bench favours both.
+The bench has 502 sentences per language from news and Wikipedia. Score your own system with
+[`benchmark/`](https://github.com/lars76/tinyg2p/tree/main/benchmark). The `ja-JP` model was trained on readings of
+pyopenjtalk-plus, so the `ja-JP` bench favours both.
 
 ## Speed
 
 Words per second of `ipa` on one thread of an AMD Ryzen 9 8945HS, the fastest in bold. `read` takes 1.6 to 2.1 times as
-long, and the npm package 1.1 to 1.4 times.
+long, the npm package 1.1 to 1.4 times.
 
 | | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue-HK | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|

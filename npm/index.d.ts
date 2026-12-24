@@ -8,7 +8,7 @@ export interface Word {
   phones: string[];
   /** How likely ipa is right, 1 when nothing was guessed (an exception entry, letter names, a number). */
   p: number;
-  /** At most k - 1 other readings, most probable first, each with no alternatives. */
+  /** The other readings, most probable first, each with no alternatives. One may have a higher p than ipa. */
   alternatives: Word[];
 }
 
@@ -34,8 +34,7 @@ export declare class G2P {
   static fromBytes(bytes: Uint8Array | ArrayBuffer): Promise<G2P>;
   /**
    * The words of text with their readings, each with at most k - 1 alternatives. k is an integer from 1 to MAX_K, else
-   * RangeError. A text that is no string is a TypeError. The cache keeps the readings of one
-   * k, so keep one k per reader.
+   * RangeError. The cache keeps the readings of one k, so keep one k per reader.
    */
   read(text: string, k?: number): Word[];
   /** text with each word and number replaced by its IPA reading in context. A lone surrogate comes back as U+FFFD. */

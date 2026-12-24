@@ -1,6 +1,5 @@
-//! Fast, small and accurate grapheme-to-phoneme conversion: text to IPA, for German, English (American and
-//! British), French, Spanish, Italian, Brazilian Portuguese, Korean, Mandarin, Cantonese and Japanese. A [`Reader`]
-//! holds one language model.
+//! Fast, small and accurate grapheme-to-phoneme conversion: text to IPA for 11 languages. A [`Reader`] holds one
+//! language model.
 //!
 //! With the feature `models`, the shipped models are in the crate:
 //!

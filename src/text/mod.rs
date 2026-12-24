@@ -341,7 +341,7 @@ pub struct Word {
     pub end: usize,
     /// The reading ipa gives.
     pub reading: Reading,
-    /// The other readings, most probable first.
+    /// The other readings, most probable first. One may have a higher p than reading.
     pub alternatives: Vec<Reading>,
 }
 

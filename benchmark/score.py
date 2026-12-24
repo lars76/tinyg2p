@@ -27,7 +27,7 @@ glues them to the words around (tolo·tɕutʰɛk, p͈otɕa’ko of 보자’고,
 GLUE = {"Pd", "Sc", "Sm", "So"}
 DIGIT_EDGE = re.compile(r"(?<=\d)(?=\D)|(?<=\D)(?=\d)")
 """Where a sentence output is also cut: at hyphens and dashes and at currency, math and other symbols (Unicode
-categories GLUE; tone letters are modifier symbols, Sk, and stay), and between a digit and what is not a digit. So
+categories GLUE, but not tone letters, which are modifier symbols, Sk), and between a digit and what is not a digit. So
 text a system copies from the sentence comes apart from the readings it is glued to (Häagen-Dazs™tsyn˥ of
 Häagen-Dazs™專, G2-lɵy˨ of G2-類, ka˧$65 of 價$65)."""
 CJK = re.compile(r"[々-〇぀-ヿ㐀-䶿一-鿿豈-﫿\U00020000-\U0003ffff]")
