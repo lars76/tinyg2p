@@ -92,7 +92,9 @@ sandhi tones (sandhi)."""
 
 
 def bench(tag):
-    """Per sentence the sentence and its rows (start, end, word, gold). Each word is searched after the row before."""
+    """Per sentence the sentence and its rows (start, end, word, gold). Each word is searched after the row before.
+
+    The sentences are from the Leipzig Corpora Collection (CC BY 4.0) and Wikipedia (CC BY-SA 4.0)."""
     groups = []
     for r in (Path(__file__).parent / f"bench_{tag}.tsv").read_text(encoding="utf-8").splitlines():
         if r.startswith("> "):

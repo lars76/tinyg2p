@@ -175,5 +175,5 @@ if __name__ == "__main__":
         got = [r["tags"].get(t) for t in TAGS]
         acc[r["name"]] = [g and errors(t, g["out"], g["iso"]) for t, g in zip(TAGS, got)]
         speed[r["name"]] = [g and (n := round(g["speed"]), f"{n / 1000:.0f}k" if n >= 1000 else str(n)) for g in got]
-    order = sorted(acc, key=lambda n: statistics.mean(c[0] for c in acc[n] if c))
+    order = sorted(acc, key=lambda n: (n != "tinyg2p", statistics.mean(c[0] for c in acc[n] if c)))
     print(table({n: acc[n] for n in order}, min) + "\n\n" + table({n: speed[n] for n in order}, max))

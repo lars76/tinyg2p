@@ -1,11 +1,7 @@
 # tinyg2p
 
-Fast, small and accurate text to IPA, for Python, JavaScript and Rust. Each language is one small model file. For most
-languages the model is a conditional random field, a statistical model that picks the speech sounds (phones) and the
-stressed syllable of a word together. English and Portuguese add a small neural network for words with several readings,
-such as read and record, which looks at the words around them. Chinese, Cantonese and Japanese have no spaces between
-words. Their models split the text into words of a word list, then pick the reading of each word by the characters
-around it. Try it in the browser: [lars76.github.io/tinyg2p](https://lars76.github.io/tinyg2p/).
+Fast, small and accurate text to IPA for 11 languages, in Python, JavaScript and Rust. Each language is one small model
+file. Try it in the browser: [lars76.github.io/tinyg2p](https://lars76.github.io/tinyg2p/).
 
 ## Install
 
@@ -102,41 +98,30 @@ for a in &word.alternatives {
 | `it-IT` | Standard Italian (DiPI, modern) | 88 kB | 4,065 | 4.1 ms |
 | `pt-BR` | Brazilian Portuguese (São Paulo and Rio news speech) | 62 kB | 2,230 | 2.4 ms |
 | `ko-KR` | Standard Korean (표준 발음법) | 73 kB | 325 | 5.0 ms |
-| `zh-CN` | Standard Mandarin (普通话), simplified characters | 764 kB | none | 87 ms |
-| `yue` | Hong Kong Cantonese, traditional characters | 619 kB | none | 88 ms |
+| `zh-CN` | Standard Mandarin (普通话) | 764 kB | none | 87 ms |
+| `yue` | Hong Kong Cantonese | 619 kB | none | 88 ms |
 | `ja-JP` | Standard Japanese (Tokyo) | 1,455 kB | none | 443 ms |
 
 Exception words are read from a list instead of the model. Load is the time of the first `G2P(lang)` in a new Python
 process, the median of 7 runs on an AMD Ryzen 9 8945HS.
 
-`zh-CN` and `yue` read Latin words as English, `zh-CN` with the `en-US` model and `yue` with the `en-GB` model: iPhone
-is `ˈaɪfoʊn` in `zh-CN`. A lone letter reads as its name (A股 `ˈeɪ ku˨˩˦`). `ja-JP` and `ko-KR` say Latin words as
-Japanese and Korean speakers do: ATM is `eːtiːemɯ` (エーティーエム), iPhone `aiɸoɴ` (アイフォン), LG에서 `elt͈ɕiesʌ`. This
-covers common words and abbreviations. Other Latin words stay as written.
+`zh-CN` and `yue` read Latin words as English: iPhone is `ˈaɪfoʊn` in `zh-CN`. `ja-JP` and `ko-KR` say common Latin
+words and abbreviations as Japanese and Korean speakers do: iPhone is `aiɸoɴ` in `ja-JP`. Other Latin words stay as
+written.
 
-`zh-CN` also reads traditional characters (沒有 as 没有), `yue` simplified characters (话 as 話) and `ja-JP` old kanji
-forms (國 as 国).
-
-### Numbers
-
-Every model reads digits as the words a speaker says: amounts, years, dates, times, ordinals, money, signs and units
-after a number. `$3.50` reads `ˈθɹiː ˈdɑləɹz ənd ˈfɪfti ˈsɛnts`, `am 18.06.2023` reads `am ˈaxtseːntən ˈjuːni
-ˈtsvaɪtaʊzəntdʁaɪʊnttsvantsɪç`, `2个人` reads `ljaŋ˨˩˦ kɤ˥˩ʐən˧˥` and `3月末` reads `saɴɡatsɯmatsɯ`. Phone numbers and
-codes read digit by digit. English reads `2½` as two and a half. Other fractions (`1/2`) and powers (`x²`) stay as
-written. `read` gives each number as one `Word`.
+Numbers, dates, times and money are read as words: `$3.50` is `ˈθɹiː ˈdɑləɹz ənd ˈfɪfti ˈsɛnts`. Fractions (`1/2`) and
+powers (`x²`) stay as written.
 
 ## Accuracy
 
-Words read wrong per 100 words of the bench (described below), the best per language in bold. A word is wrong when its
-phones or its stressed syllable differ from the reference reading. Only the phones are scored in French and Korean,
-which mark no stress, and in cells marked *, where the other system marks stress on under a quarter of the words.
-Differences of notation are not counted (`judge` in `benchmark/score.py`). An empty cell means the system does not
-support the language.
+Words read wrong per 100 words, the best per language in bold. A word is wrong when its phones or its stressed syllable
+differ from the reference reading. French, Korean and the cells marked * are scored without stress. Differences of
+notation are not counted. An empty cell means the system does not support the language.
 
 | | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 0.83 |
 | tinyg2p | **2.04** | **1.42** | **1.44** | **1.01** | **0.69** | **1.41** | **1.22** | **0.40** | **0.74** | **1.29** | **0.71** |
+| pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 0.83 |
 | pyopenjtalk |  |  |  |  |  |  |  |  |  |  | 1.22 |
 | ToJyutping |  |  |  |  |  |  |  |  |  | 1.95 |  |
 | pypinyin |  |  |  |  |  |  |  |  | 2.50 |  |  |
@@ -154,31 +139,19 @@ support the language.
 | CharsiuG2P | 33.44 | 12.90 | 16.22 | 6.95 | 10.99* | 7.98* | 23.84* | 14.33 | 19.73 | 10.02 | 12.44 |
 | epitran | 38.50* |  |  | 32.84 | 10.95* | 25.11* | 75.16* | 19.57 |  |  |  |
 
-The bench has 502 sentences per language: 250 random sentences of the Leipzig Corpora Collection (CC BY 4.0) and 21
-from each of 12 Wikipedia articles on varied topics (CC BY-SA 4.0). Korean uses 502 Leipzig sentences. The bench,
-its scripts and the versions of the other systems are in
-[`benchmark/`](https://github.com/lars76/tinyg2p/tree/main/benchmark), where you can score your own system.
-
-In `zh-CN`, `yue` and `ja-JP` a word is a word of the bench's own segmentation, such as 北京大学 or the particle の. An
-output is matched to these words by its phones, so other word boundaries cost nothing. Tones count: a syllable with the
-wrong tone makes its word wrong. `score.py` forgives readings that the standard sources treat as the same: the Mandarin
-third tone and 一 and 不 written with or without their tone changes, 谁 as shéi or shuí, 个 neutral or in tone 4 after
-another syllable, and Japanese long vowels written as kana spell them (ou for oː, ei for eː). Leipzig has no Cantonese,
-so the first 250 `yue` sentences are traditional-script Chinese news and Wikipedia lines, written in Standard Written
-Chinese and read in Cantonese, and the 252 Wikipedia sentences come from the Cantonese Wikipedia. The `ja-JP` model was
-distilled from pyopenjtalk-plus, and the `ja-JP` gold follows the kana of OpenJTalk, so this bench favours both.
+The bench has 502 sentences per language from news and Wikipedia. It is in
+[`benchmark/`](https://github.com/lars76/tinyg2p/tree/main/benchmark), where you can score your own system. The `ja-JP`
+model was trained on readings of pyopenjtalk-plus, so the `ja-JP` bench favours both.
 
 ## Speed
 
-`ipa` on the bench in words per second, one thread, model loaded, empty cache, the fastest in bold. `read` takes 1.4
-to 1.9 times as long, as it also computes p, and `read(s, 3)` 1.8 to 3.5 times. One `ipa` call on the English bench
-repeated to 20 million words, one sentence per line, takes 2.3 s on all cores, most of them cache hits. The npm
-package is 1.0 to 1.5 times slower than the Python one. Measured on an AMD Ryzen 9 8945HS.
+Words per second of `ipa` on one thread of an AMD Ryzen 9 8945HS, the fastest in bold. `read` takes 1.4 to 1.9 times as
+long, and the npm package 1.0 to 1.5 times.
 
 | | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 28k |
 | tinyg2p | 124k | **233k** | **207k** | **242k** | 346k | **290k** | **267k** | 161k | **641k** | 666k | **590k** |
+| pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 28k |
 | pyopenjtalk |  |  |  |  |  |  |  |  |  |  | 109k |
 | ToJyutping |  |  |  |  |  |  |  |  |  | **905k** |  |
 | pypinyin |  |  |  |  |  |  |  |  | 113k |  |  |
