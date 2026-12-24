@@ -3,7 +3,7 @@
 
 use crate::dist::{Fast, Mode};
 use crate::model::classes::{ACCENT, APOSTROPHE, HYPHEN, UNIT, UNIT_JOIN};
-use crate::model::{Language, LetterName};
+use crate::model::{Language, LetterName, respelled};
 use crate::packed::Packed;
 use crate::stages::lookup::first_case;
 use crate::stages::scan::{Key, SPLIT, joiner, single_capital};
@@ -350,7 +350,7 @@ impl Language {
             }
         }
         let i = (2..letters.len().saturating_sub(1))
-            .find(|&i| letters[i - 2].is_alphabetic() && vowel_before(i) && run_at(i))?;
+            .find(|&i| run_at(i) && letters[i - 2].is_alphabetic() && vowel_before(i))?;
         Some(Step::Again(letters[..i].iter().chain([&SPLIT]).chain(&letters[i..]).collect()))
     }
 
@@ -420,7 +420,7 @@ impl Language {
         let w = p.word(self);
         let written = &w.written;
         // The respell rules of the model, in file order (model/mod.rs Respell).
-        let single = self.respell.iter().fold(written.to_lowercase(), |w, r| r.apply(w));
+        let single = respelled(&self.respell, written.to_lowercase());
         // The CRF and the segmenter read the word in the letters of the alphabet, only if the next rule needs it.
         let chars: Vec<char> = self.transliterate(&single).chars().collect();
         let voiced = || {

@@ -29,9 +29,14 @@ const JOINED: u32 = 0xE100;
 /// the letter offsets of its start and end plus NUMBER. A run has at most LONG letters, so the codes stay in plane 15.
 pub(crate) const NUMBER: u32 = 0xF0000;
 
+/// char::is_alphanumeric, which walks a long table for a Hangul syllable.
+fn alphanumeric(c: char) -> bool {
+    matches!(c, '가'..='힣') || c.is_alphanumeric()
+}
+
 /// A character inside a word: alphanumeric, or a combining mark other than a variation selector.
 pub(crate) fn is_letter(c: char) -> bool {
-    c.is_alphanumeric() || !c.is_ascii() && is_combining_mark(c) && !matches!(c, '\u{fe00}'..='\u{fe0f}')
+    alphanumeric(c) || !c.is_ascii() && is_combining_mark(c) && !matches!(c, '\u{fe00}'..='\u{fe0f}')
 }
 
 /// The zero-width characters: ZWSP, ZWNJ, ZWJ, WJ and the BOM.
@@ -229,7 +234,7 @@ fn address_end(
     }
     // An e-mail address: letters, digits and . _ % + - with one @, and a dot in the part after it.
     if run.0 <= i {
-        let part = |c: char| c.is_alphanumeric() || matches!(c, '.' | '_' | '%' | '+' | '-');
+        let part = |c: char| alphanumeric(c) || matches!(c, '.' | '_' | '%' | '+' | '-');
         let end = i + rest.find(|c: char| !part(c)).unwrap_or(rest.len());
         let host = s[end..].strip_prefix('@').map(|domain| {
             let n = domain.find(|c: char| !(c.is_alphanumeric() || matches!(c, '.' | '-'))).unwrap_or(domain.len());
@@ -528,8 +533,7 @@ impl<'a> Key<'a> {
 
 /// Whether the word w has two or more letters, all capitals.
 fn capitals(w: &str) -> bool {
-    w.chars().filter(|c| c.is_alphabetic()).count() >= 2
-        && w.chars().filter(|c| c.is_alphabetic()).all(char::is_uppercase)
+    w.chars().all(|c| c.is_uppercase() || !c.is_alphabetic()) && w.chars().filter(|c| c.is_uppercase()).nth(1).is_some()
 }
 
 /// Mark the words in capitals of each line of s on which at least half of the letters and at least two words are in
@@ -602,10 +606,10 @@ pub(crate) fn scan(s: &str, lang: &Language, nums: &[(usize, usize)]) -> Vec<Tok
     // A letter of another script that is no letter of the alphabet. Apostrophes and modifier letters (ʻ) are not
     // foreign.
     let foreign = |c: char| {
-        c.is_alphabetic()
-            && !is_combining_mark(c)
+        !lang.crf.index.contains_key(&c)
             && !lang.scripts.contains(&c.script())
-            && !lang.crf.index.contains_key(&c)
+            && c.is_alphabetic()
+            && !is_combining_mark(c)
             && !cl.is(c, APOSTROPHE | MODIFIER)
     };
     let (ending_marks, apostrophe) = (&lang.ending_marks, lang.crf.spelling.apostrophe);
@@ -613,7 +617,7 @@ pub(crate) fn scan(s: &str, lang: &Language, nums: &[(usize, usize)]) -> Vec<Tok
     let mut it = s.char_indices().peekable();
     let mut memo = (0, None);
     while let Some((i, c)) = it.next() {
-        if !c.is_alphanumeric() {
+        if !alphanumeric(c) {
             continue;
         }
         if let Some(e) = address_end(s, i, is_letter, |_| false, &mut memo) {
@@ -816,7 +820,7 @@ fn chains(s: &str, tokens: Vec<Token>, lang: &Language) -> Vec<Token> {
     while i < tokens.len() {
         // held: the last piece of the longest chain held, and the end of its token.
         let (mut key, mut held, mut j) = (String::new(), None, i);
-        while j < tokens.len() && j - i < 4 && short(&tokens[j]) && (j == i || dotted(&tokens[j - 1])) {
+        while j < tokens.len() && j - i < 4 && dotted(&tokens[i.max(j.saturating_sub(1))]) && short(&tokens[j]) {
             let t = &tokens[j];
             let gap = if j > i { &s[tokens[j - 1].end + 1..t.start] } else { "" };
             // Pieces are joined by nothing, a hyphen or one whitespace character that is no line break.

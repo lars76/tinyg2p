@@ -359,6 +359,7 @@ impl Runs {
         let mut rows: FxHashMap<Box<str>, Row> = FxHashMap::default();
         let mut letters: FxHashSet<char> = FxHashSet::default();
         let table = row_columns(text(&f.rows, binary)?, f.row_cost, scale)?;
+        rows.reserve(table.len());
         let ipa = text(&f.ipa.table, binary)?;
         let codec = match f.codec {
             CodecFile::Symbols { chars: at, char_symbols, join, neutral } => {
@@ -383,16 +384,28 @@ impl Runs {
                 Codec::Text(TextCodec { fold, table, chain, starts })
             }
         };
-        letters.extend(rows.keys().flat_map(|w| w.chars()));
-        let (mut map, mut pairs) = (FxHashMap::default(), FxHashMap::default());
-        let (mut keys, mut later) = (vec![], FxHashSet::default());
+        let later: FxHashSet<char> = f.map.values().flat_map(|v| v.chars().skip(1)).collect();
+        // longest is at most MAX_UNIT, as every row is (row_columns, text_rows).
+        let (mut heads, mut longest) = (FxHashSet::default(), 1);
+        for w in rows.keys() {
+            let (mut n, mut split) = (0, false);
+            for c in w.chars() {
+                letters.insert(c);
+                split |= later.contains(&c);
+                n += 1;
+            }
+            longest = longest.max(n);
+            if split {
+                heads.extend(w.char_indices().skip(1).map(|(at, _)| Box::from(&w[..at])));
+            }
+        }
+        let (mut map, mut pairs, mut keys) = (FxHashMap::default(), FxHashMap::default(), vec![]);
         for (k, v) in f.map {
             let forms: Box<[char]> = v.chars().collect();
             let Some(&first) = forms.first() else { return Err(format!("model runs map: the key {k:?} has no form")) };
             if letters.contains(&first) {
                 keys.push(k.clone());
             }
-            later.extend(forms[1..].iter().copied());
             let mut cs = k.chars();
             match (cs.next(), cs.next(), cs.next()) {
                 (Some(a), None, _) => map.insert(a, forms),
@@ -401,12 +414,6 @@ impl Runs {
             };
         }
         letters.extend(keys.iter().flat_map(|k| k.chars()));
-        let mut heads = FxHashSet::default();
-        for w in rows.keys().filter(|w| w.chars().any(|c| later.contains(&c))) {
-            heads.extend(w.char_indices().skip(1).map(|(at, _)| Box::from(&w[..at])));
-        }
-        // At most MAX_UNIT, as every row is (row_columns, text_rows).
-        let longest = rows.keys().map(|w| w.chars().count()).max().unwrap_or(0).max(1);
         let mut foreign = vec![];
         for x in f.foreign {
             refuse(x.tag.is_empty() || foreign.iter().any(|y: &Foreign| *y.tag == x.tag), || {
@@ -654,7 +661,9 @@ impl Runs {
         let n = t.len();
         let fs = |p: usize| forms.forms[p].unwrap_or(std::slice::from_ref(&t[p]));
         let mut best = vec![f64::INFINITY; n + 1];
-        let mut back: Vec<(usize, Vec<char>)> = vec![(0, vec![]); n + 1];
+        // per letter where the unit that ends before it starts, and its letters if not those of t
+        let mut back: Vec<(usize, Option<Vec<char>>)> = vec![(0, None); n + 1];
+        let (text, offs) = text_of(t);
         best[0] = 0.0;
         for i in 0..n {
             let b = best[i];
@@ -664,8 +673,8 @@ impl Runs {
             // the strings with a form of each letter from i on that may start a row with a later form (heads)
             let mut heads = vec![String::new()];
             for j in i + 1..=n.min(i + self.longest) {
-                let ext: Vec<String> =
-                    heads.iter().flat_map(|h| fs(j - 1).iter().map(move |&f| format!("{h}{f}"))).collect();
+                let with = |h: &String, f: char| [h.as_str(), f.encode_utf8(&mut [0; 4])].concat();
+                let ext: Vec<String> = heads.iter().flat_map(|h| fs(j - 1).iter().map(move |&f| with(h, f))).collect();
                 let (u, c) = if j == i + 1 {
                     let mut u = t[i];
                     if forms.other {
@@ -675,10 +684,9 @@ impl Runs {
                             }
                         }
                     }
-                    (vec![u], Some(self.letter_cost(u)))
+                    (Some(vec![u]), Some(self.letter_cost(u)))
                 } else {
-                    let plain: String = t[i..j].iter().collect();
-                    let (mut u, mut c) = (None, self.rows.get(plain.as_str()).map(|r| r.cost));
+                    let (mut u, mut c) = (None, self.rows.get(&text[offs[i]..offs[j]]).map(|r| r.cost));
                     for w in &ext {
                         if let Some(r) = self.rows.get(w.as_str())
                             && c.is_none_or(|c| r.cost < c)
@@ -686,7 +694,7 @@ impl Runs {
                             (u, c) = (Some(w), Some(r.cost));
                         }
                     }
-                    (u.map_or_else(|| t[i..j].to_vec(), |w| w.chars().collect()), c)
+                    (u.map(|w| w.chars().collect()), c)
                 };
                 if let Some(c) = c
                     && b + c < best[j]
@@ -699,8 +707,9 @@ impl Runs {
         }
         let (mut parts, mut j) = (vec![], n);
         while j > 0 {
-            parts.push(&back[j].1);
-            j = back[j].0;
+            let (i, u) = &back[j];
+            parts.push(u.as_deref().unwrap_or(&t[*i..j]));
+            j = *i;
         }
         parts.into_iter().rev().flatten().copied().collect()
     }
@@ -979,8 +988,7 @@ fn text_rows(
             c.2.push((cols[0], cols[1], cost));
         }
     }
-    let mut index: FxHashMap<String, usize> = FxHashMap::default();
-    let mut forms: Vec<(String, Vec<(String, f64)>)> = vec![];
+    let mut forms: FxHashMap<String, Vec<(String, f64)>> = FxHashMap::default();
     let mut made = 0;
     for (o, cost, rs, k) in &lemmas {
         let (cut, rcut, fs) = classes.get(*k).ok_or_else(|| format!("model lemma {o}: unknown class {k}"))?;
@@ -1013,17 +1021,15 @@ fn text_rows(
                 {
                     return Err(format!("model lemma {o}: the form {w} with other word starts"));
                 }
-                let i = *index.entry(w.clone()).or_insert_with(|| {
-                    forms.push((w, vec![]));
-                    forms.len() - 1
-                });
-                match forms[i].1.iter_mut().find(|x| x.0 == reading) {
+                let form = forms.entry(w).or_default();
+                match form.iter_mut().find(|x| x.0 == reading) {
                     Some(x) => x.1 += p,
-                    None => forms[i].1.push((reading, p)),
+                    None => form.push((reading, p)),
                 }
             }
         }
     }
+    rows.reserve(forms.len());
     for (w, mut g) in forms {
         let tot = g.iter().fold(0.0, |s, x| s + x.1);
         g.sort_by(|a, b| b.1.total_cmp(&a.1));

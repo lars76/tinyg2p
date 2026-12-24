@@ -75,6 +75,8 @@ pub struct Respell {
     pub at: At,
     pub from: String,
     pub to: String,
+    /// The letters of from (letter_bits).
+    pub letters: u64,
 }
 
 #[derive(Clone, Copy)]
@@ -84,9 +86,26 @@ pub enum At {
     Any,
 }
 
+/// A bit per letter of w. Letters can share a bit, so a word without all bits of a rule does not hold its letters.
+pub(crate) fn letter_bits(w: &str) -> u64 {
+    w.chars().fold(0, |m, c| m | 1 << (c as u32 % 64))
+}
+
+/// The lower-case word w with rules applied, in order.
+pub(crate) fn respelled(rules: &[Respell], mut w: String) -> String {
+    let mut held = letter_bits(&w);
+    for r in rules {
+        if r.letters & !held == 0 {
+            w = r.apply(w);
+            held = letter_bits(&w);
+        }
+    }
+    w
+}
+
 impl Respell {
     /// The lower-case word w with this rule applied, w itself, without a copy, where it does not hold the letters.
-    pub(crate) fn apply(&self, w: String) -> String {
+    fn apply(&self, w: String) -> String {
         let (from, to) = (self.from.as_str(), self.to.as_str());
         // A start that holds the hyphen is that of the whole word (^re-: re-enter, not store-bought).
         if matches!(self.at, At::Start) && from.contains('-') {

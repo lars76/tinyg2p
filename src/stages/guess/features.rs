@@ -172,20 +172,16 @@ impl KeySymbols {
         self.0.get(c as usize).copied().unwrap_or(0)
     }
 
-    pub fn add(&mut self, name: &str) {
-        for c in name.chars().skip_while(|&c| c != ' ') {
-            let i = c as usize;
-            // At most 106 symbols, below U+10000. A key with a character beyond that fails name_code.
-            if i < 1 << 16 && (self.1 as usize) < (1 << CODE_BITS) - 1 - HEADS.len() {
-                if self.0.len() <= i {
-                    self.0.resize(i + 1, 0);
-                }
-                if self.0[i] == 0 {
-                    self.1 += 1;
-                    self.0[i] = HEADS.len() as u8 + self.1;
-                }
-            }
+    /// The code of c, a new one if it has none yet.
+    fn add(&mut self, c: char) -> u8 {
+        let i = c as usize;
+        // At most 106 symbols, below U+10000. A key with a character beyond that fails name_code.
+        if self.code(c) == 0 && i < 1 << 16 && (self.1 as usize) < (1 << CODE_BITS) - 1 - HEADS.len() {
+            self.0.resize(self.0.len().max(i + 1), 0);
+            self.1 += 1;
+            self.0[i] = HEADS.len() as u8 + self.1;
         }
+        self.code(c)
     }
 }
 
@@ -371,14 +367,50 @@ impl Key for KeyCode {
     }
 }
 
-/// The code of a key name from the model file. None for an unknown head, an unknown character or a key too long.
-pub fn name_code(sym: &KeySymbols, name: &str) -> Option<u128> {
+/// The code of a key name from the model file, its characters added to sym. None for an unknown head, a character that
+/// can have no code or a key too long.
+pub fn name_code(sym: &mut KeySymbols, name: &str) -> Option<u128> {
     let cut = name.find(' ').unwrap_or(name.len());
     let head = KeyCode(HEADS.iter().position(|h| *h == &name[..cut])? as u128 + 1, 1, true);
-    name[cut..].chars().fold(head, |k, c| k.put(sym.code(c))).code()
+    name[cut..].chars().fold(head, |k, c| k.put(sym.add(c))).code()
 }
 
-/// Emit the stress keys of candidate q in group gi (see Head). None emits nothing.
+/// The keys one letter narrower than that of code c, without the first letter of its context and without the last one:
+/// the context is l_r (its _ stays), or the end or start of a SUFFIX or PREFIX. A key without a context has none.
+pub fn narrower(sym: &KeySymbols, c: u128) -> [Option<u128>; 2] {
+    let n = (u128::BITS - c.leading_zeros()).div_ceil(CODE_BITS);
+    let at = |i: u32| (c >> (CODE_BITS * (n - 1 - i))) as u8 & 0x7f;
+    let without = |i: u32| {
+        let low = CODE_BITS * (n - 1 - i);
+        c >> (low + CODE_BITS) << low | c & ((1 << low) - 1)
+    };
+    let find = |from: u32, x: char| (from..n).find(|&i| at(i) == sym.code(x));
+    match HEADS[at(0) as usize - 1] {
+        "SUFFIX" => [(n > 5).then(|| without(4)), None],
+        "PREFIX" => [(n > 5).then(|| without(n - 1)), None],
+        _ => {
+            let Some(under) = find(1, '_') else { return [None; 2] };
+            let end = find(under, ' ').unwrap_or(n);
+            [(under > 2).then(|| without(2)), (end > under + 1).then(|| without(end - 1))]
+        }
+    }
+}
+
+/// Call f with each context of up to WINDOW letters to the left and to the right, up to both in all. f says whether the
+/// model has the key of that context or a wider one. Where it has none, the wider contexts are left out.
+fn contexts(both: usize, mut f: impl FnMut(usize, usize) -> bool) {
+    let mut right = WINDOW;
+    for a in 0..=WINDOW.min(both) {
+        match (0..=right.min(both - a)).find(|&b| !f(a, b)) {
+            Some(0) => return,
+            Some(b) => right = b - 1,
+            None => {}
+        }
+    }
+}
+
+/// Emit the stress keys of candidate q in group gi (see Head). None emits nothing. f says whether the model has the key
+/// or one that is the same with a wider context (narrower).
 pub fn stress_keys<K: Key>(
     w: &[char],
     syl: &Syllables,
@@ -386,7 +418,7 @@ pub fn stress_keys<K: Key>(
     q: Option<usize>,
     gi: usize,
     spelling: &Spelling,
-    f: &mut impl FnMut(K),
+    f: &mut impl FnMut(K) -> bool,
 ) {
     let Some(q) = q else { return };
     let gs = &syl.groups;
@@ -394,10 +426,10 @@ pub fn stress_keys<K: Key>(
     let (from_end, from_start) = (gs.len() - gi, gi + 1);
     match from_end {
         1 => f(K::head(Head::Final)),
-        2 => {}
+        2 => false,
         3 => f(K::head(Head::Antepenult)),
         _ => f(K::head(Head::Preantepenult)),
-    }
+    };
     if from_start == 1 {
         f(K::head(Head::Initial));
     }
@@ -411,25 +443,15 @@ pub fn stress_keys<K: Key>(
     let s = &t.s;
     let word = &s[WINDOW..WINDOW + n];
     let suffix = part(part(K::head(Head::Suffix), t).int(t, from_end.min(5) as i64), t);
-    for k in 1..=n.min(6) {
-        f(all(suffix.clone(), &word[n - k..]));
-    }
+    (1..=n.min(6)).all(|k| f(all(suffix.clone(), &word[n - k..])));
     let prefix = part(part(K::head(Head::Prefix), t).int(t, from_start.min(5) as i64), t);
-    for k in 1..=n.saturating_sub(1).min(4) {
-        f(all(prefix.clone(), &word[..k]));
-    }
+    (1..=n.saturating_sub(1).min(4)).all(|k| f(all(prefix.clone(), &word[..k])));
     let (a2, b2) = (a + WINDOW, e + WINDOW);
-    for i in 0..=WINDOW {
-        for j in 0..=WINDOW {
-            let (l, r) = (&s[a2 - i..a2], &s[b2..b2 + j]);
-            if i + j > 0 {
-                f(all(part(around(part(K::head(Head::Group), t), t, l, r), t), &word[a..e]));
-            }
-            if e - a > 1 {
-                let k = part(around(part(K::head(Head::GroupLetter), t), t, l, r), t).int(t, (q - a) as i64);
-                f(all(part(k, t), &word[a..e]));
-            }
-        }
+    let near = |h, i, j| part(around(part(K::head(h), t), t, &s[a2 - i..a2], &s[b2..b2 + j]), t);
+    contexts(2 * WINDOW, |i, j| i + j == 0 || f(all(near(Head::Group, i, j), &word[a..e])));
+    if e - a > 1 {
+        let letter = (q - a) as i64;
+        contexts(2 * WINDOW, |i, j| f(all(part(near(Head::GroupLetter, i, j).int(t, letter), t), &word[a..e])));
     }
 }
 
@@ -440,26 +462,19 @@ pub fn letter_keys<K: Key>(
     spelling: &Spelling,
     syl: &Syllables,
     t: &KeyTable<K::S>,
-    f: &mut impl FnMut(K),
+    f: &mut impl FnMut(K) -> bool,
 ) {
     let (s, k, kn) = (&t.s, &t.k, &t.kn);
     let j = i + WINDOW;
     f(K::head(Head::Bias));
-    let window = part(K::head(Head::Window), t);
-    for a in 0..=WINDOW {
-        let mut key = all(window.clone(), &s[j - a..j]).sep(t.under);
-        for b in 0..=WINDOW - a {
-            if b > 0 {
-                key = key.put(s[j + b]);
-            }
-            if a + b > 0 {
-                f(key.clone());
-            }
-        }
-    }
+    let near = |h, x: &[K::S], a, b| around(part(K::head(h), t), t, &x[j - a..j], &x[j + 1..j + 1 + b]);
+    contexts(WINDOW, |a, b| a + b == 0 || f(near(Head::Window, s, a, b)));
     for (h, x) in [(Head::Kind, k), (Head::Class, kn)] {
-        for (a, b) in [(1, 0), (0, 1), (1, 1), (2, 0), (0, 2)] {
-            f(around(part(K::head(h), t), t, &x[j - a..j], &x[j + 1..j + 1 + b]));
+        let (left, right) = (f(near(h, x, 1, 0)), f(near(h, x, 0, 1)));
+        for (a, b, narrower) in [(1, 1, left && right), (2, 0, left), (0, 2, right)] {
+            if narrower {
+                f(near(h, x, a, b));
+            }
         }
     }
     f(around(part(K::head(Head::LetterKind), t), t, &s[j - 1..j], &k[j + 1..j + 2]));
@@ -479,7 +494,7 @@ pub fn q_keys<K: Key>(
     spelling: &Spelling,
     syl: &Syllables,
     t: &KeyTable<K::S>,
-    f: &mut impl FnMut(K),
+    f: &mut impl FnMut(K) -> bool,
 ) {
     let Some(q) = q else { return };
     let j = i + WINDOW;
@@ -501,9 +516,10 @@ pub fn q_keys<K: Key>(
     let (l, r) = (&t.s[j - 1..j], &t.s[j + 1..j + 2]);
     f(pos(part(K::head(Head::Distance), t)));
     let context = part(K::head(Head::DistanceContext), t);
-    f(pos(part(around(context.clone(), t, l, &[]), t)));
-    f(pos(part(around(context.clone(), t, &[], r), t)));
-    f(pos(part(around(context, t, l, r), t)));
+    let left = f(pos(part(around(context.clone(), t, l, &[]), t)));
+    if f(pos(part(around(context.clone(), t, &[], r), t))) && left {
+        f(pos(part(around(context, t, l, r), t)));
+    }
     if spelling.vowel_letters.contains(&w[i]) {
         let k = part(part(K::head(Head::StressedSyllableType), t).put(t.types[n]), t).int(t, (n == last) as i64);
         f(part(k, t).int(t, (d == 0) as i64));

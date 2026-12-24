@@ -53,16 +53,27 @@ impl TryFrom<String> for Template {
     }
 }
 
-/// The pairs of a map by the length of their key, longest first, then by key.
+/// The pairs of a map by the length of their key, longest first, then by key, and their places by first character.
 #[derive(Deserialize)]
 #[serde(from = "FxHashMap<String, T>")]
-pub struct Longest<T>(Vec<(String, T)>);
+pub struct Longest<T>(Vec<(String, T)>, FxHashMap<char, Vec<usize>>);
 
 impl<T> From<FxHashMap<String, T>> for Longest<T> {
     fn from(m: FxHashMap<String, T>) -> Longest<T> {
         let mut v: Vec<(String, T)> = m.into_iter().collect();
         v.sort_by(|a, b| b.0.len().cmp(&a.0.len()).then(a.0.cmp(&b.0)));
-        Longest(v)
+        let mut firsts: FxHashMap<char, Vec<usize>> = FxHashMap::default();
+        for (i, c) in v.iter().enumerate().filter_map(|(i, x)| Some((i, x.0.chars().next()?))) {
+            firsts.entry(c).or_default().push(i);
+        }
+        Longest(v, firsts)
+    }
+}
+
+impl<T> Longest<T> {
+    /// The pairs whose key has the first character of s, in order.
+    fn at(&self, s: &str) -> impl Iterator<Item = &(String, T)> {
+        s.chars().next().and_then(|c| self.1.get(&c)).into_iter().flatten().map(|&i| &self.0[i])
     }
 }
 
@@ -75,7 +86,7 @@ impl<T> std::ops::Deref for Longest<T> {
 
 impl<T> Default for Longest<T> {
     fn default() -> Longest<T> {
-        Longest(vec![])
+        Longest(vec![], FxHashMap::default())
     }
 }
 
@@ -244,7 +255,7 @@ struct Span<'a> {
     before: &'a str,
     after: &'a str,
     letters: &'a Letters<'a>,
-    /// The longest sign after the number (after_sign).
+    /// The longest sign after the number (after_signs).
     unit: Option<Sign<'a>>,
     /// The longest scale word after the number: its bytes, itself and its text (scales).
     scale: Option<(usize, &'a str, &'a str)>,
@@ -396,8 +407,9 @@ impl Numbers {
             _ => None,
         };
         let keys: FxHashSet<&str> = self.after.iter().map(|x| x.0.as_str()).collect();
+        let firsts: FxHashSet<char> = keys.iter().filter_map(|k| k.chars().next()).collect();
         let mut tails = FxHashMap::default();
-        for (w, r) in rows {
+        for (w, r) in rows.iter().filter(|x| x.0.starts_with(|c| firsts.contains(&c))) {
             let Some(k) = w.char_indices().skip(1).map(|x| &w[..x.0]).filter(|k| keys.contains(k)).last() else {
                 continue;
             };
@@ -535,8 +547,8 @@ impl Numbers {
             i = b;
             let near = s[..a].ends_with(is_digit) || s[b..].starts_with(is_digit);
             let Some(d) = self.numeral(&s[a..b]).filter(|_| !near) else { continue };
-            if let Some(n) = self.after.iter().find_map(|(k, _)| self.after_sign(&s[b..], k, letters)) {
-                found.push((a, b, d, n));
+            if let Some(x) = self.after_signs(&self.after, &s[b..], letters).next() {
+                found.push((a, b, d, x.0));
             }
         }
         let mut out: Vec<(usize, usize, String)> = vec![];
@@ -665,7 +677,7 @@ impl Numbers {
         };
         let unit = || {
             [&self.cues.amount_after, &self.cues.currency].iter().any(|y| letters.starts(rest, y).is_some())
-                || self.after.iter().any(|(k, _)| self.after_sign(rest, k, letters).is_some())
+                || self.after_signs(&self.after, rest, letters).next().is_some()
         };
         let apart = x.after.is_empty() && (rest.starts_with(|c| letters.glued(c)) || unit());
         let joined = x.before.is_empty() && head.ends_with(|c| letters.glued(c));
@@ -755,10 +767,7 @@ impl Numbers {
             before,
             after,
             letters,
-            unit: self.after.iter().find_map(|(k, x)| {
-                let n = self.after_sign(after, k, letters)?;
-                (!(k.starts_with(QUOTES) && quoted(before))).then_some((n, &x[..], k))
-            }),
+            unit: self.after_signs(&self.after, after, letters).find(|x| !(x.2.starts_with(QUOTES) && quoted(before))),
             scale,
             lead,
             currency,
@@ -792,7 +801,7 @@ impl Numbers {
     /// A number with a reading of its own (5·18), where no letter, further number or sign touches it (not 4·3%).
     fn fixed(&self, x: &Span) -> Rule {
         let text = &x.s[x.a..];
-        let (n, w) = self.fixed.iter().find_map(|(k, w)| {
+        let (n, w) = self.fixed.at(x.t).find_map(|(k, w)| {
             let mut cs = text.chars();
             let same = k.chars().all(|x| cs.next().is_some_and(|c| c == x || ascii(c) == x));
             same.then_some((text.len() - cs.as_str().len() - (k.len() - k.trim_end().len()), w))
@@ -802,13 +811,13 @@ impl Numbers {
             !is_digit(c) && !x.letters.glued(c) && (c.is_alphanumeric() || !l.next().is_some_and(is_digit))
         });
         let mut cs = r.chars();
-        let other = |(k, x): &(String, Vec<Template>)| x[0].last().is_some_and(|y| y.0 != *k);
+        let other = |(_, x, k): Sign| x[0].last().is_some_and(|y| y.0 != *k);
         let right = cs.next().is_none_or(|c| {
             !is_digit(c)
                 && !x.letters.glued(c)
                 && (c.is_whitespace()
                     || (c.is_alphanumeric() || !cs.next().is_some_and(is_digit))
-                        && !self.after.iter().any(|y| other(y) && self.after_sign(r, &y.0, x.letters).is_some()))
+                        && !self.after_signs(&self.after, r, x.letters).any(other))
         });
         (left && right).then(|| Some((x.a, x.a + n, w.clone())))
     }
@@ -964,11 +973,11 @@ impl Numbers {
         let n = named(last, after);
         // A sign that touches the time or is a time word adds its text after the number (10:30am). A unit adds nothing,
         // as the time names its hour (18:15 h).
-        let sign =
-            self.after.iter().filter(|_| hour_word || after.starts_with(|c| letters.glued(c))).find_map(|(k, x)| {
-                let said = &x[0].last().filter(|y| !y.0.is_empty())?.0;
-                Some((self.after_sign(after, k, letters)?, if x.len() > 1 { "" } else { &said[..] }))
-            });
+        let touches = hour_word || after.starts_with(|c| letters.glued(c));
+        let sign = self.after_signs(&self.after, after, letters).filter(|_| touches).find_map(|(n, x, _)| {
+            let said = &x[0].last().filter(|y| !y.0.is_empty())?.0;
+            Some((n, if x.len() > 1 { "" } else { &said[..] }))
+        });
         let cue = || letters.ends(before, &self.cues.time_before).is_some() || hour_word;
         // The end of a range with spaces or in words names the hour for both (17.30 - 18.15 Uhr, 9.30 bis 10.15 Uhr).
         let later = || {
@@ -1206,10 +1215,8 @@ impl Numbers {
         }
         // A scale word and a currency sign after (3 Mrd. €).
         if let Some((k, tail)) = &scale
-            && let Some((n, y)) = self.after.iter().find_map(|(c, y)| {
-                let money = self.before.iter().any(|y| y.0 == *c);
-                Some((self.after_sign(&after[*k..], c, x.letters).filter(|_| money)?, y))
-            })
+            && let Some((n, y, _)) =
+                self.after_signs(&self.after, &after[*k..], x.letters).find(|x| self.before.iter().any(|y| y.0 == *x.2))
         {
             // One of a scale word has its own template (eine Million Euro).
             let own = x.unit.filter(|y| v.int == 1 && v.frac.is_none() && y.0 == *k).and_then(|y| y.1.get(1));
@@ -1222,10 +1229,8 @@ impl Numbers {
         // An after sign that a digit follows (1日3回: per day), where no earlier span stands before it (3月1日10時 is a
         // date).
         let dated = x.from > 0 && x.before.chars().all(space);
-        for (k, y) in self.after_digit.iter().filter(|_| !dated) {
-            if let Some(n) = self.after_sign(after, k, x.letters)
-                && after[n..].starts_with(is_digit)
-            {
+        for (n, y, k) in self.after_signs(&self.after_digit, after, x.letters).filter(|_| !dated) {
+            if after[n..].starts_with(is_digit) {
                 // The space at the end of the sign stays in the text (3대 0). One only in the template parts the word
                 // from the next number (7월12일).
                 let part = !k.ends_with(' ') && y[0].last().is_some_and(|x| x.0.ends_with(' '));
@@ -1326,18 +1331,29 @@ impl Numbers {
         }
     }
 
-    /// The bytes of the after sign k at the start of after. A tight one must touch the number (1960s, not 46 s). One
-    /// that may stand before a number too belongs to the next number where only that one touches it ($20 $15).
-    fn after_sign(&self, after: &str, k: &String, letters: &Letters) -> Option<usize> {
-        let n = letters.starts(after, &[k])?;
-        let space = after.starts_with(char::is_whitespace);
-        let next = space && after[n..].starts_with(is_digit);
-        // A sign that ends in a digit (the 1/2 of 2 1/2) is no part of a longer number (24 1/2/2020).
-        let sign = after[n..].strip_prefix(|c: char| !c.is_whitespace() && !is_letter(c) && !is_digit(c));
-        if k.ends_with(is_digit) && sign.unwrap_or(&after[n..]).starts_with(is_digit) {
-            return None;
-        }
-        (!(space && self.tight.contains(k)) && (!next || !self.before.iter().any(|x| x.0 == *k))).then_some(n)
+    /// The signs of list at the start of after, the longest first. A tight one must touch the number (1960s, not 46 s).
+    /// One that may stand before a number too belongs to the next number where only that one touches it ($20 $15).
+    fn after_signs<'a>(
+        &'a self,
+        list: &'a Longest<Vec<Template>>,
+        after: &'a str,
+        letters: &'a Letters,
+    ) -> impl Iterator<Item = Sign<'a>> {
+        let spaced = after.starts_with(char::is_whitespace);
+        list.at(after.strip_prefix(space).unwrap_or(after)).filter_map(move |(k, x)| {
+            let n = letters.starts(after, &[k])?;
+            let next = spaced && after[n..].starts_with(is_digit);
+            // A sign that ends in a digit (the 1/2 of 2 1/2) is no part of a longer number (24 1/2/2020).
+            let sign = after[n..].strip_prefix(|c: char| !c.is_whitespace() && !is_letter(c) && !is_digit(c));
+            if k.ends_with(is_digit) && sign.unwrap_or(&after[n..]).starts_with(is_digit) {
+                return None;
+            }
+            (!(spaced && self.tight.contains(k)) && (!next || !self.before.iter().any(|x| x.0 == *k))).then_some((
+                n,
+                &x[..],
+                k,
+            ))
+        })
     }
 
     /// The ordinal rule set by the word before the number and the one after it (der Oktober), else by the one before.

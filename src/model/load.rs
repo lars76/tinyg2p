@@ -5,7 +5,7 @@
 
 use crate::model::classes::{Classes, ClassesFile, UNIT};
 use crate::model::runs::{Codec, Runs, RunsFile};
-use crate::model::{At, Ending, Language, LetterName, Marks, Respell};
+use crate::model::{At, Ending, Language, LetterName, Marks, Respell, letter_bits};
 use crate::packed::{MAX, Packed};
 use crate::stages::context::{Context, ContextFile, PairMap};
 use crate::stages::guess::crf::{Crf, LetterFile};
@@ -194,11 +194,12 @@ struct MarksFile {
 
 /// A respell rule of the file: "^from", "from$" or "from", and the sequence it is read as. from may not be empty.
 fn respell((a, to): (String, String)) -> Result<Respell, String> {
-    let r = match (a.strip_prefix('^'), a.strip_suffix('$')) {
-        (Some(from), _) => Respell { at: At::Start, from: from.into(), to },
-        (_, Some(from)) => Respell { at: At::End, from: from.into(), to },
-        _ => Respell { at: At::Any, from: a, to },
+    let (at, from) = match (a.strip_prefix('^'), a.strip_suffix('$')) {
+        (Some(from), _) => (At::Start, from),
+        (_, Some(from)) => (At::End, from),
+        _ => (At::Any, &a[..]),
     };
+    let r = Respell { at, from: from.into(), to, letters: letter_bits(from) };
     refuse(r.from.is_empty(), || "model respell: an empty letter sequence".into())?;
     if r.from.starts_with('^') || r.from.ends_with('$') {
         return Err(format!("model respell {}: a second anchor ^ or $", r.from));

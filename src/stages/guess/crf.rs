@@ -8,11 +8,12 @@
 //! - Key: a named property of the spelling (features.rs Head), its head and its parts (WINDOW a_b). Only q keys read q.
 //! - Row: the weights of one key for all labels of one letter.
 
-use crate::dist::{argmax, logaddexp};
-use crate::model::load::{bounded, refuse};
+use crate::dist::logaddexp;
+use crate::model::load::{bounded, none, refuse};
 use crate::stages::guess::features::{self, KeyCode, KeySymbols, KeyTable, Spelling, Syllables, name_code};
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 use serde::Deserialize;
+use std::collections::BTreeMap;
 use std::hash::{BuildHasherDefault, Hasher};
 
 /// A map from key code. FxHash hashes a u128 in 32-bit steps on wasm32 and its values cluster. This hash folds the code
@@ -81,17 +82,37 @@ pub(crate) struct LetterFile {
     /// The labels this letter may take, each its phones joined by dots, "" for silent. The first has no weights.
     labels: Vec<String>,
     /// Key name to {label: weight}. A label without an entry has weight 0 in that row.
-    rows: FxHashMap<String, FxHashMap<String, f64>>,
+    rows: FxHashMap<String, BTreeMap<String, f64>>,
 }
 
 /// The most labels of all letters together. The transitions of 2,048 labels take 64 MiB.
 const LABELS: usize = 2048;
 
+/// The largest weight, so that no score overflows and ROUNDING holds.
+const WEIGHT: f64 = 1e4;
+
+/// More than two sums of the same scores in another order can differ by.
+const ROUNDING: f64 = 1e-6;
+
 /// The code of the key k of a letter row or a stress weight (features.rs name_code).
-fn key_code(symbols: &KeySymbols, k: &str) -> Result<u128, String> {
+fn key_code(symbols: &mut KeySymbols, k: &str) -> Result<u128, String> {
     name_code(symbols, k).ok_or_else(|| {
         format!("model key {k}: an unknown head, a character above U+FFFF or past the 106 symbols, or too long")
     })
+}
+
+/// Give m the value none at every key that is narrower than one of its keys (features.rs narrower), so the key functions
+/// can stop where m has no key.
+fn add_narrower<V: Copy>(symbols: &KeySymbols, m: &mut KeyMap<V>, none: V) {
+    let mut todo: Vec<u128> = m.keys().copied().collect();
+    while let Some(c) = todo.pop() {
+        for k in features::narrower(symbols, c).into_iter().flatten() {
+            m.entry(k).or_insert_with(|| {
+                todo.push(k);
+                none
+            });
+        }
+    }
 }
 
 /// A labelling of a word by the CRF: the stressed letter (None without a vowel letter), log p(q, y | w) and the labels.
@@ -102,14 +123,24 @@ pub struct Labels<'a> {
     pub labels: Vec<&'a [Box<str>]>,
 }
 
-#[derive(Default)]
-pub struct Scratch {
-    alpha: Vec<f64>,
-    next_alpha: Vec<f64>,
+/// A chain over a word. Label b of letter p is the state off[p] + b, and the tables hold a value per state.
+struct Chain {
+    /// The number of each letter of the word.
+    ids: Vec<usize>,
+    off: Vec<usize>,
+    /// The scores u.
+    nodes: Vec<f64>,
+    /// The score of the best path that ends in the state.
     best: Vec<f64>,
-    next_best: Vec<f64>,
-    back: Vec<usize>,
+    /// The forward messages, scaled to sum 1 per letter, so none overflows.
+    alpha: Vec<f64>,
+    /// The paths to each state found so far (Crf::ranked), at state * n + rank, and how many.
+    ranks: Vec<(f64, usize, usize)>,
+    found: Vec<usize>,
 }
+
+/// A path found: its score, the stressed letter and a label per letter.
+type Path = (f64, Option<usize>, Vec<usize>);
 
 impl Crf {
     /// The CRF of the model file (load.rs File), with the spelling section. Letter weights become one row of (label,
@@ -122,13 +153,10 @@ impl Crf {
     ) -> Result<Crf, String> {
         let (names, files): (Vec<char>, Vec<LetterFile>) = letters.into_iter().unzip();
         let index: FxHashMap<char, usize> = names.iter().enumerate().map(|(i, &c)| (c, i)).collect();
-        let mut symbols = KeySymbols::default();
-        files
-            .iter()
-            .flat_map(|l| l.rows.keys())
-            .chain(stress_weights.iter().map(|x| &x.0))
-            .for_each(|k| symbols.add(k));
-        let (mut letters, mut raw) = (vec![], vec![]);
+        let rows = files.iter().flat_map(|l| l.rows.values().flat_map(BTreeMap::values));
+        let mut all = rows.chain(transition_rows.iter().map(|x| &x.3)).chain(stress_weights.iter().map(|x| &x.1));
+        none(all.find(|v| v.abs() > WEIGHT), |v| format!("model weight {v:e}: beyond {WEIGHT}"))?;
+        let (mut letters, mut raw, mut symbols) = (vec![], vec![], KeySymbols::default());
         for (c, l) in names.iter().zip(files) {
             // The CRF takes the first label of a letter where no weight speaks for another one.
             refuse(l.labels.is_empty(), || format!("model letter {c}: no labels"))?;
@@ -140,8 +168,9 @@ impl Crf {
                     let bad = || format!("model letter {c} key {k}: {a:?} is not one of its labels");
                     w.push((l.labels.iter().position(|x| x == a).ok_or_else(bad)?, v));
                 }
-                rows.insert(key_code(&symbols, k)?, (from, w.len()));
+                rows.insert(key_code(&mut symbols, k)?, (from, w.len()));
             }
+            add_narrower(&symbols, &mut rows, (0, 0));
             let labels: Vec<Vec<Box<str>>> =
                 l.labels.iter().map(|x| x.split_terminator('.').map(Box::from).collect()).collect();
             let is_vowel = labels.iter().map(|y| y.iter().any(|p| spelling.vowel(p))).collect();
@@ -178,15 +207,12 @@ impl Crf {
                 transitions.push(Transition { score, exp_score, max });
             }
         }
-        let mut seen = FxHashSet::default();
-        if let Some((k, _)) = stress_weights.iter().find(|(k, _)| !seen.insert(k.as_str())) {
-            return Err(format!("model stress_weights key {k}: twice"));
+        let mut stress = KeyMap::default();
+        for (i, (k, v)) in stress_weights.iter().enumerate() {
+            let twice = stress.insert(key_code(&mut symbols, k)?, (i, *v)).is_some();
+            refuse(twice, || format!("model stress_weights key {k}: twice"))?;
         }
-        let stress = stress_weights
-            .iter()
-            .enumerate()
-            .map(|(i, (k, v))| Ok((key_code(&symbols, k)?, (i, *v))))
-            .collect::<Result<_, String>>()?;
+        add_narrower(&symbols, &mut stress, (0, 0.0));
         Ok(Crf { letters, index, transitions, stress, symbols, spelling })
     }
 
@@ -195,13 +221,13 @@ impl Crf {
         w.iter().all(|c| self.index.contains_key(c))
     }
 
-    /// Add to scores (one per label) the row of key k, if the letter has it.
-    fn add_row(l: &Letter, scores: &mut [f64], k: KeyCode) {
-        if let Some(&(a, b)) = k.code().and_then(|c| l.rows.get(&c)) {
-            for &(k, v) in &l.w[a..b] {
-                scores[k] += v;
-            }
+    /// Add to scores (one per label) the row of key k. Whether the letter has one.
+    fn add_row(l: &Letter, scores: &mut [f64], k: KeyCode) -> bool {
+        let row = k.code().and_then(|c| l.rows.get(&c));
+        for &(k, v) in row.map_or(&[][..], |&(a, b)| &l.w[a..b]) {
+            scores[k] += v;
         }
+        row.is_some()
     }
 
     /// σ(w, q) for every candidate q. The weights are summed in stored order, whatever the order of the keys.
@@ -212,7 +238,9 @@ impl Crf {
             .map(|&(q, gi)| {
                 hit.clear();
                 features::stress_keys(w, syl, table, q, gi, &self.spelling, &mut |k: KeyCode| {
-                    hit.extend(k.code().and_then(|c| self.stress.get(&c)));
+                    let weight = k.code().and_then(|c| self.stress.get(&c));
+                    hit.extend(weight);
+                    weight.is_some()
                 });
                 hit.sort_by_key(|x| x.0);
                 (q, hit.iter().fold(0.0, |x, y| x + y.1))
@@ -220,145 +248,110 @@ impl Crf {
             .collect()
     }
 
-    /// One chain: the forward and the Viterbi pass over node scores nodes (states of position p at `off[p]..off[p +
-    /// 1]`). Returns the best path score, log Z and the best path. The forward messages are scaled to sum 1, so none
-    /// overflows.
-    fn forward_viterbi(
-        &self,
-        nodes: &[f64],
-        off: &[usize],
-        ids: &[usize],
-        t: &mut Scratch,
-        with_z: bool,
-    ) -> (f64, f64, Vec<usize>) {
-        let k0 = off[1];
-        t.alpha.clear();
-        t.alpha.resize(k0, 1.0);
-        t.best.clear();
-        t.best.extend_from_slice(&nodes[..k0]);
-        t.back.clear();
-        t.back.resize(off[ids.len()], 0);
+    /// The transitions into letter p of a word with the letters ids.
+    fn transition(&self, ids: &[usize], p: usize) -> &Transition {
+        &self.transitions[ids[p - 1] * self.letters.len() + ids[p]]
+    }
+
+    /// The Viterbi pass over the nodes of t, and with_z the forward pass. Returns log Z, 0 without the forward pass.
+    /// Both go through a transition matrix row by row, so that the compiler can add several labels at once.
+    fn pass(&self, t: &mut Chain, with_z: bool) -> f64 {
         let mut log_z = 0.0;
-        for p in 0..ids.len() {
-            let node = &nodes[off[p]..off[p + 1]];
+        for p in 0..t.ids.len() {
+            let (from, to) = (t.off[p], t.off[p + 1]);
+            let node = &t.nodes[from..to];
+            let (best_before, best) = t.best[..to].split_at_mut(from);
+            let (alpha_before, alpha) = t.alpha[..to].split_at_mut(from);
             let mut shift = 0.0;
-            if p > 0 {
-                let (n_prev, k) = (t.best.len(), node.len());
-                let tr = &self.transitions[ids[p - 1] * self.letters.len() + ids[p]];
-                let from = &mut t.back[off[p]..off[p + 1]];
-                t.next_best.resize(k, 0.0);
-                // Written twice, so that the loop without the forward sum (best_labels) has no test per cell.
-                if with_z {
-                    t.next_alpha.resize(k, 0.0);
-                    let column = |b: usize| {
-                        let (mut sum, mut top, mut at) = (0.0, t.best[0] + tr.score[b], 0);
-                        for a in 0..n_prev {
-                            sum += t.alpha[a] * tr.exp_score[a * k + b];
-                            if t.best[a] + tr.score[a * k + b] > top {
-                                (top, at) = (t.best[a] + tr.score[a * k + b], a);
-                            }
-                        }
-                        (sum, top, at)
-                    };
-                    for b in 0..k {
-                        let (sum, top, at) = column(b);
-                        (t.next_alpha[b], from[b], t.next_best[b]) = (sum, at, top + node[b]);
-                    }
-                    std::mem::swap(&mut t.alpha, &mut t.next_alpha);
-                } else {
-                    for b in 0..k {
-                        let (mut top, mut at) = (t.best[0] + tr.score[b], 0);
-                        for a in 1..n_prev {
-                            let v = t.best[a] + tr.score[a * k + b];
-                            if v > top {
-                                (top, at) = (v, a);
-                            }
-                        }
-                        (from[b], t.next_best[b]) = (at, top + node[b]);
+            if p == 0 {
+                best.copy_from_slice(node);
+                alpha.fill(1.0);
+            } else {
+                let (tr, before) = (self.transition(&t.ids, p), t.off[p - 1]);
+                best.fill(f64::NEG_INFINITY);
+                for (x, row) in best_before[before..].iter().zip(tr.score.chunks_exact(node.len())) {
+                    for ((top, e), u) in best.iter_mut().zip(row).zip(node) {
+                        let y = x + (e + u);
+                        *top = if y > *top { y } else { *top };
                     }
                 }
-                std::mem::swap(&mut t.best, &mut t.next_best);
+                if with_z {
+                    alpha.fill(0.0);
+                    for (x, row) in alpha_before[before..].iter().zip(tr.exp_score.chunks_exact(node.len())) {
+                        alpha.iter_mut().zip(row).for_each(|(sum, e)| *sum += x * e);
+                    }
+                }
                 shift = tr.max;
             }
             if with_z {
                 let m = node.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-                for (x, y) in t.alpha.iter_mut().zip(node) {
-                    *x *= libm::exp(y - m);
-                }
-                let total = t.alpha.iter().sum::<f64>();
-                for x in t.alpha.iter_mut() {
-                    *x /= total;
-                }
+                alpha.iter_mut().zip(node).for_each(|(x, u)| *x *= libm::exp(u - m));
+                let total = alpha.iter().sum::<f64>();
+                alpha.iter_mut().for_each(|x| *x /= total);
                 log_z = log_z + libm::log(total) + m + shift;
             }
         }
-        let mut k = argmax(&t.best);
-        let top = t.best[k];
-        let mut path = vec![k; ids.len()];
-        for p in (1..ids.len()).rev() {
-            k = t.back[off[p] + k];
-            path[p - 1] = k;
-        }
-        (top, log_z, path)
+        log_z
     }
 
-    /// The n best label paths of one chain over nodes (as in forward_viterbi), best first, each with its score. The
-    /// table holds (score, previous state, rank of the previous path) at `(state * n) + rank`, kept the number per
-    /// state. On a tie the path found first comes first.
-    fn kbest_chain(&self, nodes: &[f64], off: &[usize], ids: &[usize], n: usize) -> Vec<(f64, Vec<usize>)> {
-        let states = off[ids.len()];
-        let mut table = vec![(0.0, 0, 0); states * n];
-        let mut kept = vec![0; states];
-        for (b, &v) in nodes[..off[1]].iter().enumerate() {
-            if v.is_finite() {
-                (table[b * n], kept[b]) = ((v, 0, 0), 1);
-            }
+    /// The path of rank r (0 the best) to a state of letter p: its score, the state before and the rank of the path to
+    /// that one. None if there are fewer paths. The state after the last letter ends every path. The paths of a state
+    /// are found one by one when asked for (Huang and Chiang 2005), so few states ever get a second one. On a tie the
+    /// lower label before comes first.
+    fn ranked(&self, t: &mut Chain, n: usize, p: usize, state: usize, r: usize) -> Option<(f64, usize, usize)> {
+        if p == 0 {
+            return Some((t.best[state], 0, 0)).filter(|x| r == 0 && x.0 > f64::NEG_INFINITY);
         }
-        let mut c: Vec<(f64, usize, usize)> = vec![];
-        for p in 1..ids.len() {
-            let (k, tr) = (off[p + 1] - off[p], &self.transitions[ids[p - 1] * self.letters.len() + ids[p]]);
-            for b in 0..k {
-                let (to, v) = (off[p] + b, nodes[off[p] + b]);
-                if !v.is_finite() {
-                    continue;
+        let (first, at) = (t.off[p - 1], t.off[p]);
+        // The transitions, the labels of letter p and the score of the state. After the last letter all are 0.
+        let into = (p < t.ids.len()).then(|| (&self.transition(&t.ids, p).score, t.off[p + 1] - at, t.nodes[state]));
+        while t.found[state] <= r {
+            let mut next = (f64::NEG_INFINITY, 0, 0);
+            for from in first..at {
+                let rank = t.ranks[state * n..][..t.found[state]].iter().filter(|x| x.1 == from).count();
+                let best =
+                    if rank == 0 { Some(t.best[from]) } else { self.ranked(t, n, p - 1, from, rank).map(|x| x.0) };
+                let edge = into.map_or(0.0, |(e, labels, u)| e[(from - first) * labels + state - at] + u);
+                if let Some(x) = best.filter(|x| x + edge > next.0) {
+                    next = (x + edge, from, rank);
                 }
-                c.clear();
-                // Each list of a state is sorted, so its first entry that does not beat the n-th kept ends it.
-                for a in 0..off[p] - off[p - 1] {
-                    let from = off[p - 1] + a;
-                    let edge = tr.score[a * k + b] + v;
-                    for r in 0..kept[from] {
-                        let x = table[from * n + r].0 + edge;
-                        if c.len() == n && x.total_cmp(&c[n - 1].0).is_le() {
-                            break;
-                        }
-                        let at = c.partition_point(|y| y.0.total_cmp(&x).is_ge());
-                        if c.len() == n {
-                            c.pop();
-                        }
-                        c.insert(at, (x, from, r));
-                    }
-                }
-                table[to * n..to * n + c.len()].copy_from_slice(&c);
-                kept[to] = c.len();
             }
+            if next.0 == f64::NEG_INFINITY {
+                return None;
+            }
+            t.ranks[state * n + t.found[state]] = next;
+            t.found[state] += 1;
         }
-        let last = off[ids.len() - 1];
-        c.clear();
-        c.extend((last..states).flat_map(|s| (0..kept[s]).map(move |r| (0.0, s, r))));
-        c.iter_mut().for_each(|x| x.0 = table[x.1 * n + x.2].0);
-        c.sort_by(|x, y| y.0.total_cmp(&x.0));
-        c.truncate(n);
-        c.iter()
-            .map(|&(score, mut s, mut r)| {
-                let mut path = vec![0; ids.len()];
-                for p in (0..ids.len()).rev() {
-                    path[p] = s - off[p];
-                    (_, s, r) = table[s * n + r];
-                }
-                (score, path)
-            })
-            .collect()
+        Some(t.ranks[state * n + r])
+    }
+
+    /// Put the paths of the chain t with stress q, whose score is s, into top, the n best paths of all chains so far,
+    /// best first. Of two paths with one score that of the later chain comes first.
+    fn paths(&self, t: &mut Chain, (q, s): (Option<usize>, f64), n: usize, top: &mut Vec<Path>) {
+        let len = t.ids.len();
+        t.found.fill(0);
+        let mut best = f64::INFINITY;
+        for r in 0..n {
+            let Some((x, mut state, mut rank)) = self.ranked(t, n, len, t.off[len], r) else { return };
+            if top.len() == n && s + x < top[n - 1].0 - ROUNDING {
+                return;
+            }
+            let mut path = vec![0; len];
+            for p in (0..len).rev() {
+                path[p] = state - t.off[p];
+                (_, state, rank) = self.ranked(t, n, p, state, rank).expect("a path found");
+            }
+            // The best path is summed from the left, and no tied path may come out a rounding step above it.
+            let edge = |p: usize| match p {
+                0 => 0.0,
+                _ => self.transition(&t.ids, p).score[path[p - 1] * (t.off[p + 1] - t.off[p]) + path[p]],
+            };
+            let left = |x: f64, p: usize| x + edge(p) + t.nodes[t.off[p] + path[p]];
+            best = if r == 0 { (0..len).fold(0.0, left) } else { best };
+            let score = s + if r == 0 { best } else { x.min(best) };
+            top.insert(top.partition_point(|y| y.0 > score || y.0 == score && y.1 == q), (score, q, path));
+            top.truncate(n);
+        }
     }
 
     /// The most probable reading of w: the q with the largest σ(w, q) + V_q, V_q the Viterbi score given q. Its log
@@ -396,76 +389,26 @@ impl Crf {
             let (l, r) = (&self.letters[ids[i]], &mut base[off[i]..off[i + 1]]);
             features::letter_keys(w, i, &self.spelling, &syl, &table, &mut |k| Self::add_row(l, r, k));
         }
-        let (mut nodes, mut t) = (vec![0.0; base.len()], Scratch::default());
-        // The node scores of every chain, one after the other, for kbest_chain.
-        let mut kept: Vec<f64> = vec![];
-        let chains: Vec<_> = cands
-            .into_iter()
-            .map(|(q, s)| {
-                nodes.copy_from_slice(&base);
-                for i in 0..w.len() {
-                    let r = &mut nodes[off[i]..off[i + 1]];
-                    let l = &self.letters[ids[i]];
-                    features::q_keys(w, i, q, &self.spelling, &syl, &table, &mut |k| Self::add_row(l, r, k));
-                    if q == Some(i) {
-                        for (x, &v) in r.iter_mut().zip(&self.letters[ids[i]].is_vowel) {
-                            if !v {
-                                *x = f64::NEG_INFINITY;
-                            }
-                        }
-                    }
+        let states = base.len() + 1;
+        let (ranks, found) = (vec![(0.0, 0, 0); states * n], vec![0; states]);
+        let mut t = Chain { ids, off, nodes: base.clone(), best: base.clone(), alpha: base.clone(), ranks, found };
+        let (mut top, mut log_z) = (vec![], if with_z { f64::NEG_INFINITY } else { f64::NAN });
+        for (q, s) in cands {
+            t.nodes.copy_from_slice(&base);
+            for i in 0..w.len() {
+                let (l, r) = (&self.letters[t.ids[i]], &mut t.nodes[t.off[i]..t.off[i + 1]]);
+                features::q_keys(w, i, q, &self.spelling, &syl, &table, &mut |k| Self::add_row(l, r, k));
+                if q == Some(i) {
+                    r.iter_mut().zip(&l.is_vowel).filter(|x| !x.1).for_each(|x| *x.0 = f64::NEG_INFINITY);
                 }
-                let (v, log_z, path) = self.forward_viterbi(&nodes, &off, &ids, &mut t, with_z);
-                if n > 1 {
-                    kept.extend_from_slice(&nodes);
-                }
-                (q, s, log_z, v, path)
-            })
-            .collect();
-        let log_z = if with_z { chains.iter().map(|c| c.1 + c.2).reduce(logaddexp).unwrap() } else { f64::NAN };
-        let reading = |(stress, score, path): (Option<usize>, f64, Vec<usize>)| {
-            let labels = ids.iter().zip(&path).map(|(&l, &k)| &self.letters[l].labels[k][..]).collect();
-            Labels { stress, log_prob: score - log_z, labels }
-        };
-        if n == 1 {
-            // One pass, the later candidate on a tie, as the stable sort of the reversed chains gives below.
-            let top = chains
-                .into_iter()
-                .map(|(q, s, _, v, path)| (q, s + v, path))
-                .reduce(|b, r| if r.1.total_cmp(&b.1).is_ge() { r } else { b })
-                .unwrap();
-            return vec![reading(top)];
+            }
+            let z = self.pass(&mut t, with_z);
+            if with_z {
+                log_z = logaddexp(log_z, s + z);
+            }
+            self.paths(&mut t, (q, s), n, &mut top);
         }
-        // A chain whose Viterbi path is below the n-th best Viterbi path of all chains adds nothing to the n best.
-        let mut tops: Vec<f64> = chains.iter().map(|c| c.1 + c.3).collect();
-        tops.sort_by(|a, b| b.total_cmp(a));
-        let floor = if tops.len() >= n { tops[n - 1] } else { f64::NEG_INFINITY };
-        let more: Vec<Vec<(f64, Vec<usize>)>> = chains
-            .iter()
-            .zip(kept.chunks(base.len()))
-            .map(|((_, s, _, v, path), nodes)| {
-                if s + v < floor {
-                    return vec![];
-                }
-                // kbest_chain adds in another order than forward_viterbi, so a tied path can come out a rounding step
-                // higher. Capping at v keeps kbest(w, n)[0] equal to best(w).
-                let mut more = self.kbest_chain(nodes, &off, &ids, n);
-                more.retain(|x| x.1 != *path);
-                more.truncate(n - 1);
-                more.iter_mut().for_each(|x| x.0 = x.0.min(*v));
-                more
-            })
-            .collect();
-        let mut all: Vec<(Option<usize>, f64, Vec<usize>)> = chains
-            .into_iter()
-            .zip(more)
-            .rev()
-            .flat_map(|((q, s, _, v, path), more)| {
-                std::iter::once((v, path)).chain(more).map(move |(v, path)| (q, s + v, path))
-            })
-            .collect();
-        all.sort_by(|a, b| b.1.total_cmp(&a.1));
-        all.truncate(n);
-        all.into_iter().map(reading).collect()
+        let labels = |path: Vec<usize>| t.ids.iter().zip(path).map(|(&l, k)| &self.letters[l].labels[k][..]).collect();
+        top.into_iter().map(|(x, stress, y)| Labels { stress, log_prob: x - log_z, labels: labels(y) }).collect()
     }
 }
