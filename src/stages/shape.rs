@@ -511,6 +511,11 @@ impl Language {
         if let Some(x) = self.entry(&written) {
             return m.sure(x.clone());
         }
+        if lead.is_none()
+            && let Some(x) = self.typed_accent(raw)
+        {
+            return self.reading(m, &x);
+        }
         let hyphen = |c: Option<char>| c.is_some_and(|c| self.classes.is(c, HYPHEN));
         // A word that ends in an apostrophe and is a clitic reads as that clitic (qu' before a quote mark).
         if trail.is_some()

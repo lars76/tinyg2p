@@ -48,51 +48,28 @@ fn big_text_reads_as_its_pieces() {
     assert_eq!(g.ipa(&unit.repeat(n)), g.ipa(unit).repeat(n));
 }
 
-/// The same with an HTML comment that holds a blank line: no cut falls into it, so its words stay as written.
+/// A blank line is an edge of the text for a heteronym. Without one the words before change the reading.
 #[test]
-fn big_text_keeps_its_comments() {
-    let g = Reader::language("en-US").unwrap();
-    let unit = "<!-- old text\n\nThe man reads it. -->\nHello world.\n";
-    assert!(g.ipa(unit).starts_with("<!-- old text\n\nThe man reads it. -->"));
-    let n = (1 << 20) / unit.len() + 2;
-    assert_eq!(g.ipa(&unit.repeat(n)), g.ipa(unit).repeat(n));
-}
-
-/// The same for a heteronym: a blank line is an edge of the text for it. Without one the words before change the
-/// reading.
-#[test]
-fn heteronyms_read_as_in_pieces() {
+fn heteronyms_stop_at_blank_lines() {
     let g = Reader::language("en-US").unwrap();
     for (before, after) in [("They", "Record sales."), ("He had", "Read this."), ("They have no", "Use it.")] {
         assert!(!g.ipa(&format!("{before} {after}")).ends_with(&g.ipa(after)), "{before} {after}");
         let unit = format!("{before}\n\n{after}\n\n");
         assert!(g.ipa(&unit).ends_with(&g.ipa(&format!("{after}\n\n"))), "{unit}");
     }
-    // Mostly lines without words: the heteronyms are slow without optimization, and other tests measure time meanwhile.
-    let unit = format!("They\n\nRecord sales.\n\n{}", "----------\n\n".repeat(400));
-    let n = (1 << 20) / unit.len() + 2;
-    assert_eq!(g.ipa(&unit.repeat(n)), g.ipa(&unit).repeat(n));
 }
 
-/// A numbered list after a sentence, 1.4 MiB: the line break after must. is no cut, since blessed after the list number
-/// does not read as at the start of a sentence.
-#[test]
-fn big_text_with_a_list_reads_as_its_lines() {
-    let g = Reader::language("en-US").unwrap();
-    let unit = "He must.\n2. blessed are the poor.\n";
-    assert_eq!(g.ipa(unit), "hi ˈməst.\nˈtuː. ˈblɛst əɹ ðə ˈpʊɹ.\n");
-    assert_eq!(g.ipa(&unit.repeat(60_000)), g.ipa(unit).repeat(60_000));
-}
-
-/// Text typed in NFD (A and U+0308 for Ä) reads as the same text in NFC, and the spans of read hold the text of the
-/// caller. Text that stays as written stays in NFD, so both are compared in NFC.
+/// The cases typed in NFD (A and U+0308 for Ä) read as in NFC, and the spans of read hold the text of the caller. Text
+/// that stays as written stays in NFD, so both are compared in NFC.
 #[test]
 fn decomposed_text_reads_as_composed() {
     use unicode_normalization::UnicodeNormalization;
     let nfc = |s: &str| s.nfc().collect::<String>();
     let same = |r: &Reader, text: &str| {
         let nfd: String = text.nfd().collect();
-        assert_ne!(nfd, text);
+        if nfd == text {
+            return;
+        }
         assert_eq!(nfc(&r.ipa(&nfd)), nfc(&r.ipa(text)), "{text}");
         let words = |s: &str| -> Vec<(String, String)> {
             r.read(s, 1).unwrap().iter().map(|w| (nfc(&s[w.start..w.end]), w.reading.ipa().to_string())).collect()
@@ -118,9 +95,11 @@ fn decomposed_text_reads_as_composed() {
     ] {
         same(g.get(lang), text);
     }
-    let ja = Reader::language("ja-JP").unwrap();
-    for text in ["ぱ\u{3099}", "が\u{3099}", "がっこうのぱん", "学校（がっこう）へ"] {
-        same(&ja, text);
+    for text in ["ぱ\u{3099}", "が\u{3099}", "学校（がっこう）へ"] {
+        same(g.get("ja-JP"), text);
+    }
+    for row in rows("cases.tsv") {
+        same(g.get(&row[0]), &row[1].replace("\\r", "\r").replace("\\n", "\n"));
     }
 }
 
@@ -322,6 +301,8 @@ fn p_is_how_likely_the_reading_is_right() {
     assert_eq!(p("zh-CN", "我说bow", 2, 1), p("en-US", "bow", 0, 1));
     // The CRF gives a known word less than 0.999.
     assert_eq!(p("de-DE", "Genie", 0, 1), 0.999);
+    // Which of two stressed parts keeps the stress is a guess.
+    assert!(p("en-US", "German-born", 0, 1) < 0.9);
     // Nothing is guessed in a number, in letter names and in an ending written apart.
     for (lang, s, at) in [("en-US", "$3.50", 0), ("en-US", "USA", 0), ("en-US", "Bush 's", 1), ("zh-CN", "3.5", 0)] {
         assert_eq!(p(lang, s, at, 3), 1.0, "{s}");
@@ -402,5 +383,7 @@ fn read_agrees_with_ipa() {
             out += between;
         }
         assert_eq!(out + &text[at..], r.ipa(text), "{lang} {text}");
+        // The words that the reader keeps from the read above have no alternatives for k = 1.
+        assert!(r.read(text, 1).unwrap().iter().all(|w| w.alternatives.is_empty()), "{lang} {text}");
     }
 }

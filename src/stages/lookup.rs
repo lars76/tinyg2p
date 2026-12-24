@@ -2,6 +2,7 @@
 
 use crate::model::Language;
 use crate::model::classes::{ACCENT, APOSTROPHE, UNIT};
+use crate::model::respelled;
 use crate::packed::Packed;
 use crate::stages::scan::Key;
 use crate::stages::shape::Caps;
@@ -26,7 +27,8 @@ impl Language {
     pub(crate) fn takes_dot(&self, raw: &str) -> bool {
         let k = Key::new(raw, &self.classes);
         if k.text.ends_with(|c| self.classes.is(c, APOSTROPHE | ACCENT)) {
-            return k.lead.is_empty() && self.entry(&self.straight(k.text)).is_some();
+            return k.lead.is_empty()
+                && (self.entry(&self.straight(k.text)).is_some() || self.typed_accent(k.text).is_some());
         }
         if k.dotted != "." {
             return k.dotted.len() > 1 && k.dotted.ends_with('.');
@@ -39,6 +41,12 @@ impl Language {
             };
         }
         self.dotted_entry(&format!("{}.", self.straight(k.word))).is_some()
+    }
+
+    /// w, a word that ends in ', in lower case with the accent that the mark stands for, if a respell rule writes it so
+    /// (sarà for sara'). A curly mark is more often the end of a quotation.
+    pub(crate) fn typed_accent(&self, w: &str) -> Option<String> {
+        Some(respelled(&self.respell, w.to_lowercase())).filter(|x| w.ends_with('\'') && !x.ends_with('\''))
     }
 
     /// The exception entry of k, a chain (z.B.) or a word with a unit mark at its end (N°): as written, with its first

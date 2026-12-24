@@ -6,7 +6,7 @@ use crate::model::rbnf::Rbnf;
 use crate::model::runs::{Readings, Row};
 use crate::stages::rewritten;
 use crate::stages::roman::Roman;
-use crate::stages::scan::{addresses, first_word, is_letter, line_breaks, space};
+use crate::stages::scan::{addresses, breaks, first_word, is_letter, line_breaks, space};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 
@@ -374,9 +374,13 @@ impl Code {
     }
 }
 
-/// c, a digit as ASCII.
+/// c, a digit or hyphen of full width as ASCII.
 fn ascii(c: char) -> char {
-    if is_digit(c) { char::from(b'0' + (c as u32 % 0x10) as u8) } else { c }
+    match c {
+        '０'..='９' => char::from(b'0' + (c as u32 % 0x10) as u8),
+        '－' => '-',
+        _ => c,
+    }
 }
 
 /// Whether the digits p have a leading zero.
@@ -629,7 +633,9 @@ impl Numbers {
                     unit.is_empty()
                         || self.dashes.contains(c) && unit.chars().count() <= 2 && unit.chars().all(letters.glue)
                 });
-            if let (true, Some(between), Some(x)) = (joined, &self.range, edits.last_mut()) {
+            // An address or a tag between the two numbers parts them (5 dogs <b>-3</b>).
+            let before = edits.last_mut().filter(|x| x.1 == last);
+            if let (true, Some(between), Some(x)) = (joined, &self.range, before) {
                 x.2.push_str(unit);
                 x.2.push_str(between);
                 x.2.push_str(&w);
@@ -701,7 +707,7 @@ impl Numbers {
             let sign = word.is_some()
                 || self.group.contains(x)
                 || self.decimal.contains(x)
-                || INNER.contains(&x)
+                || INNER.contains(&ascii(x))
                 || self.time_sign(x)
                 || self.dashes.contains(x);
             if !sign || !s[b + n..].starts_with(is_digit) {
@@ -1272,9 +1278,9 @@ impl Numbers {
 
     /// The digits of t one by one, by their names.
     fn names(&self, t: &str) -> Option<String> {
-        let names = t.bytes().filter(u8::is_ascii_digit).map(|d| match self.digits.get(usize::from(d - b'0')) {
+        let names = t.chars().filter_map(|c| ascii(c).to_digit(10)).map(|d| match self.digits.get(d as usize) {
             Some(x) => Some(x.clone()),
-            None => self.spell(&self.cardinal, u64::from(d - b'0'), None),
+            None => self.spell(&self.cardinal, d.into(), None),
         });
         Some(names.collect::<Option<Vec<String>>>()?.join(self.space()))
     }
@@ -1343,6 +1349,16 @@ impl Numbers {
         list.at(after.strip_prefix(space).unwrap_or(after)).filter_map(move |(k, x)| {
             let n = letters.starts(after, &[k])?;
             let next = spaced && after[n..].starts_with(is_digit);
+            // One letter apart, with an apostrophe before a letter, is an elided word (les 10 m'ont dit).
+            let mut cs = after[n..].chars();
+            if spaced
+                && k.len() == 1
+                && k.starts_with(is_letter)
+                && cs.next().is_some_and(|c| QUOTES.contains(&c))
+                && cs.next().is_some_and(is_letter)
+            {
+                return None;
+            }
             // A sign that ends in a digit (the 1/2 of 2 1/2) is no part of a longer number (24 1/2/2020).
             let sign = after[n..].strip_prefix(|c: char| !c.is_whitespace() && !is_letter(c) && !is_digit(c));
             if k.ends_with(is_digit) && sign.unwrap_or(&after[n..]).starts_with(is_digit) {
@@ -1359,6 +1375,8 @@ impl Numbers {
     /// The ordinal rule set by the word before the number and the one after it (der Oktober), else by the one before.
     fn ordinal_cue(&self, before: &str, after: &str) -> Option<&str> {
         let (head, next) = (before.trim_end(), first_word(after.trim_start()));
+        // No word before a blank line counts (text/mod.rs cuts).
+        let head = if breaks(&before[head.len()..]) >= 2 { "" } else { head };
         let word = &head[head.trim_end_matches(is_letter).len()..];
         self.ordinal_before.get(&format!("{word} {next}")).or_else(|| self.ordinal_before.get(word)).map(|x| &x[..])
     }

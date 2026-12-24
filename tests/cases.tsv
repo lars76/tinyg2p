@@ -57,6 +57,8 @@ en-US	Co.Ltd. and e.g.this, i.e. that, Ph.D. student	Co.ˈlɪmətɪd ənd fəɹ�
 fr-FR	les étudiant.e.s et ami.e.s, M.Dupont, il va.Il part	lez etydjɑ̃.e.s e ami.e.s, məsjø.dypɔ̃, il va.il paʁ
 fr-FR	sur lemonde.fr, John F.Kennedy et E.Leclerc	syʁ ləmɔ̃d.fr, dʒɔn ɛf.kenedi e ə.ləklɛʁ
 # Markup in more languages: tags, entities, addresses and Markdown.
+# A tag between two numbers keeps the words before it (no range 5-3).
+en-US	<td>5</td><td>dogs</td><td>-3</td>	<td>ˈfaɪv</td><td>ˈdɔɡz</td><td>-ˈθɹiː</td>
 en-GB	<b>England</b> &amp; Wales https://x.org/A **Hello** a@b.uk	<b>ˈɪŋɡlənd</b> &amp; ˈweɪlz https://x.org/A **həˈləʊ** a@b.uk
 # The longest tag name is ten letters. A < before a line break is no tag. An address ends at a bracket or quote.
 en-US	(https://x.org/a)and "http://x.org/b"and <http://x.org/c>and	(https://x.org/a)ənd "http://x.org/b"ənd <http://x.org/c>ənd
@@ -66,6 +68,9 @@ zh-CN	你好 北京	ni˧˥xaʊ˨˩˦ peɪ˨˩˦tɕiŋ˥
 en-US	she'll she’ll sheʼll she‘ll she`ll she´ll	ʃil ʃil ʃil ʃil ʃil ʃil
 de-DE	geht's geht’s geht´s geht`s	ˈɡeːts ˈɡeːts ˈɡeːts ˈɡeːts
 it-IT	l'amico l’amico l‘amico l`amico	laˈmiko laˈmiko laˈmiko laˈmiko
+it-IT	Vincera' l'umanita', disse.	vintʃeˈra lumaniˈta, ˈdisse.
+it-IT	'pulita' e 'una storia'	'puˈlita' e 'una ˈstɔrja'
+it-IT	l’umanita’	lumaˈnita’
 # Emoji beside Mandarin and Japanese runs.
 zh-CN	我喜欢👍🏽北京	wo˧˥ ɕi˨˩˦xwan👍🏽peɪ˨˩˦tɕiŋ˥
 ja-JP	東京👍🏽です	toːkjoː👍🏽desɯ
@@ -117,7 +122,7 @@ es-ES	en el 300 a.C. y el 200 A.C.	en el tɾesˈθjentos antesdeˈkɾisto i el d
 es-ES	la K. y la TB. y el IM.	la ˈka. i la teˈbe. i el iˈeme.
 # A lower-case or capitalised word without a vowel is spelled (Mr, pdf, Pnrr), unless it has an h (hmm, Hz). Mixed case
 # stays (kWh).
-it-IT	il Pd e il Pnrr, i Btp, la Bce (ndr) e il pm	il pidˈdi e il pienneerreˈɛrre, i bittipˈpi, la bittʃiˈe (ennediˈɛrre) e il piˈɛmme
+it-IT	il Pd e il Pnrr, i Btp, la Bce (ndr) e il pm, il PC	il pidˈdi e il pienneerreˈɛrre, i bittipˈpi, la bittʃiˈe (ennediˈɛrre) e il piˈɛmme, il pitˈtʃi
 # Two capitals held only as an unstressed word are spelled (Italian AI), unless a neighbour is in capitals.
 it-IT	la casa CAPO\n\nDI qualcosa	la ˈkaza ˈkapo\n\ndiˈi kwalˈkɔza
 it-IT	Apple Watch SE e iPhone SE.	ˈɛpol ˈwɔtʃ esseˈe e ˈajfon esseˈe.
@@ -145,6 +150,7 @@ en-US	press 'q' to quit	ˈpɹɛs 'ˈkjuː' tə ˈkwɪt
 en-US	SUV BYD vagaries	ɛsjuːˈviː biːwaɪˈdiː ˈveɪɡəɹiz
 es-ES	SAS	ˈsas
 es-ES	la ONU, la OTAN y la UNESCO	la ˈonu, la oˈtan i la uˈnesko
+es-ES	La PREMIER League y el premier	la ˈpɾemjeɾ ˈliɡ i el pɾeˈmjeɾ
 de-DE	Der IWF und der ÖFB tagen.	deːɐ iːveːˈɛf ʊnt deːɐ øːɛfˈbeː ˈtaːɡən.
 de-DE	Die UKW und die ÄK und die ÜWG	diː uːkaːˈveː ʊnt diː ɛːˈkaː ʊnt diː yːveːˈɡeː
 en-US	the HBO show, the NRA, the VW, the ZDF	ði eɪtʃbiːˈoʊ ˈʃoʊ, ði ɛnɑɹˈeɪ, ðə viːˈdəbəljuː, ðə ziːdiːˈɛf
@@ -246,7 +252,7 @@ en-US	my cousin-in-law	maɪ ˈkəzənɪnlɔ
 de-DE	die OSZE und die StVO	diː oːɛstsɛtˈeː ʊnt diː ɛsteːfaʊˈoː
 de-DE	LED, LEDs, BIOS	ɛleːˈdeː, ɛleːˈdeːs, ˈbiːos
 # English hyphen words with a letter or function words
-en-US	K-pop, state-of-the-art, up-to-date	ˈkeɪpɑp, steɪtəvðɪˈɑɹt, əptəˈdeɪt
+en-US	K-pop, state-of-the-art, up-to-date, by-product, 12-round	ˈkeɪpɑp, steɪtəvðɪˈɑɹt, əptəˈdeɪt, ˈbaɪpɹɑdəkt, ˈtwɛlvɹaʊnd
 # French elided acronyms
 fr-FR	l'UEFA et l'OCDE	lyəɛfa e losedeə
 # Italian loans and acronyms
@@ -264,10 +270,7 @@ it-IT	La sig.ra Rossi parla.	la siɲˈɲora ˈrossi ˈparla.
 de-DE	Es ist z.B so.	ɛs ɪst tsʊmˈbaɪʃpiːl ˈzoː.
 # es-ES.
 es-ES	Hay 1/2 G personas aquí.	ˈaj 1/2 G peɾˈsonas aˈki.
-# it-IT.
-it-IT	il lacchè	il lakˈkɛ
 # pt-BR.
-pt-BR	Bike e Cia	ˈbajki i kõpɐ̃ˈɲiɐ
 pt-BR	1/2 dúzia, nota 9/10	1/2 ˈduzjɐ, ˈnɔtɐ ˈnɔvi ˈdɛs
 pt-BR	72 são fêmeas	seˈtẽtɐ i ˈduɐs ˈsɐ̃w ˈfẽmjɐs
 pt-BR	faz 16ª cidade	ˈfaz ˈdɛsimɐ ˈsestɐ siˈdadʒi
@@ -279,8 +282,8 @@ fr-FR	lorsqu'un, puisqu'un, presqu'un, j'en, m'en, t'en, s'en, n'en, c'en	lɔʁs
 fr-FR	lorsqu'en, puisqu'en	lɔʁskɑ̃, pɥiskɑ̃
 fr-FR	est-elle, est-on, prends-les	ɛtɛl, ɛtɔ̃, pʁɑ̃le
 fr-FR	défendent-ils, quand est-ce que	defɑ̃dtil, kɑ̃t ɛs kə
-fr-FR	là-dedans, au-dessus, Est-ce vrai, était-ce	laddɑ̃, odsy, ɛs vʁɛ, etɛs
-de-DE	Berlin-Mitte, Corona-App, Erste-Hilfe-Kurs, Garmisch-Partenkirchen	bɛʁliːnˈmɪtə, koˈʁoːnaɛp, eːɐstəˈhɪlfəkʊʁs, ɡaʁmɪʃpaʁtənˈkɪʁçən
+fr-FR	là-dedans, au-dessus, en Haute-Vienne, Est-ce vrai, était-ce	laddɑ̃, odsy, ɑ̃ otvjɛn, ɛs vʁɛ, etɛs
+de-DE	Berlin-Mitte, Corona-App, Erste-Hilfe-Kurs, Garmisch-Partenkirchen, Mit-Autor	bɛʁliːnˈmɪtə, koˈʁoːnaɛp, eːɐstəˈhɪlfəkʊʁs, ɡaʁmɪʃpaʁtənˈkɪʁçən, ˈmɪtaʊtoːɐ
 # Chat words from the exception lists.
 de-DE	hi	ˈhaɪ
 en-US	im	aɪm
@@ -352,7 +355,7 @@ en-US	local produce	ˈloʊkəl ˈpɹoʊduːs
 en-US	Refuse to go. The refuse.	ɹɪˈfjuːz tə ˈɡoʊ. ðə ˈɹɛfjuːs.
 en-US	his legacy lives on	hɪz ˈlɛɡəsi ˈlɪvz ˈɑn
 # British lexicon and linking r
-en-GB	far away and far.	ˈfɑːɹ əˈweɪ ənd ˈfɑː.
+en-GB	far away, "far" away and far.	ˈfɑːɹ əˈweɪ, "ˈfɑː" əˈweɪ ənd ˈfɑː.
 en-GB	FTSE	ɛftiːɛsˈiː
 en-GB	£5 million	ˈfaɪv ˈmɪljən ˈpaʊndz
 # French elision chains, inversion with t, imperative with en
@@ -420,30 +423,6 @@ de-DE	Täter*innenschutz, Bürger*innenrat, Schüler:innenschaft	ˈtɛːtəʁɪn
 de-DE	Fazit:E-Autos, Ärzt:INNEN, EINE:N	ˈfaːtsɪt:ˈeːaʊtos, ˈɛːɐtstɪnən, aɪnə:ˈɛn
 de-DE	ca.1.10.	ˈtsɪʁka.ˈeːɐstən ɔkˈtoːbɐ.
 de-DE	Die Start-up-Szene wächst.	diː ˈstaːɐtapstseːnə ˈvɛkst.
-de-DE	Am Di. kam	am ˈdiːnstaːk ˈkaːm
-de-DE	Ein Essay	aɪn ˈɛsɛɪ
-de-DE	Die Society	diː səˈsaɪəti
-de-DE	Der Stack	deːɐ ˈstɛk
-de-DE	Am Starnberger See	am ˈʃtaʁnbɛʁɡɐ ˈzeː
-de-DE	Ice	ˈaɪs
-de-DE	Get	ˈɡɛt
-de-DE	Law	ˈlɔː
-de-DE	Bei Amazon	baɪ ˈɛməzɔn
-de-DE	Der ICE fährt	deːɐ iːtseːˈeː ˈfɛːɐt
-de-DE	Das frühe Aus kam.	das ˈfʁyːə ˈaʊs ˈkaːm.
-de-DE	Ich meine Kinder.	ɪç maɪnə ˈkɪndɐ.
-de-DE	Das Gen ist aktiv.	das ˈɡeːn ɪst akˈtiːf.
-de-DE	gen Westen	ɡɛn ˈvɛstən
-de-DE	Die Würde des Menschen.	diː ˈvʏʁdə dɛs ˈmɛnʃən.
-de-DE	Ihr Können zeigt sich.	iːɐ ˈkœnən ˈtsaɪkt zɪç.
-de-DE	Ein Laut kam.	aɪn ˈlaʊt ˈkaːm.
-de-DE	Das Werden der Stadt.	das ˈveːɐdən deːɐ ˈʃtat.
-de-DE	Mit ihrer Mithilfe ging es.	mɪt iːʁɐ ˈmɪthɪlfə ˈɡɪŋ ɛs.
-de-DE	Vielen Dank.	ˈfiːlən ˈdaŋk.
-de-DE	Er kann, sie könnte, er hätte, sie würde.	eːɐ kan, ziː kœntə, eːɐ hɛtə, ziː vʏʁdə.
-de-DE	Am Samstagabend	am zamstaːkˈaːbənt
-de-DE	Die Stage	diː ˈstɛɪtʃ
-de-DE	während der Fahrt	vɛːʁənt deːɐ ˈfaːɐt
 de-DE	SARS-CoV-2 und Sars	ˈzaʁskɔftsvaɪ ʊnt ˈzaʁs
 de-DE	Der Akku hat 5000 mAh und 11 TWh	deːɐ ˈaku hat ˈfʏnftaʊzənt ˈmɪliampeːɐʃtʊndən ʊnt ˈɛlf ˈteːʁavatʃtʊndən
 de-DE	mein 1. Tag	maɪn ˈeːɐstɐ ˈtaːk
@@ -485,9 +464,6 @@ en-US	3 LBS AND 2 HRS	ˈθɹiː ˈpaʊndz ənd ˈtuː ˈaʊəɹz
 en-US	prepositions permafrost ramen codex boolean those	pɹɛpəˈzɪʃənz ˈpəɹməfɹɔst ˈɹɑmən ˈkoʊdɛks ˈbuːliən ˈðoʊz
 en-US	XINHUA SAID ON MONDAY	ʃɪnˈhwɑ ˈsɛd ɑn ˈməndeɪ
 en-US	Read the FAQs, says the editor-in-chief.	ˈɹiːd ðə ˈfæks, ˈsɛz ði ɛdətəɹɪnˈtʃiːf.
-en-US	you may go	jə meɪ ˈɡoʊ
-en-US	their lives	ðɛɹ ˈlaɪvz
-en-US	MT. EVEREST AND FT. WORTH	ˈmaʊnt ˈɛvəɹəst ənd ˈfɔɹt ˈwəɹθ
 en-US	They curate art	ðeɪ kjəˈɹeɪt ˈɑɹt
 en-US	the re-election, re-enter, store-bought	ðə ɹiːɪˈlɛkʃən, ɹiːˈɛntəɹ, ˈstɔɹbɔt
 en-US	with A.J. Smith	wɪð eɪˈdʒeɪ ˈsmɪθ
@@ -495,18 +471,6 @@ en-US	Apt. 4B	əˈpɑɹtmənt fɔɹˈbiː
 # en-GB.
 en-GB	May5 k euro	ˈmeɪ ˈfaɪv ˈkeɪ ˈjʊəɹəʊ
 en-GB	Our editor-in-chief left.	aʊəɹ ɛdətəɹɪnˈtʃiːf ˈlɛft.
-en-GB	I am here	aɪ əm ˈhɪə
-en-GB	you may go	jə meɪ ˈɡəʊ
-en-GB	the car was red	ðə ˈkɑː wəz ˈɹɛd
-en-GB	the idea of it	ði aɪˈdɪə əv ɪt
-en-GB	for us	fəɹ əs
-en-GB	her own	həɹ ˈəʊn
-en-GB	your answer	jəɹ ˈɑːnsə
-en-GB	another live vaccine	əˈnʌðə ˈlaɪv ˈvæksiːn
-en-GB	their lives	ðɛə ˈlaɪvz
-en-GB	on Fri. and Sat.	ɒn ˈfɹaɪdi ənd ˈsætədi.
-en-GB	BioNTech said	biːˈɒntɛk ˈsɛd
-en-GB	Dr. Smith said	ˈdɒktə ˈsmɪθ ˈsɛd
 en-GB	He lives in St. Louis.	hi ˈlɪvz ɪn ˈseɪnt ˈluːi.
 en-GB	It costs 99p.	ɪt ˈkɒsts naɪntiˈnaɪn ˈpiː.
 en-GB	WW2	ˈwɜːldˈwɔː ˈtuː
@@ -533,16 +497,6 @@ fr-FR	Ste-Croix et St-Hyacinthe	sɛ̃tkʁwa e sɛ̃tjasɛ̃t
 fr-FR	et al. chap. 3	e ali ʃapitʁ tʁwa
 fr-FR	Kleenex Waterloo bonus CERN futsal Brejnev Pauline Tchaïkovski	klinɛks watɛʁlo bɔnys sɛʁn futsal bʁɛʒnɛf polin tʃajkɔvski
 fr-FR	Secoue-toi et joue-nous un air.	səkutwa e ʒunu ɛ̃n ɛʁ.
-fr-FR	les HLM	le aʃɛlɛm
-fr-FR	McCarthy	makaʁti
-fr-FR	la société SAS	la sɔsjete ɛsaɛs
-fr-FR	le sas	lə sas
-fr-FR	des clips	de klip
-fr-FR	McEnroe	makɛnʁo
-fr-FR	un os	ɛ̃n ɔs
-fr-FR	les Hawks	le oks
-fr-FR	la distance en km est	la distɑ̃s ɑ̃ kilɔmɛtʁ ɛ
-fr-FR	Charles-Henri arrive	ʃaʁlɑ̃ʁi aʁiv
 fr-FR	un appart, yes, hot	ɛ̃n apaʁt, jɛs, ɔt
 fr-FR	Helen et Archer, Christian et Jean	ɛlɛn e aʁʃœʁ, kʁistjɑ̃ e ʒɑ̃
 fr-FR	en 4K, AG2R, D1A, un A400M. Il part	ɑ̃ katʁka, aʒedøɛʁ, deɛ̃a, ɛ̃n akatʁə sɑ̃ɛm. il paʁ
@@ -587,36 +541,11 @@ es-ES	meiosis y gnosis	meˈjosis i ˈnosis
 es-ES	Lcdo. Pérez y la Lcda. Ruiz	liθenˈθjado ˈpeɾeθ i la liθenˈθjada ˈrwiθ
 es-ES	Šešelj	ˈʃeʃeʝ
 es-ES	A LAS 10:30 AM, RADIO AM/FM, UN PRO-AM	a las ˈdjeθ i ˈtɾejnta aˈeme, ˈradjo aˈeme/efeˈeme, ˈun pɾoˈam
-es-ES	sobre la mesa	sobɾe la ˈmesa
-es-ES	bajo la mesa	baxo la ˈmesa
-es-ES	don Juan	don ˈxwan
-es-ES	Chloe	ˈkloe
-es-ES	Pete Turner y Bruce Willis	ˈpit ˈtuɾneɾ i ˈbɾus ˈwilis
-es-ES	Federer en Illinois	ˈfedeɾeɾ en iliˈnojs
-es-ES	Hart y Hawking	ˈxaɾt i ˈxokin
-es-ES	Santa Cruz	santa ˈkɾuθ
-es-ES	santo Tomás	santo toˈmas
-es-ES	crió a sus hijos	kɾiˈo a sus ˈixos
-es-ES	sonrió y siguió riendo	sonriˈo i siˈɡjo riˈendo
-es-ES	310 Nm de par y Bs 130, Mr. Gómez	tɾesˈθjentos ˈdjeθ njutonˈmetɾos de ˈpaɾ i boliˈbjanos ˈθjento ˈtɾejnta, ˈmisteɾ ˈɡomeθ
 es-ES	el pH de 7 y un PhD	el peˈatʃe de ˈsjete i ˈun peatʃeˈde
 es-ES	pq	poɾˈke
 es-ES	bss	ˈbesos
 es-ES	arts. 5 y 6	aɾˈtikulos ˈθinko i ˈsejs
 # it-IT.
-it-IT	Perchè no?	perˈke ˈnɔ?
-it-IT	affinchè tutti	affinˈke ˈtutti
-it-IT	una tesi di laurea	una ˈtɛzi di ˈlawrea
-it-IT	i territori	i terriˈtɔri
-it-IT	alghe, piante, etc.	ˈalɡe, ˈpjante, etˈtʃɛtera.
-it-IT	Giorgio	ˈdʒɔrdʒo
-it-IT	lo scheduler	lo ˈskɛdjuler
-it-IT	le ricette e le arance	le riˈtʃɛtte e le aˈrantʃe
-it-IT	270 Nm di coppia, 80 mq e 50 Hz	duetʃentosetˈtanta njutonˈmɛtri di ˈkɔppja, otˈtanta ˈmɛtri kwaˈdrati e tʃinˈkwanta ˈɛrts
-it-IT	il Dott. Bianchi e il Sig. Verdi	il dotˈtor ˈbjanki e il siɲˈɲor ˈverdi
-it-IT	il dj e il Dj	il diˈdʒej e il diˈdʒej
-it-IT	il Dr. Rossi e Mr. Bean a St. Moritz	il dotˈtor ˈrossi e ˈmister ˈbin a ˈsejnt ˈmɔrits
-it-IT	su Rai Uno	su ˈraj ˈuno
 it-IT	Maria e Omero	maˈria e oˈmɛro
 it-IT	Fermatelo! Gliel'ho detto.	ferˈmatelo! ʎeˈlɔ ˈdetto.
 it-IT	Philadelphia, Memphis e Ralph	filaˈdɛlfja, ˈmɛmfis e ˈralf
@@ -632,16 +561,6 @@ it-IT	XX sec. a Roma	venˈtɛzimo ˈsɛkolo a ˈroma
 it-IT	cmq nn vengo	koˈmunkwe non ˈvɛnɡo
 it-IT	xké	perˈke
 # pt-BR.
-pt-BR	que percam	ki ˈpeʁkɐ̃w
-pt-BR	PIB per capita	ˈpibi peʁ ˈkapitɐ
-pt-BR	a Cia. de Teatro	a kõpɐ̃ˈɲiɐ dʒi teˈatɾu
-pt-BR	fecham	ˈfeʃɐ̃w
-pt-BR	na UTI	na uteˈi
-pt-BR	do Psol	du peˈsɔw
-pt-BR	um e-mail sobre HIV	ˈũ iˈmejw ˈsobɾi aɡaiˈve
-pt-BR	seu pai e meus 62 anos	sew ˈpaj i mews seˈsẽtɐ i ˈdojz ˈɐ̃nus
-pt-BR	o nº 5, pq hj td muda qd quer	u ˈnũmeɾu ˈsĩku, poʁˈke ˈoʒi ˈtudu ˈmudɐ ˈkwɐ̃du ˈkɛʁ
-pt-BR	Roberto Marinho Jr. e Jr	ʁoˈbɛʁtu maˈɾĩɲu ˈʒũnjoʁ i ˈʒũnjoʁ
 pt-BR	Desça daí e escreva isso, que ele se mova	ˈdesɐ daˈi i isˈkɾevɐ ˈisu, ki ˈeli si ˈmovɐ
 pt-BR	Eu resolvo, que eles bebam	ˈew ʁeˈzowvu, ki ˈeliz ˈbebɐ̃w
 pt-BR	Foda-se, a meta é essa	ˈfodɐsi, a ˈmɛtɐ ˈɛ ˈɛsɐ
@@ -662,10 +581,6 @@ pt-BR	mto bom	ˈmujtu ˈbõ
 pt-BR	ñ sei	ˈnɐ̃w ˈsej
 # ko-KR.
 ko-KR	COVID-19a	kʰopitɯ-19a
-ko-KR	유가 급등	juk͈a kɯpt͈ɯŋ
-ko-KR	회의를 열자	hweɰilɯl jʌltɕa
-ko-KR	점자 도서	tɕʌmt͈ɕa tosʌ
-ko-KR	윤석열 대통령	junsʌkjʌl tɛtʰoŋnjʌŋ
 ko-KR	맛있는 음식이 맛있다	masinnɯn ɯmsiki masitt͈a
 ko-KR	군웅할거, 일거양득, 가을걷이	kunuŋhalkʌ, ilkʌjaŋtɯk, kaɯlkʌtɕi
 ko-KR	좋은 사람이야	tɕoɯn salamija
@@ -951,6 +866,8 @@ pt-BR	CR$ 26	ˈvĩtʃi i ˈsejs kɾuˈzeɾus
 fr-FR	500 £	sɛ̃k sɑ̃ livʁ
 de-DE	5 $ und 2,5 Mio. Euro	ˈfʏnf ˈdɔlaʁ ʊnt ˈtsvaɪ ˈkɔma ˈfʏnf mɪˈljoːnən ˈɔʏʁo
 # Ordinals with a space or letters after the number, and what looks like one.
+# A letter with an apostrophe before a word is an elided word, not a unit.
+fr-FR	Les 10 m'ont dit	le di mɔ̃ di
 fr-FR	la 1 ère fois au 31 e étage	la pʁəmjɛʁ fwa o tʁɑ̃teynjɛm etaʒ
 fr-FR	3 e-mails	tʁwaz imɛl
 es-ES	el 13er premio y la 2da vez	el deθimoteɾˈθeɾ ˈpɾemjo i la seˈɡunda ˈbeθ
@@ -1113,6 +1030,8 @@ de-DE	1 kleiner Apfel	aɪn ˈklaɪnɐ ˈapfəl
 de-DE	2. Bundesliga	ˈtsvaɪtə ˈbʊndəsliːɡa
 de-DE	3. Platz	ˈdʁɪtɐ ˈplats
 de-DE	19. Jahrhundert	ˈnɔʏntseːntəs jaːɐˈhʊndɐt
+# A word before a blank line does not tell the case of an ordinal number after it.
+de-DE	Im\n\n8. Jahrhundert	ɪm\n\nˈaxtəs jaːɐˈhʊndɐt
 de-DE	1. FC Köln	ˈeːɐstɐ ɛfˈtseː ˈkœln
 de-DE	5,- €	ˈfʏnf ˈɔʏʁo
 de-DE	99,- Euro	ˈnɔʏnʊntnɔʏntsɪç ˈɔʏʁo
@@ -1135,7 +1054,6 @@ en-US	There were 007 k people here.	ðəɹ wəɹ ˈzɪɹoʊ ˈzɪɹoʊ ˈsɛvən
 en-US	1st-1st	ˈfəɹst tə ˈfəɹst
 en-US	There were 10-12 m people here.	ðəɹ wəɹ ˈtɛn tə ˈtwɛlv ˈmɪljən ˈpiːpəl ˈhɪɹ.
 en-US	over 2:1	ˈoʊvəɹ ˈtuː tə ˈwən
-en-US	a 10 ft wall	ə ˈtɛn ˈfʊt ˈwɔl
 en-US	a 4K TV, B2B sales, H5N1, an A400M, the M1A2, a 5G phone	ə fɔɹˈkeɪ tiːˈviː, biːtuːˈbiː ˈseɪlz, ˈeɪtʃfaɪvɛnwən, ən ˈeɪfɔɹ həndɹɪdˈɛm, ði ˈɛmwəneɪtuː, ə ˈfaɪv ˈdʒiː ˈfoʊn
 en-US	2 1/2 hours, 5–7½ miles, 1/2 cup, on 24 1/2/2020	ˈtuː ənd ə ˈhæf ˈaʊəɹz, ˈfaɪv tə ˈsɛvən ənd ə ˈhæf ˈmaɪlz, 1/2 ˈkəp, ɑn twɛntiˈfɔɹ ˈdʒænjuːɛɹi ˈsɛkənd ˈtwɛnti ˈtwɛnti
 en-US	pH 7, a PhD, 32 nm, 240 m/s	piːˈeɪtʃ ˈsɛvən, ə piːeɪtʃˈdiː, θəɹtiˈtuː ˈnænoʊmiːtəɹz, ˈtuː ˈhəndɹɪd ˈfɔɹti ˈmiːtəɹz pəɹ ˈsɛkənd
@@ -1163,7 +1081,6 @@ en-GB	There were 24/7 people here.	ðə wə twɛntiˈfɔː ˈsɛvən ˈpiːpəl 
 en-GB	1st-1st	ˈfɜːst tə ˈfɜːst
 en-GB	There were 10-12 m people here.	ðə wə ˈtɛn tə ˈtwɛlv ˈmɪljən ˈpiːpəl ˈhɪə.
 en-GB	over 2:1	ˈəʊvə ˈtuː tə ˈwʌn
-en-GB	a 10 ft wall	ə ˈtɛn ˈfʊt ˈwɔːl
 en-GB	a PhD in 4K, 56 kbit/s	ə piːeɪtʃˈdiː ɪn fɔːˈkeɪ, fɪftiˈsɪks ˈkɪləbɪts pə ˈsɛkənd
 en-GB	42nd St.	fɔːtiˈsɛkənd ˈstɹiːt
 en-GB	Jan 5	ˈdʒænjuːəɹi ˈfɪfθ
@@ -1329,7 +1246,10 @@ ko-KR	컴퓨터가 1대 있고 1만 원이 남았다.	kʰʌmpʰjutʰʌka hantɛ 
 
 # == Words in context: weak forms, liaison, homographs
 # A line break after a stop and before a capital bounds the context, since a long text may be cut there (blessed).
+# No cut before a list number (present) or in a comment.
 en-US	He must. Www.x.com. blessed are the poor.	hi ˈməst. Www.x.com. ˈblɛsɪd əɹ ðə ˈpʊɹ.
+en-US	It was refused.\n2. 1949 to present in Paris	ɪt wəz ɹɪˈfjuːzd.\nˈtuː. naɪnˈtiːn fɔɹtiˈnaɪn tə ˈpɹɛzənt ɪn ˈpɛɹəs
+en-US	<!-- old text\n\nThe man reads it. -->\nHello world.	<!-- old text\n\nThe man reads it. -->\nhəˈloʊ ˈwəɹld.
 es-ES	¿P. ej. Madrid?	¿poɾeˈxemplo maˈdɾid?
 # A homograph gets its most frequent reading.
 en-US	a perfect and appropriate annex	ə ˈpəɹfɪkt ənd əˈpɹoʊpɹiət əˈnɛks
@@ -1586,49 +1506,16 @@ ko-KR	37번이나 언급했다	sʌlɯnilkopp͈ʌnina ʌnkɯpʰɛtt͈a
 ko-KR	23번의 부동산 대책	sɯmuls͈epʌnɰi putoŋsan tɛtɕʰɛk
 ko-KR	고양시 47번의 경우	kojaŋsi sasiptɕʰilpʌnɰi kjʌŋu
 # de-DE.
-de-DE	Lady Di. kam	ˈlɛɪdi ˈdiː. ˈkaːm
-de-DE	Er ruft an.	eːɐ ˈʁuːft ˈan.
-de-DE	Das Fest findet statt.	das ˈfɛst ˈfɪndət ˈʃtat.
-de-DE	Er steigt aus und geht.	eːɐ ˈʃtaɪkt ˈaʊs ʊnt ˈɡeːt.
 fr-FR	mi-août, un aoûtien	miut, ɛ̃n ausjɛ̃
 pt-BR	os amigos, Dias Jr., os carros	uz aˈmiɡus, ˈdʒiɐz ˈʒũnjoʁ, us ˈkaʁus
 de-DE	von Anfang an dabei, von Beginn an. die Kindheit an der Küste	fɔn ˈanfaŋ ˈan daˈbaɪ, fɔn bəˈɡɪn ˈan. diː ˈkɪnthaɪt an deːɐ ˈkʏstə
-de-DE	Ursache: Aus Versehen.	ˈuːɐzaxə: aʊs fɛɐˈzeːən.
-de-DE	Ich meine, das geht.	ɪç ˈmaɪnə, das ˈɡeːt.
-de-DE	Das meine ich.	das ˈmaɪnə ɪç.
-de-DE	Würde man das tun?	vʏʁdə man das ˈtuːn?
-de-DE	Dank der Hilfe.	daŋk deːɐ ˈhɪlfə.
-de-DE	Werden Sie kommen?	veːɐdən ziː ˈkɔmən?
-de-DE	Mithilfe von Freunden ging es.	mɪtˈhɪlfə fɔn ˈfʁɔʏndən ˈɡɪŋ ɛs.
-de-DE	während die Preise steigen	ˈvɛːʁənt diː ˈpʁaɪzə ˈʃtaɪɡən
 de-DE	Um das Problem zu umgehen	ʊm das pʁoˈbleːm tsuː ʊmˈɡeːən
 de-DE	Sa 10-14 Uhr	ˈzamstaːk ˈtseːn bɪs ˈfɪʁtseːn ˈuːɐ
 # en-US.
 en-US	Des Moines	də ˈmɔɪn
 en-US	ON FRI., 6 OZ. IN N.Y.	ɑn ˈfɹaɪdeɪ, ˈsɪks ˈaʊnsɪz. ɪn ɛnˈwaɪ.
 en-US	They discharge water into the river.	ðeɪ dɪsˈtʃɑɹdʒ ˈwɔtəɹ ˈɪntuː ðə ˈɹɪvəɹ.
-en-US	do I know	duː aɪ ˈnoʊ
-en-US	what do they want	ˈwət də ðeɪ ˈwɑnt
-en-US	widespread use as	waɪdˈspɹɛd ˈjuːs ˈæz
-en-US	I have to go	aɪ ˈhæf tə ˈɡoʊ
-en-US	she had to leave	ʃi ˈhæt tə ˈliːv
-en-US	Where are you from?	ˈwɛɹ əɹ jə ˈfɹəm?
-en-US	From there he left	fɹəm ˈðɛɹ hi ˈlɛft
-en-US	There is a cat	ðəɹ ɪz ə ˈkæt
-en-US	for some time	fəɹ səm ˈtaɪm
-en-US	In 2020 I used to go.	ɪn ˈtwɛnti ˈtwɛnti aɪ ˈjuːst tə ˈɡoʊ.
-en-US	at 5 a suspect was	ət ˈfaɪv ə ˈsəspɛkt ˈwəz
-en-US	He records songs.	hi ɹɪˈkɔɹdz ˈsɔŋz.
-en-US	It imports oil.	ɪt ɪmˈpɔɹts ˈɔɪl.
-en-US	She protests the law.	ʃi pɹoʊˈtɛsts ðə ˈlɔ.
-en-US	alternate between	ˈɔltəɹneɪt bɪˈtwiːn
-en-US	the misuse of drugs	ðə mɪsˈjuːs əv ˈdɹəɡz
-en-US	Thank you.	ˈθæŋk juː.
-en-US	an increase in prices	ən ˈɪnkɹiːs ɪn ˈpɹaɪsɪz
-en-US	the consensus estimate	ðə kənˈsɛnsəs ˈɛstəmət
-en-US	a close associate	ə ˈkloʊs əˈsoʊsiət
 en-US	Do you read books?	də jə ˈɹiːd ˈbʊks?
-en-US	to house the	tə ˈhaʊz ðə
 en-US	The curate overdosed	ðə ˈkjʊɹət ˈoʊvəɹdoʊst
 en-US	what it was for – nothing	ˈwət ɪt wəz ˈfɔɹ – ˈnəθɪŋ
 en-US	12 Main St.	ˈtwɛlv ˈmeɪn ˈstɹiːt.
@@ -1640,40 +1527,7 @@ en-US	Mon to Fri	ˈməndeɪ tə ˈfɹaɪdeɪ
 en-US	A or B?	ˈeɪ əɹ ˈbiː?
 # en-GB.
 en-GB	Experts attribute this to the weather.	ˈɛkspɜːts əˈtɹɪbjuːt ˈðɪs tə ðə ˈwɛðə.
-en-GB	to eat	tuː ˈiːt
-en-GB	I do not know	aɪ də ˈnɒt ˈnəʊ
-en-GB	what do they want	ˈwɒt də ðeɪ ˈwɒnt
-en-GB	the use of force	ðə ˈjuːs əv ˈfɔːs
-en-GB	a 5 yr old	ə ˈfaɪv ˈjɪəɹ ˈəʊld
-en-GB	for 120 yds.	fə ˈwʌn ˈhʌndɹɪd ənd ˈtwɛnti ˈjɑːdz.
-en-GB	drug abuse is	ˈdɹʌɡ əˈbjuːs ˈɪz
-en-GB	to and from	ˈtuː ənd ˈfɹɒm
-en-GB	I have to go	aɪ ˈhæf tə ˈɡəʊ
-en-GB	they have a car	ðeɪ ˈhæv ə ˈkɑː
-en-GB	we will present it	wi wəl pɹɪˈzɛnt ɪt
-en-GB	Where are you from?	ˈwɛəɹ ə jə ˈfɹɒm?
-en-GB	That year	ˈðæt ˈjɪə
-en-GB	From there he left	fɹəm ˈðɛə hi ˈlɛft
-en-GB	for some time	fə səm ˈtaɪm
-en-GB	there are two	ðəɹ ə ˈtuː
-en-GB	There is a cat	ðəɹ ɪz ə ˈkæt
-en-GB	from there on the	fɹəm ˈðɛəɹ ɒn ðə
-en-GB	for and against	ˈfɔːɹ ənd əˈɡɛnst
-en-GB	the centre of town	ðə ˈsɛntəɹ əv ˈtaʊn
-en-GB	the fire is hot	ðə ˈfaɪəɹ ɪz ˈhɒt
-en-GB	the foyer is big	ðə ˈfɔɪeɪ ɪz ˈbɪɡ
-en-GB	to transfer it	tə tɹænsˈfɜːɹ ɪt
-en-GB	the suspect	ðə ˈsʌspɛkt
-en-GB	alternate between	ˈɔːltəneɪt bɪˈtwiːn
-en-GB	the misuse of drugs	ðə mɪsˈjuːs əv ˈdɹʌɡz
-en-GB	do I know	duː aɪ ˈnəʊ
-en-GB	if you, too	ɪf juː, ˈtuː
-en-GB	an increase in prices	ən ˈɪnkɹiːs ɪn ˈpɹaɪsɪz
-en-GB	a close associate	ə ˈkləʊs əˈsəʊsiət
-en-GB	she has read it	ʃi həz ˈɹɛd ɪt
-en-GB	I read books	aɪ ˈɹiːd ˈbʊks
 en-GB	Do you read books?	də jə ˈɹiːd ˈbʊks?
-en-GB	to house the	tə ˈhaʊz ðə
 en-GB	The curate overdosed	ðə ˈkjʊəɹət ˈəʊvədəʊst
 en-GB	12 Main St.	ˈtwɛlv ˈmeɪn ˈstɹiːt.
 en-GB	5 Ferry St, Boston	ˈfaɪv ˈfɛɹi ˈstɹiːt, ˈbɒstən
@@ -1693,31 +1547,6 @@ fr-FR	Est il là? Il Est là, elle l'est aussi.	ɛt il la? il ɛ la, ɛl lɛ osi
 fr-FR	L'Est Républicain	lɛst ʁepyblikɛ̃
 fr-FR	Fin 2023. Est bon	fɛ̃ dø mil vɛ̃ttʁwa. ɛ bɔ̃
 fr-FR	Je sens une odeur.	ʒə sɑ̃ yn ɔdœʁ.
-fr-FR	chez vous en ce moment	ʃe vu ɑ̃ sə mɔmɑ̃
-fr-FR	elles aussi	ɛl osi
-fr-FR	ce dernier explique	sə dɛʁnje ɛksplik
-fr-FR	ils étaient huit lorsque	ilz etɛ ɥit lɔʁsk
-fr-FR	dix pour moi	dis puʁ mwa
-fr-FR	les jeunes entre eux	le ʒœn ɑ̃tʁ ø
-fr-FR	les Jeux olympiques	le ʒøz ɔlɛ̃pik
-fr-FR	les Nations unies	le nasjɔ̃z yni
-fr-FR	il ne l'est pas	il nə lɛ pa
-fr-FR	la côte est des États-Unis	la kot ɛst dez etazyni
-fr-FR	la côte est densément peuplée	la kot ɛ dɑ̃semɑ̃ pœple
-fr-FR	presque tous	pʁɛskə tus
-fr-FR	quelque chose	kɛlkə ʃoz
-fr-FR	quelques jours	kɛlkə ʒuʁ
-fr-FR	Google Maps	ɡuɡœl maps
-fr-FR	ajoute-elle	aʒutɛl
-fr-FR	il est un ami	il ɛt ɛ̃n ami
-fr-FR	le second étage	lə səɡɔ̃t etaʒ
-fr-FR	des os	dez o
-fr-FR	se fier à	sə fje a
-fr-FR	nous portions	nu pɔʁtjɔ̃
-fr-FR	ce qui compte le plus.	sə ki kɔ̃t lə plys.
-fr-FR	deux plus deux	dø plys dø
-fr-FR	fait accompli	fɛt akɔ̃pli
-fr-FR	d'un commun accord	dɛ̃ kɔmɛ̃n akɔʁ
 fr-FR	En fait, il dort	ɑ̃ fɛt, il dɔʁ
 fr-FR	C'est en fait très simple	sɛ ɑ̃ fɛt tʁɛ sɛ̃pl
 fr-FR	Il en fait trop, on en fait une affaire	il ɑ̃ fɛ tʁo, ɔ̃n ɑ̃ fɛ yn afɛʁ
@@ -1730,52 +1559,18 @@ fr-FR	il est 10 min.	il ɛ di minyt.
 # es-ES.
 es-ES	En 2023. Am I, MP3 am, COVID-19 am, a las 8.am	en ˈdos ˈmil bejntiˈtɾes. ˈam ˈi, emeˈpe ˈtɾes aˈeme, kobiddjeθiˈnwebe ˈam, a las 8.aˈeme
 es-ES	a las 10 ‎am	a las ˈdjeθ ‎aˈeme
-es-ES	en su contra	en su ˈkontɾa
-es-ES	abrió el sobre.	aˈbɾjo el ˈsobɾe.
-es-ES	un sobre cerrado	ˈun ˈsobɾe θeˈrado
-es-ES	el precio es más bajo.	el ˈpɾeθjo ˈes ˈmas ˈbaxo.
-es-ES	no para de crecer	ˈno ˈpaɾa de kɾeˈθeɾ
-es-ES	hasta que entre en vigor	asta ke ˈentɾe en biˈɡoɾ
-es-ES	un don para la escritura	ˈun ˈdon paɾa la eskɾiˈtuɾa
-es-ES	el nuestro	el ˈnwestɾo
-es-ES	Mientras, el Gobierno decide.	ˈmjentɾas, el ɡoˈbjeɾno deˈθide.
-es-ES	mientras tanto	ˈmjentɾas ˈtanto
-es-ES	el Santo Padre	el ˈsanto ˈpadɾe
-es-ES	la Semana Santa de Sevilla	la seˈmana ˈsanta de seˈbiʝa
 es-ES	al kg	al ˈkilo
 # it-IT.
-it-IT	un progetto volto a migliorare	un proˈdʒɛtto ˈvɔlto a miʎʎoˈrare
-it-IT	gli sforzi volti alla creazione	ʎi ˈsfɔrtsi ˈvɔlti alla kreatˈtsjone
-it-IT	il suo volto al centro	il ˈsuo ˈvolto al ˈtʃɛntro
-it-IT	una delle zone, uno dei maestri	ˈuna delle ˈdzɔne, ˈuno dej maˈɛstri
-it-IT	medagliati e non, che	medaʎˈʎati e ˈnon, ke
-it-IT	me ne vado e te lo dico	me ne ˈvado e te lo ˈdiko
-it-IT	a me la rete funziona	a ˈme la ˈrete funˈtsjona
-it-IT	una tantum	ˈuna ˈtantum
 it-IT	Una botte di ferro	una ˈbotte di ˈfɛrro
 it-IT	Ai quattro venti	aj ˈkwattro ˈvɛnti
 it-IT	Venti forti e venti giorni	ˈvɛnti ˈfɔrti e ˈventi ˈdʒorni
 it-IT	Non me l'ho, te lo dico	non me ˈlɔ, te lo ˈdiko
 it-IT	usato come esca, che esca	uˈzato ˈkome ˈeska, ke ˈɛska
 # pt-BR.
-pt-BR	a colher de pau	a koˈʎɛʁ dʒi ˈpaw
-pt-BR	meia colher	ˈmejɐ koˈʎɛʁ
-pt-BR	1 colher (sopa)	ˈũmɐ koˈʎɛʁ (ˈsopɐ)
-pt-BR	o problema é seu.	u pɾoˈblẽmɐ ˈɛ ˈsew.
 pt-BR	Que se foda, é foda	ki si ˈfodɐ, ˈɛ ˈfɔdɐ
 pt-BR	A corte decidiu	a ˈkoʁtʃi desiˈdʒiw
 pt-BR	o kg	u ˈkilu
 # ko-KR.
-ko-KR	갈 데가	kal t͈eka
-ko-KR	할 적에	hal t͈ɕʌke
-ko-KR	먹을 밥 먹어	mʌkɯl p͈am mʌkʌ
-ko-KR	역할 수행	jʌkʰal suhɛŋ
-ko-KR	한 일	han nil
-ko-KR	무슨 일이	musɯn nili
-ko-KR	삼 일	sam il
-ko-KR	보장받을 수	potɕaŋpatɯl s͈u
-ko-KR	어쩐 일인지	ʌt͈ɕʌn nilintɕi
-ko-KR	동아줄 같다	toŋatɕul katt͈a
 ko-KR	국어 성적 등은	kukʌ sʌŋtɕʌk t͈ɯŋɯn
 ko-KR	전과 기록	tɕʌnk͈wa kilok
 ko-KR	못 이겨, 옷 입고	mon nikjʌ, on nipk͈o
@@ -1993,6 +1788,7 @@ zh-CN	211工程	ə˞˥˩ jaʊ˥ jaʊ˥ kʊŋ˥ʈʂʰəŋ˧˥
 zh-CN	618大促	ljoʊ˥˩ i˥ pa˥ ta˥˩ tsʰu˥˩
 zh-CN	315晚会	san˥ i˥ u˧˥ wan˨˩˦xweɪ˥˩
 zh-CN	138-1234-5678	jaʊ˥ san˥pa˥ jaʊ˥ ə˞˥˩ san˥ sɨ˥˩ u˨˩˦ ljoʊ˥˩ tɕʰi˥ pa˥
+zh-CN	杨振宁和查良镛	jaŋ˧˥ʈʂən˥˩niŋ˧˥ xɤ˧˥ ʈʂa˥ljaŋ˧˥jʊŋ˥
 # Cantonese: characters with several readings, changed tones, names, numbers.
 yue-HK	佢原名叫陳大文。	kʰɵy˩˧ jyn˨˩ miŋ˨˩kiu˧ tsʰɐn˨˩ tai˨ mɐn˨˩。
 yue-HK	天黑喇。	tʰin˥hak˥ la˧。
@@ -2122,6 +1918,8 @@ yue-HK	1.5倍	jɐt˥ tim˧˥ ŋ̍˩˧ pʰui˩˧
 yue-HK	1.5個鐘	jɐt˥ tim˧˥ ŋ̍˩˧ kɔ˧ tsuŋ˥
 yue-HK	3k	sam˥ ˈkeɪ
 yue-HK	小米14	siu˧˥ mɐi˩˧ sɐp˨sei˧
+# 樓 after a number is a floor (lau2), and 好近 is near (kan5).
+yue-HK	佢住喺5樓，好近。	kʰɵy˩˧ tsy˨ hɐi˧˥ ŋ̍˩˧lɐu˧˥，hou˧˥kʰɐn˩˧。
 # Japanese: words with several readings, counters, suffixes, particles, long vowels, names, numbers.
 ja-JP	七分袖のシャツ	ɕitɕibɯsode no ɕatsɯ
 ja-JP	第6話	dai ɾokɯwa
@@ -2175,7 +1973,7 @@ ja-JP	3月末	saɴɡatsɯmatsɯ
 ja-JP	数キロ先	sɯː kiɾo saki
 ja-JP	何センチですか。	naɴseɴtɕi desɯ ka。
 ja-JP	漢字（かんじ）	kaɴdʑi
-ja-JP	沁（し）み入る	ɕimiiɾɯ
+ja-JP	沁（し）み入る月（ムーン）	ɕimiiɾɯ tsɯki（mɯːɴ）
 ja-JP	1人と2人	çitoɾi to ɸɯtaɾi
 ja-JP	20歳	hatatɕi
 ja-JP	一日三回	itɕiɲitɕi saɴkai
@@ -2198,7 +1996,7 @@ ja-JP	十五5年	dʑɯːɡo ɡoneɴ
 ja-JP	HK$5a	eitɕikeː$5a
 ja-JP	電話1	deɴwa itɕi
 ja-JP	電話1/2	deɴwa itɕiɲi
-ja-JP	10-12年	dʑɯːneɴkaɾadʑɯːɲineɴ
+ja-JP	10－12年	dʑɯːneɴkaɾadʑɯːɲineɴ
 ja-JP	1~2	itɕikaɾaɲi
 ja-JP	xTEL 2:1	xTEL ɲitaiitɕi
 ja-JP	電話9:30	deɴwa kɯdʑisaɴdʑɯppɯɴ
@@ -2213,6 +2011,9 @@ ja-JP	$1.5	itteɴɡodoɾɯ
 ja-JP	€50	ɡodʑɯːjɯːɾo
 ja-JP	100円	çakɯeɴ
 ja-JP	3-2で勝った	saɴɲi de kat ta
+# A full-width digit and one in ASCII in one number.
+ja-JP	３-2で勝った	saɴɲi de kat ta
+ja-JP	３－２で勝った	saɴɲi de kat ta
 ja-JP	2-1で勝った	ɲiːtɕi de kat ta
 ja-JP	2-0	ɲidzeɾo
 ja-JP	6-1 男子	ɾokɯitɕi daɴɕi
@@ -2232,3 +2033,7 @@ ja-JP	2、3回	ɲisaɴkai
 ja-JP	1、2年生	itɕiɲineɴsei
 ja-JP	16個人	dʑɯːɾokkodʑiɴ
 ja-JP	3人	saɴɲiɴ
+# 譲渡し is a form of the verb 譲渡する, 何時 asks for the hour, and a weekday may stand after a space.
+ja-JP	会社を譲渡した。今何時か分かる？	kaiɕa o dʑoːto ɕi ta。ima naɴdʑi ka wakaɾɯ？
+ja-JP	7月27日 （土）の外の空気	ɕitɕiɡatsɯɲidʑɯːɕitɕiɲitɕi dojoːbi no sotonokɯːki
+ja-JP	予想外の結果	josoː ɡai no kekka

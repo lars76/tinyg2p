@@ -603,16 +603,23 @@ pub fn ipa(cache: &Cache, lang: &Language, s: &str) -> String {
 
 #[cfg(all(test, feature = "models"))]
 mod tests {
-    /// A text cut into 499 pieces reads as the whole. The lower-case that after a list number reads weak in the
-    /// sentence, so no cut may come before it.
+    /// The cases of a language, joined by blank lines, read as each alone, in one piece and cut into many.
     #[test]
     fn pieces_read_as_the_whole() {
-        let r = crate::Reader::language("en-US").unwrap();
-        let s = "He must.\n2. that is it.\nHe must.\nWww.x.com. that is it.\n".repeat(1000);
-        let cut = super::cuts(&s, 499, &r.lang.classes);
-        assert!(cut.len() > 400 && cut.iter().any(|&i| s[i..].starts_with("\nWww")), "{cut:?}");
-        let pieces: String = cut.windows(2).map(|w| r.ipa(&s[w[0]..w[1]])).collect();
-        assert_eq!(pieces, r.ipa(&s));
+        let table = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases.tsv")).unwrap();
+        for lang in crate::LANGUAGES {
+            let rows = table.lines().filter_map(|x| x.strip_prefix(lang)?.strip_prefix('\t')?.split_once('\t'));
+            let (text, want): (Vec<&str>, Vec<&str>) = rows.unzip();
+            let [text, want] = [text, want].map(|x| x.join("\n\n").replace("\\r", "\r").replace("\\n", "\n"));
+            let r = crate::Reader::language(lang).unwrap();
+            let cut = super::cuts(&text, 499, &r.lang.classes);
+            assert!(cut.len() > 50, "{lang} {}", cut.len());
+            for cut in [vec![0, text.len()], cut] {
+                let got: String = cut.windows(2).map(|w| r.ipa(&text[w[0]..w[1]])).collect();
+                let wrong = got.split("\n\n").zip(want.split("\n\n")).find(|x| x.0 != x.1);
+                assert!(got == want, "{lang}, {} pieces: {wrong:?}", cut.len() - 1);
+            }
+        }
     }
 
     /// nfc_start agrees with the quick check. Composed gives the NFC of random texts, with a map back that keeps the
