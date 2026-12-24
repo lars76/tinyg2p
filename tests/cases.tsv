@@ -131,6 +131,7 @@ es-ES	la letra j, la letra w y la letra z	la ˈletɾa ˈxota, la ˈletɾa ubeˈd
 es-ES	las letras d, f, g, h, l, n, r y s	las ˈletɾas ˈde, ˈefe, ˈxe, ˈatʃe, ˈele, ˈene, ˈere i ˈese
 # Other French words with an apostrophe or hyphen are read whole.
 fr-FR	aujourd'hui, quelqu'un, peut-être	oʒuʁdɥi, kɛlkɛ̃, pøtɛtʁ
+fr-FR	la Covid-19. SAISIR LA VICTOIRE	la kɔviddiznœf. sɛziʁ la viktwaʁ
 fr-FR	content parent c'est-à-dire l'est d'est	kɔ̃tɑ̃ paʁɑ̃ sɛtadiʁ lɛst dɛst
 # A dotless abbreviation finds its dotted entry when it has no vowel, or a capital after its first letter.
 pt-BR	o sr. Silva e o sr Silva	u sẽˈɲoʁ ˈsiwvɐ i u sẽˈɲoʁ ˈsiwvɐ
@@ -166,7 +167,7 @@ pt-BR	sEXO e mRNA	ˈsɛksu i ẽmiɛʁiẽniˈa
 de-DE	die mRNA, mRNA-Impfstoffe und mRNAs, aber iOS	diː ɛmɛʁɛnˈaː, ɛmɛʁɛnˈaːɪmpfʃtɔfə ʊnt ɛmɛʁɛnˈaːs, aːbɐ aɪoːˈɛs
 en-US	BioNTech and iPhone	biːˈɑntɛk ənd ˈaɪfoʊn
 # Each part of a hyphen word with such a part, or with a single capital as its first or last part, is read on its own.
-en-US	vitamin-D-deficiency and Dial-A-Song	vaɪtəməndiːdɪˈfɪʃənsi ənd daɪˈæləsɔŋ
+en-US	vitamin-D-deficiency and Dial-A-Song	vaɪtəməndiːdɪˈfɪʃənsi ənd daɪəleɪˈsɔŋ
 en-US	E-Mail E-Fuel K-Mart T-Mobile Jell-O	ˈiːmeɪl ˈiːfjuːəl ˈkeɪmɑɹt tiːˈmoʊbɪl ˈdʒɛloʊ
 # A hyphen word with an abbreviation from the exception list is read in parts, and in German also one with a part held with a stress.
 de-DE	die AfD-Chef und Pkw-Maut	diː aːɛfˈdeːʃɛf ʊnt peːkaːˈveːmaʊt
@@ -245,7 +246,7 @@ en-US	my cousin-in-law	maɪ ˈkəzənɪnlɔ
 de-DE	die OSZE und die StVO	diː oːɛstsɛtˈeː ʊnt diː ɛsteːfaʊˈoː
 de-DE	LED, LEDs, BIOS	ɛleːˈdeː, ɛleːˈdeːs, ˈbiːos
 # English hyphen words with a letter or function words
-en-US	K-pop, state-of-the-art, up-to-date	ˈkeɪpɑp, steɪtəvðɪˈɑɹt, ˈəptədeɪt
+en-US	K-pop, state-of-the-art, up-to-date	ˈkeɪpɑp, steɪtəvðɪˈɑɹt, əptəˈdeɪt
 # French elided acronyms
 fr-FR	l'UEFA et l'OCDE	lyəɛfa e losedeə
 # Italian loans and acronyms
@@ -278,6 +279,8 @@ fr-FR	lorsqu'un, puisqu'un, presqu'un, j'en, m'en, t'en, s'en, n'en, c'en	lɔʁs
 fr-FR	lorsqu'en, puisqu'en	lɔʁskɑ̃, pɥiskɑ̃
 fr-FR	est-elle, est-on, prends-les	ɛtɛl, ɛtɔ̃, pʁɑ̃le
 fr-FR	défendent-ils, quand est-ce que	defɑ̃dtil, kɑ̃t ɛs kə
+fr-FR	là-dedans, au-dessus, Est-ce vrai, était-ce	laddɑ̃, odsy, ɛs vʁɛ, etɛs
+de-DE	Berlin-Mitte, Corona-App, Erste-Hilfe-Kurs, Garmisch-Partenkirchen	bɛʁliːnˈmɪtə, koˈʁoːnaɛp, eːɐstəˈhɪlfəkʊʁs, ɡaʁmɪʃpaʁtənˈkɪʁçən
 # Chat words from the exception lists.
 de-DE	hi	ˈhaɪ
 en-US	im	aɪm
@@ -617,9 +620,9 @@ it-IT	su Rai Uno	su ˈraj ˈuno
 it-IT	Maria e Omero	maˈria e oˈmɛro
 it-IT	Fermatelo! Gliel'ho detto.	ferˈmatelo! ʎeˈlɔ ˈdetto.
 it-IT	Philadelphia, Memphis e Ralph	filaˈdɛlfja, ˈmɛmfis e ˈralf
-it-IT	il M5S in 4K, la A2A, nel 44 a.C. e nel 79 d.C.	il ɛmmetʃinkweˈɛsse in kwattroˈkappa, la adueˈa, nel kwarantaˈkwattro aˈvantiˈkristo e nel settantaˈnɔve ˈdopoˈkristo.
+it-IT	il M5S in 4K, la A2A, nel 44 a.C. e nel 79 d.C.	il emmetʃinkweˈɛsse in kwattroˈkappa, la adueˈa, nel kwarantaˈkwattro aˈvantiˈkristo e nel settantaˈnɔve ˈdopoˈkristo.
 it-IT	tel. 02/1234567	teˈlɛfono ˈdzɛro ˈdue uno ˈdue ˈtre ˈkwattro ˈtʃinkwe ˈsɛj ˈsɛtte
-it-IT	la 500L	la tʃinkwetʃɛntoˈɛlle
+it-IT	la 500L	la tʃinkwetʃentoˈɛlle
 it-IT	quanti kg	ˈkwanti ˈkili
 it-IT	L.go Argentina	ˈlarɡo ardʒenˈtina
 it-IT	Fiat S.p.A. è	ˈfjat ˈspa ˈɛ
@@ -707,7 +710,7 @@ de-DE	Karl III. und mit König Karl III. und für König Karl III.	ˈkaʁl deː�
 de-DE	die Krönung des Königs Karl III. begann. Ludwigs II. Schloss	diː ˈkʁøːnʊŋ dɛs ˈkøːnɪçs ˈkaʁl dɛs ˈdʁɪtən bəˈɡan. ˈluːtvɪçs dɛs ˈtsvaɪtən. ˈʃlɔs
 de-DE	Elisabeth II. starb. Von Elisabeth II. kam es	eˈliːzabɛt diː ˈtsvaɪtə ˈʃtaʁp. fɔn eˈliːzabɛt deːɐ ˈtsvaɪtən ˈkaːm ɛs
 de-DE	Der II. Weltkrieg endete. Im II. Weltkrieg	deːɐ ˈtsvaɪtə ˈvɛltkʁiːk ˈɛndətə. ɪm ˈtsvaɪtən ˈvɛltkʁiːk
-de-DE	Hartz IV, Bayern II, Pentium-III-Rechner, Teil I	ˈhaʁts ˈfiːɐ, ˈbaɪɐn ˈtsvaɪ, ˈpɛntsjʊmdʁaɪʁɛçnɐ, ˈtaɪl ˈaɪns
+de-DE	Hartz IV, Bayern II, Pentium-III-Rechner, Teil I	ˈhaʁts ˈfiːɐ, ˈbaɪɐn ˈtsvaɪ, pɛntsjʊmˈdʁaɪʁɛçnɐ, ˈtaɪl ˈaɪns
 de-DE	Das war Karl V. Er ging. Karl V. ging	das vaːɐ ˈkaʁl ˈfaʊ. eːɐ ˈɡɪŋ. ˈkaʁl deːɐ ˈfʏnftə ˈɡɪŋ
 de-DE	XI Jinping, auf X, e.V., XXX	XI ˈdʒɪnpɪŋ, aʊf ˈɪks, eːˈfaʊ, XXX
 pt-BR	Dom João VI, Pedro II, Bento XVI, Pio X, Isabel II	ˈdõ ʒoˈɐ̃w ˈsestu, ˈpedɾu seˈɡũdu, ˈbẽtu dezeˈsejs, ˈpiu ˈdɛsimu, izaˈbɛw seˈɡũdɐ

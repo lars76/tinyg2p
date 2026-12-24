@@ -18,8 +18,6 @@ use unicode_script::UnicodeScript;
 pub(crate) const LONG: usize = 128;
 /// The first character of the cache key of a word in capitals on a line in capitals (Token::key).
 pub(crate) const CAPS: char = '\u{1}';
-/// The hyphen that shape.rs capital_run puts before a run of capitals it splits off (MotoGP). No text has it.
-pub(crate) const SPLIT: char = '\u{2}';
 /// The first code of the edge marks in the key of a run: the text edge, then 1 + the index of each kind.
 const MARK: u32 = 0xE000;
 /// The first code of the joined marks: the left edge mark of a run that starts where the run before it ends, after a
@@ -949,7 +947,7 @@ impl Language {
         let mut out = String::with_capacity(w.len());
         out.extend(w.chars().filter(|&c| !joiner(c)).map(|c| match self.classes.of(c).roles {
             r if r & (APOSTROPHE | ACCENT) != 0 => '\'',
-            r if r & HYPHEN != 0 || c == SPLIT => '-',
+            r if r & HYPHEN != 0 => '-',
             _ => c,
         }));
         out

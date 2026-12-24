@@ -52,14 +52,14 @@ impl Language {
 
     /// The reading of crf_read for w, given r, the best reading of w, and best, which reads a piece. If r is below ln
     /// gate, w is split by the segmenter, and the split wins if ln gate plus the log probabilities of its pieces is
-    /// above that of r, or if it is only at hyphens.
+    /// above that of r.
     pub fn crf_pick<'a>(&'a self, w: &[char], r: &Labels<'a>, best: impl Fn(&[char]) -> Labels<'a>) -> Packed {
         if let Some(c) = self.compounds.as_ref().filter(|c| r.log_prob < c.log_gate)
             && let Some(parts) = c.split(w, &self.crf.spelling.vowel_letters)
         {
             let (labels, stressed, log_prob) = combine(&parts, 1, c.log_gate, |piece| [best(piece)]).remove(0);
             // The split wins only above the whole reading. Its stress goes to the first or last stressed part.
-            if log_prob > r.log_prob || parts.iter().all(|x| x.len() == 1) {
+            if log_prob > r.log_prob {
                 let q = if c.stress_first { stressed.first() } else { stressed.last() };
                 return self.stressed(&labels, w, q.copied());
             }
@@ -78,31 +78,26 @@ impl Language {
 pub(crate) type Combo<'a> = (Vec<&'a [Box<str>]>, Vec<usize>, f64);
 
 /// The n most probable paths through the parts of a split, from log probability start on. read gives the paths of each
-/// piece, best first. The hyphen between two parts gets the empty label, so labels and stress stay aligned with w.
+/// piece, best first.
 pub(crate) fn combine<'a, L: AsRef<[Labels<'a>]>>(
-    parts: &[Vec<Vec<char>>],
+    parts: &[Vec<char>],
     n: usize,
     start: f64,
     mut read: impl FnMut(&[char]) -> L,
 ) -> Vec<Combo<'a>> {
     let mut beam: Vec<Combo> = vec![(vec![], vec![], start)];
-    for (h, part) in parts.iter().enumerate() {
-        if h > 0 {
-            beam.iter_mut().for_each(|b| b.0.push(&[][..]));
-        }
-        for piece in part {
-            let rs = read(piece);
-            let mut next = vec![];
-            for (labels, stressed, lp) in &beam {
-                for x in rs.as_ref() {
-                    let st = stressed.iter().copied().chain(x.stress.map(|q| labels.len() + q)).collect();
-                    next.push(([&labels[..], &x.labels[..]].concat(), st, lp + x.log_prob));
-                }
+    for piece in parts {
+        let rs = read(piece);
+        let mut next = vec![];
+        for (labels, stressed, lp) in &beam {
+            for x in rs.as_ref() {
+                let st = stressed.iter().copied().chain(x.stress.map(|q| labels.len() + q)).collect();
+                next.push(([&labels[..], &x.labels[..]].concat(), st, lp + x.log_prob));
             }
-            next.sort_by(|a, b| b.2.total_cmp(&a.2));
-            next.truncate(n);
-            beam = next;
         }
+        next.sort_by(|a, b| b.2.total_cmp(&a.2));
+        next.truncate(n);
+        beam = next;
     }
     beam
 }

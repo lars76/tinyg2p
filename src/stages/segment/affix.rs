@@ -76,38 +76,34 @@ impl Language {
         if m.pick(&host).is_empty() {
             return None;
         }
-        // When a context rule of the hyphen gap fires, the host takes its form (est-il), or both take the phones of a
-        // pair map (diz-se).
         m.push(&[host], |x| {
-            let (mut host, mut clitic) = (x[0].clone(), c.clone());
-            let mut form = false;
-            match self.context.decide(
-                Prev::At(Bound::Break),
-                self.bits(key, &host).0,
-                Bound::Clitic,
-                Some(self.bits(&normal[i + 1..], c).1),
-                false,
-            ) {
-                Some(Action::Form(k)) => {
-                    host = self.take(key, &host, k).unwrap_or(host);
-                    form = true;
-                }
-                Some(Action::Pair(k)) => {
-                    let marks = &self.marks;
-                    if let Some((a, b)) = self.context.pair(k, marks, &host, c)
-                        && let Some(h) = marks.rewrite(&host, a, true)
-                        && let Some(t) = marks.rewrite(c, b, false)
-                    {
-                        (host, clitic) = (h, t);
-                    }
-                }
-                Some(Action::Keep) | None => {}
-            }
-            // The host keeps the vowel of its last vowel letter as the CRF reads it with the enclitic (join.rs).
-            if let Some(h) = self.kept_vowel(key, &x[0], &host, form, &normal[i..], &clitic) {
-                return Some(self.join(&[h, clitic]));
-            }
+            let (host, clitic) = self.link(key, &x[0], &normal[i..], c, Bound::Clitic);
             Some(self.join(&[host, clitic]))
         })
+    }
+
+    /// The readings that a host and what follows its hyphen take together: the host its form when a context rule of gap
+    /// fires (est-il), or both the phones of a pair map (diz-se). Then the host keeps the vowel of its last vowel
+    /// letter as the CRF reads it before the next part (join.rs). next_key starts with the hyphen.
+    pub(crate) fn link(&self, key: &str, r: &Packed, next_key: &str, next: &Packed, gap: Bound) -> (Packed, Packed) {
+        let (mut host, mut form) = (r.clone(), false);
+        let bits = (self.bits(key, r).0, self.bits(&next_key[1..], next).1);
+        match self.context.decide(Prev::At(Bound::Break), bits.0, gap, Some(bits.1), false) {
+            Some(Action::Form(k)) => {
+                host = self.take(key, r, k).unwrap_or(host);
+                form = true;
+            }
+            Some(Action::Pair(k)) => {
+                let marks = &self.marks;
+                if let Some((a, b)) = self.context.pair(k, marks, r, next)
+                    && let Some(h) = marks.rewrite(r, a, true)
+                    && let Some(n) = marks.rewrite(next, b, false)
+                {
+                    return (h, n);
+                }
+            }
+            Some(Action::Keep) | None => {}
+        }
+        (self.kept_vowel(key, r, &host, form, next_key, next).unwrap_or(host), next.clone())
     }
 }

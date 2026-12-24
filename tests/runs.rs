@@ -710,7 +710,7 @@ fn keys_lose_their_joiners() {
 #[test]
 fn bad_values_are_errors() {
     let compound = json!({"parts": [], "bigram": {"*": {"a": 1}}, "stress_first": false, "p_whole": 0.5,
-                          "p_new": 0.1, "gate": 0.9, "onsets": [], "codas": [], "min_hyphen_part": 2, "min_new": 2});
+                          "p_new": 0.1, "gate": 0.9, "onsets": [], "codas": [], "min_new": 2});
     assert!(crf_model(|v| v["compound"] = compound.clone()).is_ok());
     for (key, x) in [("p_whole", 1.5), ("p_new", -0.1), ("gate", 2.0)] {
         let mut c = compound.clone();
@@ -725,10 +725,6 @@ fn bad_values_are_errors() {
         c["bigram"] = bigram;
         assert!(crf_model(|v| v["compound"] = c).unwrap_err().contains("empty row or a negative count"));
     }
-    // An empty hyphen part (ab--cd) would be a piece without letters.
-    let mut c = compound.clone();
-    c["min_hyphen_part"] = json!(0);
-    assert!(crf_model(|v| v["compound"] = c).unwrap_err().contains("compound min_hyphen_part 0"));
     // A joined ending that starts with a letter, which scan never joins, and a middle that is no joined ending.
     let joined = |e: Value, m: Value| move |v: &mut Value| (v["joined_endings"], v["joined_middles"]) = (e, m);
     assert!(crf_model(joined(json!([":in"]), json!([":in"]))).is_ok());

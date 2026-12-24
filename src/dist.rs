@@ -38,6 +38,8 @@ pub trait Mode {
     fn push(&self, parts: &[Self::R], f: impl Fn(&[Packed]) -> Option<Packed>) -> Option<Self::R>;
     /// The reading of w, lower-cased letters, by the CRF and the segmenter (Language::crf_read).
     fn crf(&self, lang: &Language, w: &[char]) -> Self::R;
+    /// r right as often as r and a guess that is right with probability p are right together.
+    fn guessed(&self, r: Self::R, p: f64) -> Self::R;
 }
 
 /// One reading.
@@ -60,6 +62,10 @@ impl Mode for Fast {
 
     fn crf(&self, lang: &Language, w: &[char]) -> Packed {
         lang.crf_read(w)
+    }
+
+    fn guessed(&self, r: Packed, _: f64) -> Packed {
+        r
     }
 }
 
@@ -135,13 +141,17 @@ impl Mode for Spread {
         }
         d
     }
+
+    fn guessed(&self, r: Dist, p: f64) -> Dist {
+        Dist(r.0.into_iter().map(|(x, q)| (x, p * q)).collect())
+    }
 }
 
 impl Language {
     /// The n most probable readings of w by the CRF and the segmenter, the pick of crf_read first. The n best label
     /// paths of the whole word are mixed with the n best combinations of its pieces. The split has weight u = gate·q /
     /// (gate·q + r), q the probability of the best piece paths together and r that of the best whole path, so u > 1/2
-    /// is the gate test of crf_pick. A split only at hyphens has u = 1 below the gate and 0 above it.
+    /// is the gate test of crf_pick.
     pub fn crf_spread(&self, w: &[char], n: usize) -> Dist {
         let (crf, spelling) = (&self.crf, &self.crf.spelling);
         if w.is_empty() || !crf.in_alphabet(w) {
@@ -151,7 +161,7 @@ impl Language {
         let whole = crf.kbest(w, n);
         let split = self.compounds.as_ref().and_then(|c| Some((c, c.split(w, &spelling.vowel_letters)?)));
         let pieces: Vec<(&[char], Vec<Labels>)> =
-            split.iter().flat_map(|x| x.1.iter().flatten()).map(|p| (&p[..], crf.kbest(p, n))).collect();
+            split.iter().flat_map(|x| &x.1).map(|p| (&p[..], crf.kbest(p, n))).collect();
         let best =
             |piece: &[char]| pieces.iter().find(|x| x.0 == piece).map_or_else(|| crf.best(piece), |x| x.1[0].clone());
         let pick = self.crf_pick(w, &whole[0], best);
@@ -164,11 +174,7 @@ impl Language {
         let mut at = pieces.iter();
         let beam = combine(parts, n, 0.0, |_| &at.next().unwrap().1);
         let lq = c.log_gate + beam[0].2;
-        let u = if parts.iter().all(|x| x.len() == 1) {
-            if r < c.log_gate { 1.0 } else { 0.0 }
-        } else {
-            1.0 / (1.0 + libm::exp(r - lq))
-        };
+        let u = 1.0 / (1.0 + libm::exp(r - lq));
         let p = if u > 0.5 { u * libm::exp(beam[0].2) } else { (1.0 - u) * libm::exp(r) };
         let split = beam.iter().map(|(labels, st, lp)| {
             let q = if c.stress_first { st.first() } else { st.last() };

@@ -1,13 +1,17 @@
 //! Stage 2, shape: what kind of piece a key is. The first rule of Language::rules that applies gives the reading or a
 //! new key (Step). A key that no rule takes goes to the guesser (Language::guessed).
 
-use crate::dist::{Fast, Mode};
+use crate::dist::Mode;
 use crate::model::classes::{ACCENT, APOSTROPHE, HYPHEN, UNIT, UNIT_JOIN};
-use crate::model::{Language, LetterName, respelled};
+use crate::model::{HyphenStress, Language, LetterName, respelled};
 use crate::packed::Packed;
+use crate::stages::context::Bound;
 use crate::stages::lookup::first_case;
-use crate::stages::scan::{Key, SPLIT, joiner, single_capital};
+use crate::stages::scan::{Key, joiner, single_capital};
 use std::cell::OnceCell;
+
+/// How often the stress of a hyphen word with two or more stressed parts is right (hyphen_parts).
+const STRESS_RIGHT: f64 = 0.83;
 
 /// What a rule of shape gives for a key.
 enum Step<R> {
@@ -351,78 +355,115 @@ impl Language {
         }
         let i = (2..letters.len().saturating_sub(1))
             .find(|&i| run_at(i) && letters[i - 2].is_alphabetic() && vowel_before(i))?;
-        Some(Step::Again(letters[..i].iter().chain([&SPLIT]).chain(&letters[i..]).collect()))
+        Some(Step::Again(letters[..i].iter().chain([&'-']).chain(&letters[i..]).collect()))
     }
 
-    /// A hyphen word is read part by part if a part is an abbreviation (SPD-Politiker), a single capital not held
-    /// (Vitamin-D-Mangel), with spell_lone_consonants a lone consonant at an end (x-axis), or with read_apart_listed
-    /// held with a stress (Corona-App).
+    /// A hyphen word, each part read as a word of its own in the form it takes before the next (link). Words that
+    /// the list or the known words hold together are one part (E-Mail of E-Mail-Adresse, dix-neuf of Covid-dix-neuf). The part of Hyphen::stress keeps its
+    /// stress, or without one the next that has it. None, so that the word is read whole, without a hyphen section, or
+    /// if a part has no reading or none has a stress.
     fn hyphen_parts<M: Mode>(&self, m: &M, piece: &Piece<'_>) -> Option<Step<M::R>> {
-        let parts: Vec<&str> = piece.word(self).written.split('-').collect();
-        let no_vowel = |p: &str| !self.has_vowel_letter(p);
-        let listed_caps = |p: &str| {
-            p.chars().filter(|c| c.is_uppercase()).count() > 1 && self.exceptions.contains_key(p)
-                || p.chars().any(char::is_uppercase) && no_vowel(p) && self.entry(p).is_some()
-        };
-        let named = |i: usize, p: &str| {
-            let edge = i == 0 || i == parts.len() - 1;
-            let capital = single_capital(p.chars()) && self.entry(p).is_none();
-            self.spell(
-                &if edge
-                    && self.spell_lone_consonants
-                    && p.chars().count() == 1
-                    && p.to_uppercase().chars().count() == 1
-                    && no_vowel(p)
-                {
-                    p.to_uppercase()
-                } else {
-                    p.to_string()
-                },
-                if edge || capital { 1 } else { 2 },
-            )
-        };
-        let held = |p: &str| self.read_apart_listed && self.entry(p).is_some_and(|x| self.marks.marked(x));
-        let edge_part = |i: usize, p: &str| {
-            listed_caps(p)
-                || held(p)
-                || named(i, p).is_some()
-                || i == parts.len() - 1 && p.chars().take(2).all(char::is_uppercase) && self.ending(&Fast, p).is_some()
-        };
-        if parts.len() < 2 || !parts.iter().enumerate().any(|(i, p)| edge_part(i, p)) {
+        let (hyphen, written) = (self.hyphen.as_ref()?, &piece.word(self).written);
+        let words: Vec<&str> = written.split('-').collect();
+        if words.len() < 2 || words.contains(&"") {
             return None;
         }
-        // The longest run of leading parts held as one word reads by that entry (E-Mail of E-Mail-Adresse).
-        let (k, mut read) = (2..parts.len())
-            .rev()
-            .find_map(|k| self.entry(&parts[..k].join("-")).map(|x| (k, vec![m.sure(x.clone())])))
-            .unwrap_or((0, vec![]));
-        read.extend(parts[k..].iter().enumerate().map(|(j, p)| {
-            named(k + j, p)
-                .filter(|_| p.chars().count() == 1)
-                .or_else(|| self.exceptions.get(*p).cloned())
-                .or_else(|| self.spell(p, 1))
-                .map_or_else(|| self.reading(m, p), |x| m.sure(x))
-        }));
-        if !read.iter().all(|r| !m.pick(r).is_empty()) {
+        // The filter holds a known word also with a hyphen at its end, as one word in 100 passes a single test by chance.
+        let known = |w: &str| {
+            let letters = self.letters(w);
+            self.known.holds(&letters) && self.known.holds(&[&letters[..], &['-']].concat())
+        };
+        // The parts: each time the most words that the exceptions or the known words hold together (Covid-|dix-neuf),
+        // but not all of them, else one word.
+        let (mut parts, mut rest) = (vec![], &words[..]);
+        while !rest.is_empty() {
+            let held = (2..=rest.len().min(words.len() - 1)).rev().find(|&k| {
+                let run = rest[..k].join("-");
+                self.entry(&run).is_some() || known(&run)
+            });
+            let (part, tail) = rest.split_at(held.unwrap_or(1));
+            parts.push(part.join("-"));
+            rest = tail;
+        }
+        // A spelled part is a lone capital or consonant, has two capitals or has no vowel letter.
+        let lone = |p: &str| p.chars().nth(1).is_none();
+        let spelled = |p: &str| {
+            p.chars().filter(|c| c.is_uppercase()).count() > usize::from(!lone(p)) || !self.has_vowel_letter(p)
+        };
+        // A known word is read whole (Baden-Württemberg, vingt-deux).
+        let any_spelled = parts.iter().any(|p| spelled(p));
+        if !any_spelled && known(written) {
             return None;
         }
-        // The first letter of T-shirt is stressed, but the last one of Q-and-A.
-        let name = |i: usize| parts[i].chars().count() == 1 && named(i, parts[i]).is_some();
-        let (a, b) = (k == 0 && name(0), name(parts.len() - 1));
-        let compound = self.compounds.as_ref().is_some_and(|c| c.stress_first);
-        let first = (self.stress_letter && a || compound) && !(a && b);
-        m.push(&read, |x| Some(self.join_with(x, first))).map(Step::Done)
+        // A lone letter or a spelled part reads by its entry as written or its names (A-Team, AT-and-T), the first part
+        // by its entry with the hyphen, if there is one (anti-).
+        let name = |p: &str| self.exceptions.get(p).cloned().or_else(|| self.spell(p, 1));
+        let named = |p: &String| Some(p).filter(|p| lone(p) || spelled(p)).and_then(|p| name(p));
+        let read = parts.iter().map(|p| named(p).map_or_else(|| self.reading(m, p), |x| m.sure(x)));
+        let mut read: Vec<M::R> = read.collect();
+        let prefix = self.entry(&format!("{}-", parts[0]));
+        if let Some(x) = prefix {
+            read[0] = m.sure(x.clone());
+        }
+        let marked = |r: &M::R| self.marks.marked(m.pick(r));
+        let last = parts.len() - 1;
+        let capital = |p: &String| p.starts_with(char::is_uppercase);
+        let stressed = match hyphen.stress {
+            HyphenStress::Last => last,
+            // Both ends are lone letters (Q-and-A).
+            _ if [0, last].iter().all(|&i| lone(&parts[i]) && spelled(&parts[i])) => last,
+            // A phrase before a noun (Erste-Hilfe-Kurs, but siebenund-achzig-jährige), or two parts of one kind.
+            HyphenStress::First if !any_spelled && last > 1 && parts[..last].iter().any(capital) => last - 1,
+            HyphenStress::First if !any_spelled && hyphen.second_after.contains(&parts[0].to_lowercase()) => 1,
+            HyphenStress::First => 0,
+            HyphenStress::Whole if lone(&parts[0]) => 0,
+            // The CRF does not know the names of letters. A phrase with an unstressed word inside stresses its last
+            // part (over-the-counter).
+            HyphenStress::Whole if any_spelled || !read[1..last].iter().all(marked) => last,
+            HyphenStress::Whole => {
+                let letters = self.letters(written);
+                let at = self.crf.best_labels(&letters).stress.unwrap_or(0);
+                let mut before = letters[..at].iter().filter(|&&c| c == '-').count();
+                let hyphens = |p: &String| p.matches('-').count();
+                parts
+                    .iter()
+                    .position(|p| before.checked_sub(hyphens(p) + 1).map(|n| before = n).is_none())
+                    .unwrap_or(last)
+            }
+        };
+        // The list holds the first part without a stress, but the word stresses it: the CRF reads it (Ist-Zustand), but
+        // not an entry with the hyphen (mid-).
+        if stressed == 0 && prefix.is_none() && !lone(&parts[0]) && !marked(&read[0]) {
+            read[0] = m.crf(self, &self.letters(&parts[0]));
+        }
+        let keep = (stressed..=last).chain((0..stressed).rev()).find(|&i| marked(&read[i]));
+        if keep.is_none() && self.marks.stress().is_some() || read.iter().any(|r| m.pick(r).is_empty()) {
+            return None;
+        }
+        let joined = m.push(&read, |x| {
+            let mut x = x.to_vec();
+            // A spelled part takes no form and gives none.
+            for i in (1..x.len()).filter(|&i| !spelled(&parts[i - 1]) && !spelled(&parts[i])) {
+                (x[i - 1], x[i]) = self.link(&parts[i - 1], &x[i - 1], &format!("-{}", parts[i]), &x[i], Bound::Space);
+            }
+            Some(self.join_at(&x, keep))
+        })?;
+        // The choice between two stressed parts is a guess, but not where the last one always has the stress.
+        let guess = hyphen.stress != HyphenStress::Last && read.iter().filter(|r| marked(r)).count() > 1;
+        Some(Step::Done(if guess { m.guessed(joined, STRESS_RIGHT) } else { joined }))
     }
 
-    /// The guesser: the CRF and the segmenter read the lower-cased word, respelled first. Two rules look at its
-    /// reading.
+    /// The letters that the CRF and the segmenter read for w: in lower case, respelled by the rules of the model in
+    /// file order (model/mod.rs Respell), in the alphabet.
+    fn letters(&self, w: &str) -> Vec<char> {
+        self.transliterate(&respelled(&self.respell, w.to_lowercase())).chars().collect()
+    }
+
+    /// The guesser: the CRF and the segmenter read the word (letters). A rule looks at its reading first.
     fn guessed<M: Mode>(&self, m: &M, p: &Piece<'_>) -> M::R {
         let w = p.word(self);
         let written = &w.written;
-        // The respell rules of the model, in file order (model/mod.rs Respell).
-        let single = respelled(&self.respell, written.to_lowercase());
-        // The CRF and the segmenter read the word in the letters of the alphabet, only if the next rule needs it.
-        let chars: Vec<char> = self.transliterate(&single).chars().collect();
+        let chars = self.letters(written);
         let voiced = || {
             !chars.is_empty()
                 && self.crf.in_alphabet(&chars)
@@ -443,42 +484,7 @@ impl Language {
             return m
                 .sure(plain.then(|| self.spell(&written.to_uppercase(), 2)).flatten().unwrap_or_else(Packed::empty));
         }
-        let reading = m.crf(self, &chars);
-        // With read_apart a hyphen word takes the phones of its parts, each read alone, and the ˈ of the part that the
-        // whole reading stresses (app-store æpˈstɔɹ). An inner part held without a stress is a function word
-        // (over-the-counter). A word split by capital_run is read whole (AutoCAD).
-        let apart = written.contains('-') && written.split('-').all(|p| p.chars().nth(1).is_some());
-        if self.read_apart && !p.raw.contains(SPLIT) && apart {
-            let mut all = vec![reading];
-            let last = single.split('-').count() - 1;
-            all.extend(single.split('-').enumerate().map(|(i, p)| {
-                match self.entry(p).filter(|x| 0 < i && i < last && !self.marks.marked(x)) {
-                    Some(x) => m.sure(x.clone()),
-                    None => m.crf(self, &self.transliterate(p).chars().collect::<Vec<_>>()),
-                }
-            }));
-            let joined = m.push(&all, |x| {
-                let (whole, read): (Vec<&str>, _) = (x[0].phones().collect(), &x[1..]);
-                let vowels = |r: &[&str]| r.iter().filter(|p| self.crf.spelling.vowel(p)).count();
-                // The end of each part in vowels, and the part of the stressed vowel.
-                let mut ends: Vec<usize> =
-                    read.iter().map(|r| r.phones().filter(|p| self.crf.spelling.vowel(p)).count()).collect();
-                (1..ends.len()).for_each(|i| ends[i] += ends[i - 1]);
-                let keep = whole
-                    .iter()
-                    .position(|p| self.marks.is(p))
-                    .map(|i| vowels(&whole[..i]))
-                    .filter(|_| ends.last() == Some(&vowels(&whole)))
-                    .and_then(|v| ends.iter().position(|&e| v < e))
-                    .filter(|&k| self.marks.marked(&read[k]));
-                Some(match keep {
-                    Some(k) => self.join_at(read, Some(k)),
-                    None => self.join(read),
-                })
-            });
-            return joined.unwrap_or_else(|| m.sure(Packed::empty()));
-        }
-        reading
+        m.crf(self, &chars)
     }
 
     /// Whether w, two capitals, is spelled although the exception list holds it in lower case: the list holds only

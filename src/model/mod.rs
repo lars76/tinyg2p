@@ -15,6 +15,7 @@ use crate::stages::segment::lattice::Compounds;
 use crate::stages::spell::Spell;
 use classes::Classes;
 use rustc_hash::{FxHashMap, FxHashSet};
+use serde::Deserialize;
 use std::sync::Arc;
 use unicode_script::Script;
 
@@ -107,10 +108,6 @@ impl Respell {
     /// The lower-case word w with this rule applied, w itself, without a copy, where it does not hold the letters.
     fn apply(&self, w: String) -> String {
         let (from, to) = (self.from.as_str(), self.to.as_str());
-        // A start that holds the hyphen is that of the whole word (^re-: re-enter, not store-bought).
-        if matches!(self.at, At::Start) && from.contains('-') {
-            return w.strip_prefix(from).map(|t| format!("{to}{t}")).unwrap_or(w);
-        }
         if !w.contains(from) {
             return w;
         }
@@ -139,6 +136,27 @@ impl LetterName {
     }
 }
 
+/// How a hyphen word is read by its parts (shape.rs hyphen_parts).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Hyphen {
+    pub stress: HyphenStress,
+    /// First parts, in lower case, after which the second of two parts is stressed (Karl-Heinz, blau-weiß).
+    #[serde(default)]
+    pub second_after: FxHashSet<String>,
+}
+
+/// The part of a hyphen word that keeps its stress: its first part, but the last but one of three or more
+/// (Erste-Hilfe-Kurs), its last part, or the part that the CRF stresses in the whole word, but a lone letter at its
+/// start (X-Men).
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum HyphenStress {
+    First,
+    Last,
+    Whole,
+}
+
 /// One loaded model: the CRF, the optional segmenter and the lookup tables.
 pub struct Language {
     pub exceptions: FxHashMap<String, Packed>,
@@ -147,14 +165,10 @@ pub struct Language {
     pub clitics: FxHashMap<String, Packed>,
     /// The endings of the model file, longest first (see ending).
     pub endings: Vec<Ending>,
-    /// Whether a hyphen word with a single capital as its first part keeps the stress of that letter (X-Men).
-    pub stress_letter: bool,
-    /// Whether a lower-case consonant letter as the first or last part of a hyphen word reads by its name (x-axis).
-    pub spell_lone_consonants: bool,
-    /// Whether a hyphen word takes the sounds of its parts and the stress of the part its whole reading stresses.
-    pub read_apart: bool,
-    /// Whether a hyphen word with a part that the exception list holds with a stress is read part by part.
-    pub read_apart_listed: bool,
+    /// None: a hyphen word is read whole.
+    pub hyphen: Option<Hyphen>,
+    /// Phone to the one it becomes where its part of a word loses the stress (ɔ to o, dopo-gara).
+    pub unstressed: FxHashMap<String, String>,
     /// Endings after a Roman numeral that keep it a numeral (French XIXe, Ier).
     pub roman_endings: Vec<String>,
     /// The letters of the Roman numerals and their values, the highest value first (I 1, V 5, X 10), empty for a

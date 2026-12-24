@@ -66,7 +66,8 @@ impl Language {
         let spelling = &self.crf.spelling;
         let letters: Vec<char> = key.to_lowercase().chars().collect();
         let j = letters.iter().rposition(|c| spelling.vowel_letters.contains(c))?;
-        if !self.crf.in_alphabet(&letters) || !self.two_consonants(base) {
+        // Only a language with liaison has such a vowel (not furze-pig).
+        if self.context.liaison.is_empty() || !self.crf.in_alphabet(&letters) || !self.two_consonants(base) {
             return None;
         }
         if self.crf.best_labels(&letters).labels[j..].iter().any(|y| !y.is_empty()) {
@@ -115,20 +116,21 @@ impl Language {
     /// Join the readings of the parts of one word. The marks of the first marked part (stress_first) or the last are
     /// kept.
     pub(crate) fn join(&self, parts: &[Packed]) -> Packed {
-        self.join_with(parts, self.compounds.as_ref().is_some_and(|c| c.stress_first))
-    }
-
-    /// join, with first in place of stress_first.
-    pub(crate) fn join_with(&self, parts: &[Packed], first: bool) -> Packed {
         let mut stressed = (0..parts.len()).filter(|&i| self.marks.marked(&parts[i]));
+        let first = self.compounds.as_ref().is_some_and(|c| c.stress_first);
         self.join_at(parts, if first { stressed.next() } else { stressed.next_back() })
     }
 
-    /// Join the readings of the parts of one word and keep only the marks of part keep.
+    /// Join the readings of the parts of one word and keep only the marks of part keep. The phones of the others take
+    /// their form without stress (unstressed).
     pub(crate) fn join_at(&self, parts: &[Packed], keep: Option<usize>) -> Packed {
-        let marks = &self.marks;
-        Packed::new(
-            parts.iter().enumerate().flat_map(|(i, r)| r.phones().filter(move |p| !marks.is(p) || Some(i) == keep)),
-        )
+        Packed::new(parts.iter().enumerate().flat_map(|(i, r)| {
+            r.phones().filter(move |p| Some(i) == keep || !self.marks.is(p)).map(move |p| {
+                match self.unstressed.get(p) {
+                    Some(x) if Some(i) != keep => x,
+                    _ => p,
+                }
+            })
+        }))
     }
 }

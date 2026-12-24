@@ -1,7 +1,7 @@
 //! The lattice: the cheapest cut of a string into pieces (best_path), with the pieces from a source of edges (Edges):
-//! the rows of a run model (runs.rs Rows), or the parts of the compound segmenter (Parts). The segmenter cuts a
-//! word at its hyphens and splits each hyphen part into known parts and unknown ones, scored by a letter bigram model.
-//! It runs when the CRF reading has a probability below the gate. A cost is a negated log score.
+//! the rows of a run model (runs.rs Rows), or the parts of the compound segmenter (Parts). The segmenter splits
+//! a word into known parts and unknown ones, scored by a letter bigram model. It runs when the CRF reading has a
+//! probability below the gate. A cost is a negated log score.
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
@@ -105,8 +105,6 @@ pub struct Compounds {
     codas: FxHashSet<Vec<char>>,
     /// Compound stress: true keeps the stress of the first stressed part, false that of the last.
     pub(crate) stress_first: bool,
-    /// A hyphen part shorter than this stops the split of the whole word.
-    min_hyphen_part: usize,
     /// The shortest unknown part, in letters.
     min_new: usize,
     /// ln p_whole, the prior of leaving a word whole.
@@ -115,7 +113,7 @@ pub struct Compounds {
     log_new: f64,
     /// ln gate. The reader splits a word whose reading has a log probability below it.
     pub(crate) log_gate: f64,
-    /// Suffixes that are not compound parts. A hyphen part whose split ends in one stays whole.
+    /// Suffixes that are not compound parts. A word whose split ends in one stays whole.
     suffixes: FxHashSet<Vec<char>>,
     /// Letter bigram counts, previous letter to next letter. The context * counts any letter.
     counts: FxHashMap<char, FxHashMap<char, i64>>,
@@ -143,7 +141,6 @@ pub(crate) struct CompoundFile {
     gate: f64,
     onsets: FxHashSet<String>,
     codas: FxHashSet<String>,
-    min_hyphen_part: usize,
     min_new: usize,
     #[serde(default)]
     suffixes: Vec<String>,
@@ -155,10 +152,6 @@ impl Compounds {
         let p = [("p_whole", c.p_whole), ("p_new", c.p_new), ("gate", c.gate)];
         if let Some((name, x)) = p.iter().find(|x| !(0.0..=1.0).contains(&x.1)) {
             return Err(format!("model compound {name} {x}: not a probability from 0 to 1"));
-        }
-        // An empty hyphen part (ab--cd) is no piece only because it is shorter than min_hyphen_part (split).
-        if c.min_hyphen_part == 0 {
-            return Err("model compound min_hyphen_part 0: a hyphen part has at least one letter".into());
         }
         // An empty row or a negative count would make a probability of prob 0 / 0 or below 0.
         if let Some(h) = c.bigram.iter().find(|(_, v)| v.is_empty() || v.values().any(|&n| n < 0)).map(|x| x.0) {
@@ -179,7 +172,6 @@ impl Compounds {
             onsets: c.onsets.iter().map(|x| x.chars().collect()).collect(),
             codas: c.codas.iter().map(|x| x.chars().collect()).collect(),
             stress_first: c.stress_first,
-            min_hyphen_part: c.min_hyphen_part,
             min_new: c.min_new,
             log_whole: libm::log(c.p_whole),
             log_new: libm::log(c.p_new) + a,
@@ -228,20 +220,10 @@ impl Compounds {
         self.row(s, 0)[s.len()]
     }
 
-    /// Split w into hyphen parts, each split further into pieces, or None if w stays one piece. A hyphen part is split
-    /// when that scores above ln p_whole + whole(part) and its last piece is none of the suffixes.
-    pub fn split(&self, w: &[char], vowels: &FxHashSet<char>) -> Option<Vec<Vec<Vec<char>>>> {
-        let hyphen_parts: Vec<&[char]> = w.split(|&c| c == '-').collect();
-        if hyphen_parts.len() > 1 && hyphen_parts.iter().any(|p| p.len() < self.min_hyphen_part) {
-            return None;
-        }
-        let mut out = vec![];
-        for p in hyphen_parts {
-            out.push(match self.best_split(p, vowels) {
-                Some((v, x)) if v > self.log_whole + self.whole(p) && !self.suffixes.contains(&x[x.len() - 1]) => x,
-                _ => vec![p.to_vec()],
-            });
-        }
-        (out.len() > 1 || out[0].len() > 1).then_some(out)
+    /// The pieces of w, or None if it stays one: a hyphen word, or a split that scores below ln p_whole + whole(w) or
+    /// ends in one of the suffixes.
+    pub fn split(&self, w: &[char], vowels: &FxHashSet<char>) -> Option<Vec<Vec<char>>> {
+        let (v, x) = self.best_split(w, vowels).filter(|_| !w.contains(&'-'))?;
+        (v > self.log_whole + self.whole(w) && !self.suffixes.contains(&x[x.len() - 1])).then_some(x)
     }
 }

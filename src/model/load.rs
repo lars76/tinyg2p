@@ -5,7 +5,7 @@
 
 use crate::model::classes::{Classes, ClassesFile, UNIT};
 use crate::model::runs::{Codec, Runs, RunsFile};
-use crate::model::{At, Ending, Language, LetterName, Marks, Respell, letter_bits};
+use crate::model::{At, Ending, Hyphen, Language, LetterName, Marks, Respell, letter_bits};
 use crate::packed::{MAX, Packed};
 use crate::stages::context::{Context, ContextFile, PairMap};
 use crate::stages::guess::crf::{Crf, LetterFile};
@@ -70,14 +70,9 @@ struct File {
     /// lists none and follows any other host.
     #[serde(default)]
     endings: FxHashMap<String, FxHashMap<String, Vec<String>>>,
+    hyphen: Option<Hyphen>,
     #[serde(default)]
-    stress_letter: bool,
-    #[serde(default)]
-    spell_lone_consonants: bool,
-    #[serde(default)]
-    read_apart: bool,
-    #[serde(default)]
-    read_apart_listed: bool,
+    unstressed: FxHashMap<String, String>,
     #[serde(default)]
     roman_endings: Vec<String>,
     /// Letter to its value as a Roman numeral (I 1, V 5, X 10). Absent: the model reads no Roman numeral.
@@ -319,6 +314,9 @@ fn language(text: &str, tail: Option<&[u8]>) -> Result<Language, String> {
     f.exceptions = formed(f.exceptions, form);
     f.clitics = formed(f.clitics, form);
     f.endings = formed(f.endings, form);
+    if let Some(h) = f.hyphen.as_mut() {
+        h.second_after = h.second_after.iter().map(|w| unjoined(form, w)).collect();
+    }
     f.short_words = f.short_words.iter().map(|w| unjoined(form, w)).collect();
     let rules = f.respell.iter_mut().flat_map(|(a, b)| [a, b]);
     rules.chain(&mut f.roman_endings).for_each(|w| *w = unjoined(form, w));
@@ -410,10 +408,8 @@ fn language(text: &str, tail: Option<&[u8]>) -> Result<Language, String> {
         letter_names,
         clitics: packed_map(f.clitics)?,
         endings,
-        stress_letter: f.stress_letter,
-        spell_lone_consonants: f.spell_lone_consonants,
-        read_apart: f.read_apart,
-        read_apart_listed: f.read_apart_listed,
+        hyphen: f.hyphen,
+        unstressed: f.unstressed,
         roman_endings: f.roman_endings,
         roman_numerals,
         respell: f.respell.into_iter().map(respell).collect::<Result<_, _>>()?,
