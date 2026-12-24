@@ -184,7 +184,7 @@ const EXAMPLES = {
   "pt-BR": "As crianças leem o jornal na estação.",
   "ko-KR": "아이들이 역에서 신문을 읽어요.",
   "zh-CN": "孩子们在车站看报纸。",
-  "yue": "啲細路喺車站睇報紙。",
+  "yue-HK": "啲細路喺車站睇報紙。",
   "ja-JP": "子供たちは駅で新聞を読みます。",
 };
 
@@ -505,7 +505,7 @@ for (const b of document.querySelectorAll(".copy")) b.addEventListener("click", 
 const names = new Intl.DisplayNames(["en"], { type: "language", languageDisplay: "standard" });
 // The start language: from the URL, else the first browser language with a model, else en-US. MAIN gives the model of a
 // tag or language without one of its own (en, zh-HK, zh-TW).
-const state = new URLSearchParams(location.hash.slice(1)), base = (t) => t.split("-")[0].toLowerCase(), MAIN = new Map([["en", "en-US"], ["zh-HK", "yue"], ["zh-TW", "zh-CN"]]);
+const state = new URLSearchParams(location.hash.slice(1)), base = (t) => t.split("-")[0].toLowerCase(), MAIN = new Map([["en", "en-US"], ["zh-HK", "yue-HK"], ["zh-TW", "zh-CN"]]);
 const model = (t) => LANGUAGES.find((l) => l === t || l === MAIN.get(t)) ?? LANGUAGES.find((l) => MAIN.has(base(t)) ? l === MAIN.get(base(t)) : base(l) === base(t));
 const start = [state.get("lang"), ...navigator.languages].map((t) => t && model(t)).find(Boolean) ?? "en-US";
 $("lang").append(...LANGUAGES.map((t) => new Option(names.of(t), t, t === start, t === start)));

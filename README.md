@@ -40,7 +40,7 @@ G2P("ko-KR").ipa("내일 학교에 갈 수 있어요.")
 # 'nɛil hakk͈joe kal s͈u is͈ʌjo.'
 G2P("zh-CN").ipa("他用iPhone给我发了一条微信。")
 # 'tʰa˥ jʊŋ˥˩ ˈaɪfoʊn keɪ˧˥ wo˨˩˦ fa˥ lɤ i˥˩ tʰjaʊ˧˥ weɪ˥ɕin˥˩。'
-G2P("yue").ipa("我哋今日去飲茶。")
+G2P("yue-HK").ipa("我哋今日去飲茶。")
 # 'ŋɔ˩˧tei˨ kɐm˥jɐt˨ hɵy˧ jɐm˧˥tsʰa˨˩。'
 G2P("ja-JP").ipa("今日は良い天気ですね。")
 # 'kjoː wa joi teɴki desɯ ne。'
@@ -77,7 +77,7 @@ for a in &word.alternatives {
 - `ipa` replaces each word and number with its phones. `ˈ` marks the stressed syllable (none in French, Korean, Chinese,
   Cantonese and Japanese). Mandarin and Cantonese mark each tone with tone letters (`˥˩`). Punctuation and words it
   cannot read, such as words in another script, stay as written. The dot of an abbreviation inside a sentence is
-  dropped (Dr. Müller). A reading can depend on the words around it (les enfants `lez ɑ̃fɑ̃`). In `zh-CN`, `yue` and
+  dropped (Dr. Müller). A reading can depend on the words around it (les enfants `lez ɑ̃fɑ̃`). In `zh-CN`, `yue-HK` and
   `ja-JP`, `ipa` puts a space between two words that touch.
 - `read` gives one `Word` per word or number. `phones` has one item per sound, plus `ˈ`, the tone letters of a syllable
   as one item, and a space between the words of a number.
@@ -101,13 +101,13 @@ for a in &word.alternatives {
 | `pt-BR` | Brazilian Portuguese (São Paulo and Rio news speech) | 69 kB | 2,230 | 2.4 ms |
 | `ko-KR` | Standard Korean (표준 발음법) | 73 kB | 325 | 5.0 ms |
 | `zh-CN` | Standard Mandarin (普通话) | 764 kB | none | 87 ms |
-| `yue` | Hong Kong Cantonese | 619 kB | none | 88 ms |
+| `yue-HK` | Hong Kong Cantonese | 619 kB | none | 88 ms |
 | `ja-JP` | Standard Japanese (Tokyo) | 1,506 kB | none | 443 ms |
 
 Exception words are read from a list instead of the model. Load is the time of the first `G2P(lang)` in a new Python
 process, the median of 7 runs on an AMD Ryzen 9 8945HS.
 
-`zh-CN` and `yue` read Latin words as English: iPhone is `ˈaɪfoʊn` in `zh-CN`. `ja-JP` and `ko-KR` say common Latin
+`zh-CN` and `yue-HK` read Latin words as English: iPhone is `ˈaɪfoʊn` in `zh-CN`. `ja-JP` and `ko-KR` say common Latin
 words and abbreviations as Japanese and Korean speakers do: iPhone is `aiɸoɴ` in `ja-JP`. Other Latin words stay as
 written.
 
@@ -120,7 +120,7 @@ Words read wrong per 100 words, the best per language in bold. A word is wrong w
 differ from the reference reading. French, Korean and the cells marked * are scored without stress. Differences of
 notation are not counted. An empty cell means the system does not support the language.
 
-| | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue | ja-JP |
+| | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue-HK | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | tinyg2p | **2.04** | **1.41** | **1.43** | **1.01** | **0.69** | **1.41** | **1.22** | **0.40** | **0.74** | **1.29** | **0.71** |
 | pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 0.83 |
@@ -150,7 +150,7 @@ model was trained on readings of pyopenjtalk-plus, so the `ja-JP` bench favours 
 Words per second of `ipa` on one thread of an AMD Ryzen 9 8945HS, the fastest in bold. `read` takes 1.4 to 1.9 times as
 long, and the npm package 1.0 to 1.5 times.
 
-| | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue | ja-JP |
+| | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue-HK | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | tinyg2p | 124k | **233k** | **207k** | **242k** | 346k | **290k** | **267k** | 161k | **641k** | 666k | **590k** |
 | pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 28k |

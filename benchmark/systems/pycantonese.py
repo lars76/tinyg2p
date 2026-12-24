@@ -15,7 +15,7 @@ import pycantonese
 from run import syllables
 
 NAME = "PyCantonese"
-TAGS = ("yue",)
+TAGS = ("yue-HK",)
 
 
 def read_sentence(text, tag):

@@ -21,9 +21,9 @@ import sys, torch
 from transformers import AutoTokenizer, T5ForConditionalGeneration
 
 NAME = "CharsiuG2P"
-TAGS = "de-DE", "en-US", "en-GB", "fr-FR", "es-ES", "it-IT", "pt-BR", "ko-KR", "zh-CN", "yue", "ja-JP"
+TAGS = "de-DE", "en-US", "en-GB", "fr-FR", "es-ES", "it-IT", "pt-BR", "ko-KR", "zh-CN", "yue-HK", "ja-JP"
 LANGS = {"de-DE": "ger", "en-US": "eng-us", "en-GB": "eng-uk", "fr-FR": "fra", "es-ES": "spa", "it-IT": "ita", "pt-BR": "por-bz", "ko-KR": "kor",
-         "zh-CN": "zho-s", "yue": "yue", "ja-JP": "jpn"}
+         "zh-CN": "zho-s", "yue-HK": "yue", "ja-JP": "jpn"}
 model = T5ForConditionalGeneration.from_pretrained("charsiu/g2p_multilingual_byT5_small_100", revision="ed5cf99707fb39f5f3ccc461530d56b6fb531fd3").eval()
 tokenizer = AutoTokenizer.from_pretrained("google/byt5-small", revision="68377bdc18a2ffec8a0533fef03b1c513a4dd49d")
 

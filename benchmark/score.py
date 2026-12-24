@@ -374,7 +374,7 @@ def tokens(line, cut):
 
 
 def score(tag, out, iso=None):
-    L, groups = tag if tag in LANG else tag[:2], bench(tag)
+    L, groups = tag if tag in LANG else tag.split("-")[0], bench(tag)
     if len(out) == len(groups):
         cut = CUT.get(L, re.compile("$^"))
         out = [x for (s, rows), line in zip(groups, out) for x in align(s, rows, tokens(line, cut), WIDE.get(L, 3))]

@@ -64,16 +64,16 @@ ja-JP	あ<U+3099>	a<U+3099>	0-1
 ja-JP	n<U+3099><U+0323>	ṇ<U+3099>
 ja-JP	A<U+3099><U+030A>	Å<U+3099>
 # yue: sentences, 〇, a foreign word, 𠮷 by the map.
-yue	我哋今日去飲茶	ŋɔ˩˧tei˨ kɐm˥jɐt˨ hɵy˧ jɐm˧˥tsʰa˨˩	0-2 2-4 4-5 5-7
-yue	佢係香港人	kʰɵy˩˧ hɐi˨ hœŋ˥kɔŋ˧˥jɐn˨˩	0-1 1-2 2-5
-yue	你食咗飯未呀	nei˩˧ sik˨tsɔ˧˥fan˨mei˨ a˧	0-1 1-5 5-6
-yue	二〇二四年	ji˨ liŋ˨˩ ji˨ sei˧ nin˨˩	0-1 1-2 2-3 3-4 4-5
-yue	我用iPhone	ŋɔ˩˧ juŋ˨ ˈaɪfəʊn	0-1 1-2 2-8
-yue	𠮷	kɐt˥	0-1
+yue-HK	我哋今日去飲茶	ŋɔ˩˧tei˨ kɐm˥jɐt˨ hɵy˧ jɐm˧˥tsʰa˨˩	0-2 2-4 4-5 5-7
+yue-HK	佢係香港人	kʰɵy˩˧ hɐi˨ hœŋ˥kɔŋ˧˥jɐn˨˩	0-1 1-2 2-5
+yue-HK	你食咗飯未呀	nei˩˧ sik˨tsɔ˧˥fan˨mei˨ a˧	0-1 1-5 5-6
+yue-HK	二〇二四年	ji˨ liŋ˨˩ ji˨ sei˧ nin˨˩	0-1 1-2 2-3 3-4 4-5
+yue-HK	我用iPhone	ŋɔ˩˧ juŋ˨ ˈaɪfəʊn	0-1 1-2 2-8
+yue-HK	𠮷	kɐt˥	0-1
 # yue: simplified characters read as their traditional form, 闲 with two forms.
-yue	广东人讲广东话	kʷɔŋ˧˥tuŋ˥jɐn˨˩ kɔŋ˧˥ kʷɔŋ˧˥tuŋ˥wa˧˥	0-3 3-4 4-7
-yue	我听唔到	ŋɔ˩˧ tʰɛŋ˥ m̩˨˩ tou˧˥	0-1 1-2 2-3 3-4
-yue	听日好闲	tʰiŋ˥jɐt˨ hou˧˥ han˨˩	0-2 2-3 3-4
+yue-HK	广东人讲广东话	kʷɔŋ˧˥tuŋ˥jɐn˨˩ kɔŋ˧˥ kʷɔŋ˧˥tuŋ˥wa˧˥	0-3 3-4 4-7
+yue-HK	我听唔到	ŋɔ˩˧ tʰɛŋ˥ m̩˨˩ tou˧˥	0-1 1-2 2-3 3-4
+yue-HK	听日好闲	tʰiŋ˥jɐt˨ hou˧˥ han˨˩	0-2 2-3 3-4
 # ja: a stretch of katakana is one word. A unit without a letter (・) has no gap and no span.
 ja-JP	ラーメンを食べた	ɾaːmeɴ o tabe ta	0-4 4-5 5-7 7-8
 ja-JP	コンピューターシステム	koɴpjɯːtaːɕisɯtemɯ	0-11
@@ -119,14 +119,14 @@ zh-CN	一刹那，灯全灭了。	i˧˥ʈʂʰa˥˩na˥˩，təŋ˥ tɕʰɥɛn˧�
 zh-CN	炸弹爆炸了。	ʈʂa˥˩tan˥˩ paʊ˥˩ʈʂa˥˩ lɤ。	0-2 2-4 4-5
 zh-CN	新车售价30.98-39.98万元。	ɕin˥ ʈʂʰɤ˥ ʂoʊ˥˩tɕja˥˩ san˥ʂɨ˧˥ tjɛn˧˥ tɕjoʊ˨˩˦ pa˥ ʈʂɨ˥˩ san˥ʂɨ˧˥ tɕjoʊ˧˥tjɛn˧˥ tɕjoʊ˨˩˦ pa˥ wan˥˩ ɥɛn˧˥。	0-1 1-2 2-4 4-16 16-17
 zh-CN	更多信息请看https://www1.nyc.gov。	kəŋ˥˩ two˥ ɕin˥˩ɕi˥ tɕʰiŋ˨˩˦ kʰan˥˩ https://www1.nyc.gov。	0-1 1-2 2-4 4-5 5-6
-yue	我覺得好好食。	ŋɔ˩˧ kɔk˧tɐk˥ hou˧˥ hou˧˥sik˨。	0-1 1-3 3-4 4-6
-yue	呢間房好大。	ni˥ kan˥fɔŋ˨˩ hou˧˥ tai˨。	0-1 1-3 3-4 4-5
-yue	我喺房入面。	ŋɔ˩˧ hɐi˧˥ fɔŋ˧˥ jɐp˨min˨。	0-1 1-2 2-3 3-5
-yue	你行上去啦。	nei˩˧ haŋ˨˩ sœŋ˩˧hɵy˧ la˥。	0-1 1-2 2-4 4-5
-yue	佢就嚟到喇。	kʰɵy˩˧ tsɐu˨ lɐi˨˩tou˧ la˧。	0-1 1-2 2-4 4-5
-yue	佢成日都遲到。	kʰɵy˩˧ sɛŋ˨˩jɐt˨ tou˥ tsʰi˨˩tou˧。	0-1 1-3 3-4 4-6
-yue	轉左就見到。	tsyn˧ tsɔ˧˥ tsɐu˨ kin˧tou˧˥。	0-1 1-2 2-3 3-5
-yue	幾多錢一位？	kei˧˥tɔ˥ tsʰin˧˥ jɐt˥wɐi˧˥？	0-2 2-3 3-5
+yue-HK	我覺得好好食。	ŋɔ˩˧ kɔk˧tɐk˥ hou˧˥ hou˧˥sik˨。	0-1 1-3 3-4 4-6
+yue-HK	呢間房好大。	ni˥ kan˥fɔŋ˨˩ hou˧˥ tai˨。	0-1 1-3 3-4 4-5
+yue-HK	我喺房入面。	ŋɔ˩˧ hɐi˧˥ fɔŋ˧˥ jɐp˨min˨。	0-1 1-2 2-3 3-5
+yue-HK	你行上去啦。	nei˩˧ haŋ˨˩ sœŋ˩˧hɵy˧ la˥。	0-1 1-2 2-4 4-5
+yue-HK	佢就嚟到喇。	kʰɵy˩˧ tsɐu˨ lɐi˨˩tou˧ la˧。	0-1 1-2 2-4 4-5
+yue-HK	佢成日都遲到。	kʰɵy˩˧ sɛŋ˨˩jɐt˨ tou˥ tsʰi˨˩tou˧。	0-1 1-3 3-4 4-6
+yue-HK	轉左就見到。	tsyn˧ tsɔ˧˥ tsɐu˨ kin˧tou˧˥。	0-1 1-2 2-3 3-5
+yue-HK	幾多錢一位？	kei˧˥tɔ˥ tsʰin˧˥ jɐt˥wɐi˧˥？	0-2 2-3 3-5
 ja-JP	彼は日本人です。	kaɾe wa ɲihoɴdʑiɴ desɯ。	0-1 1-2 2-5 5-7
 ja-JP	お腹が空いた。	onaka ɡa sɯi ta。	0-2 2-3 3-5 5-6
 ja-JP	席が空いた。	seki ɡa ai ta。	0-1 1-2 2-4 4-5
@@ -145,16 +145,16 @@ ja-JP	俺らは行く。	oɾe ɾa wa ikɯ。	0-1 1-2 2-3 3-5
 ja-JP	修道女が来た。	ɕɯːdoː dʑo ɡa kita。	0-2 2-3 3-4 4-6
 ja-JP	前部長が辞任した。	dzeɴbɯtɕoː ɡa dʑiɲiɴ ɕi ta。	0-3 3-4 4-6 6-7 7-8
 ja-JP	サイクル寿命は1.5〜3倍です。	saikɯɾɯ dʑɯmjoː wa itteɴɡobaikaɾasaɴbai desɯ。	0-4 4-6 6-7 7-13 13-15
-yue	天氣顯著轉涼。	tʰin˥hei˧ hin˧˥tsy˧ tsyn˧˥ lœŋ˨˩。	0-2 2-4 4-5 5-6
-yue	右轉就到。	jɐu˨tsyn˧ tsɐu˨ tou˧。	0-2 2-3 3-4
-yue	佢由教師轉為作家。	kʰɵy˩˧ jɐu˨˩ kau˧si˥ tsyn˧˥wɐi˨˩ tsɔk˧ka˥。	0-1 1-2 2-4 4-6 6-8
+yue-HK	天氣顯著轉涼。	tʰin˥hei˧ hin˧˥tsy˧ tsyn˧˥ lœŋ˨˩。	0-2 2-4 4-5 5-6
+yue-HK	右轉就到。	jɐu˨tsyn˧ tsɐu˨ tou˧。	0-2 2-3 3-4
+yue-HK	佢由教師轉為作家。	kʰɵy˩˧ jɐu˨˩ kau˧si˥ tsyn˧˥wɐi˨˩ tsɔk˧ka˥。	0-1 1-2 2-4 4-6 6-8
 ja-JP	伯爵家の騎士団	hakɯɕakɯke no kiɕi daɴ	0-3 3-4 4-6 6-7
 ja-JP	頂点に立ったのは金メダルの選手だ。	tɕoːteɴ ɲi tat ta no wa kiɴmedaɾɯ no seɴɕɯ da。	0-2 2-3 3-5 5-6 6-7 7-8 8-12 12-13 13-15 15-16
 ja-JP	小さじ1/2と4/1(月)	kosadʑi 1/2 to ɕiɡatsɯtsɯitatɕi(tsɯki)	0-3 6-7 7-10 11-12
 ja-JP	1955年～1957年、9時〜17時	seɴkjɯːçakɯɡodʑɯːɡoneɴkaɾaseɴkjɯːçakɯɡodʑɯːnananeɴ、kɯdʑikaɾadʑɯːɕitɕidʑi	0-11 12-18
 zh-CN	（1967年—1969年）和G1234次	（i˥ tɕjoʊ˨˩˦ ljoʊ˥˩ tɕʰi˥ njɛn˧˥ ʈʂɨ˥˩ i˥ tɕjoʊ˨˩˦ ljoʊ˥˩ tɕjoʊ˨˩˦ njɛn˧˥）xɤ˧˥ ˈdʒiː jaʊ˥ ə˞˥˩ san˥ sɨ˥˩tsʰɨ˥˩	1-12 13-14 14-15 15-20
 zh-CN	波音747飞机	pwo˥in˥ tɕʰi˥ sɨ˥˩ tɕʰi˥ feɪ˥tɕi˥	0-2 2-5 5-7
-yue	8月22日－24日	pat˧jyt˨ ji˨sɐp˨ji˨jɐt˨ tsi˧ ji˨sɐp˨sei˧jɐt˨	0-2 2-9
+yue-HK	8月22日－24日	pat˧jyt˨ ji˨sɐp˨ji˨jɐt˨ tsi˧ ji˨sɐp˨sei˧jɐt˨	0-2 2-9
 # zh: 儿 after a given name, 可不, 的, 红发, an English word with an apostrophe, a comment.
 zh-CN	云儿笑了	yn˧˥ ə˞˧˥ ɕjaʊ˥˩ lɤ	0-1 1-2 2-3 3-4
 zh-CN	大小不一的	ta˥˩ɕjaʊ˨˩˦ pu˥˩ i˥ tɤ	0-2 2-3 3-4 4-5
@@ -165,11 +165,11 @@ zh-CN	罗兴亚人	lwo˧˥ɕiŋ˥ja˥˩ ʐən˧˥	0-3 3-4
 zh-CN	我说Don’t go吧	wo˨˩˦ ʂwo˥ ˈdoʊnt ˈɡoʊ pa	0-1 1-2 2-7 8-10 10-11
 zh-CN	中<!-- 我们 -->国	ʈʂʊŋ˥<!-- 我们 -->kwo˧˥	0-1 12-13
 # yue: 呢, 會, old forms (爲, 凈).
-yue	所以呢隻貓	sɔ˧˥ji˩˧ ni˥ tsɛk˧ mau˥	0-2 2-3 3-4 4-5
-yue	分會嘅人	fɐn˥wui˧˥ kɛ˧ jɐn˨˩	0-2 2-3 3-4
-yue	爲核心價值	wɐi˨˩ hɐt˨sɐm˥ ka˧tsik˨	0-1 1-3 3-5
-yue	凈係	tsiŋ˨hɐi˨	0-2
-yue	英皇道	jiŋ˥wɔŋ˨˩ tou˨	0-2 2-3
+yue-HK	所以呢隻貓	sɔ˧˥ji˩˧ ni˥ tsɛk˧ mau˥	0-2 2-3 3-4 4-5
+yue-HK	分會嘅人	fɐn˥wui˧˥ kɛ˧ jɐn˨˩	0-2 2-3 3-4
+yue-HK	爲核心價值	wɐi˨˩ hɐt˨sɐm˥ ka˧tsik˨	0-1 1-3 3-5
+yue-HK	凈係	tsiŋ˨hɐi˨	0-2
+yue-HK	英皇道	jiŋ˥wɔŋ˨˩ tou˨	0-2 2-3
 # ja: 達, 殿, 辛く, 過っ, 頰, adjectives before さ and そう, an English word with an apostrophe.
 ja-JP	冒険者達が来た	boːkeɴ ɕa tatɕi ɡa kita	0-2 2-3 3-4 4-5 5-7
 ja-JP	目的を達した	mokɯteki o taɕɕi ta	0-2 2-3 3-5 5-6
@@ -194,5 +194,5 @@ ja-JP	6月1日（火）、この風呂は熱すぎる。	ɾokɯɡatsɯtsɯitatɕ
 zh-CN	<U+3000><U+FEFF>为高质量的友谊	<U+3000><U+FEFF>weɪ˥˩ kaʊ˥ʈʂɨ˥˩ljaŋ˥˩ tɤ joʊ˨˩˦i˥˩	2-3 3-6 6-7 7-9
 # A foreign word with a hyphen is one word. A bracketed reading of a whole unit replaces it.
 zh-CN	我用Wi-Fi看e-mail。	wo˨˩˦ jʊŋ˥˩ ˈwaɪfaɪ kʰan˥˩ ˈiːmeɪl。	0-1 1-2 2-7 7-8 8-14
-yue	用Wi-Fi同Type-C	juŋ˨ ˈwaɪfaɪ tʰuŋ˨˩ taɪpˈsiː	0-1 1-6 6-7 7-13
+yue-HK	用Wi-Fi同Type-C	juŋ˨ ˈwaɪfaɪ tʰuŋ˨˩ taɪpˈsiː	0-1 1-6 6-7 7-13
 ja-JP	今日（きょう）は大人（おとな）と舞妓（まいこ）を見た。	kjoː wa otona to maiko o mita。	0-7 7-8 8-15 15-16 16-23 23-24 24-26

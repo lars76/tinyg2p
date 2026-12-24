@@ -117,10 +117,10 @@ test("load takes a path or a URL, and two loads at once give equal readers", asy
 test("the demo starts a browser in its own model, else in the main model of its language", () => {
   const html = readFileSync(new URL("../demo/index.html", import.meta.url), "utf8");
   const src = html.match(/^const state = .*\n^const model = .*$/m)[0];
-  const model = new Function("LANGUAGES", "location", `${src}\nreturn model;`)(["de-DE", "en-GB", "en-US", "fr-FR", "yue", "zh-CN"], { hash: "" });
+  const model = new Function("LANGUAGES", "location", `${src}\nreturn model;`)(["de-DE", "en-GB", "en-US", "fr-FR", "yue-HK", "zh-CN"], { hash: "" });
   for (const t of ["en", "en-US", "en-AU", "en-CA", "en-IE"]) assert.equal(model(t), "en-US", t);
   assert.equal(model("en-GB"), "en-GB");
   assert.equal(model("de-AT"), "de-DE");
   assert.equal(model("ja-JP"), undefined);
-  for (const [t, want] of [["zh-HK", "yue"], ["zh-TW", "zh-CN"], ["zh", "zh-CN"], ["yue-HK", "yue"]]) assert.equal(model(t), want, t);
+  for (const [t, want] of [["zh-HK", "yue-HK"], ["zh-TW", "zh-CN"], ["zh", "zh-CN"], ["yue", "yue-HK"]]) assert.equal(model(t), want, t);
 });

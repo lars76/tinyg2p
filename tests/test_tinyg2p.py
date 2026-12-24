@@ -112,7 +112,7 @@ def test_unknown_language(lang):
 
 @functools.cache
 def gap(lang):
-    # What ipa writes between two words that touch: the gap of a run model (zh-CN, yue, ja-JP), else nothing.
+    # What ipa writes between two words that touch: the gap of a run model (zh-CN, yue-HK, ja-JP), else nothing.
     head = gzip.open(os.path.join(MODELS, f"{lang}.model.gz")).read().partition(b"\0")[0]
     return json.loads(head).get("runs", {}).get("gap", "")
 

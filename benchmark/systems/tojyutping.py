@@ -15,7 +15,7 @@ import ToJyutping
 from run import syllables
 
 NAME = "ToJyutping"
-TAGS = ("yue",)
+TAGS = ("yue-HK",)
 
 
 def read_sentence(text, tag):

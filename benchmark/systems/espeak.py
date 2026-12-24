@@ -16,9 +16,9 @@ import ctypes, ctypes.util, re
 from run import syllables
 
 NAME = "espeak-ng"
-TAGS = "de-DE", "en-US", "en-GB", "fr-FR", "es-ES", "it-IT", "pt-BR", "ko-KR", "zh-CN", "yue"
+TAGS = "de-DE", "en-US", "en-GB", "fr-FR", "es-ES", "it-IT", "pt-BR", "ko-KR", "zh-CN", "yue-HK"
 VOICES = {"de-DE": b"de", "en-US": b"en-us", "en-GB": b"en-gb-x-rp", "fr-FR": b"fr", "es-ES": b"es", "it-IT": b"it", "pt-BR": b"pt-br", "ko-KR": b"ko",
-          "zh-CN": b"cmn", "yue": b"yue"}
+          "zh-CN": b"cmn", "yue-HK": b"yue"}
 CMN = [("^w(?=u)", ""), ("y@(?=[nN]?$)", "y"), ("^([pmf]h?)o$", r"\1wo"), ("tS;h", "tɕʰ"), ("tS;", "tɕ"), ("S;", "ɕ"), ("ts\\.h", "ʈʂʰ"), ("ts\\.", "ʈʂ"), ("s\\.", "ʂ"), ("z\\.", "ʐ"), ("i[.\\[]", "ɨ"),
        ("([ptk]|ts)h", r"\1ʰ"), ("@r", "ə˞"), ("o-", "ɤ"), ("X", "x"), ("N|ng", "ŋ"), ("A", "a"), ("@", "ə"), ("[E&]", "ɛ")]
 CMN_TONES = {"55": "˥", "35": "˧˥", "214": "˨˩˦", "21": "˨˩˦", "51": "˥˩"}
@@ -50,7 +50,7 @@ def cantonese(w):
     """IPA of one word of yue mnemonics: Jyutping with the tone before the coda (b'a1t, N'o5), N for ng and the tones 7
     8 9 for 1 3 6."""
     w = re.sub("[',_|]", "", w).replace("N", "ng").translate(str.maketrans("789", "136"))
-    return syllables(" ".join(a + c + t for a, t, c in YUE_SYLLABLE.findall(w)), "yue") or w
+    return syllables(" ".join(a + c + t for a, t, c in YUE_SYLLABLE.findall(w)), "yue-HK") or w
 
 
 def read_sentence(text, tag):
@@ -60,12 +60,12 @@ def read_sentence(text, tag):
         voice = tag
     buf = ctypes.c_char_p(text.encode())
     p, out = ctypes.pointer(buf), []
-    while buf.value and (r := lib.espeak_TextToPhonemes(p, 1, 0 if tag in ("ko-KR", "zh-CN", "yue") else 0x02)) is not None:
+    while buf.value and (r := lib.espeak_TextToPhonemes(p, 1, 0 if tag in ("ko-KR", "zh-CN", "yue-HK") else 0x02)) is not None:
         out.append(r.decode())
     out = " ".join(out)
     if tag == "zh-CN":
         return " ".join(mandarin(w) for w in out.split())
-    if tag == "yue":
+    if tag == "yue-HK":
         return " ".join(cantonese(w) for w in out.split())
     if tag == "ko-KR":
         for a, b in KO:

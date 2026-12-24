@@ -77,7 +77,7 @@ es-ES	O´Donell	odoˈnel
 zh-CN	我喜欢<b>北京</b>。	wo˧˥ ɕi˨˩˦xwan<b>peɪ˨˩˦tɕiŋ˥</b>。
 zh-CN	请看https://www.example.org/foo网站	tɕʰiŋ˨˩˦ kʰan˥˩ https://www.example.org/foo waŋ˨˩˦ʈʂan˥˩
 zh-CN	请写信到name@host.org。	tɕʰiŋ˧˥ ɕje˨˩˦ɕin˥˩ taʊ˥˩ name@host.org。
-yue	我鍾意<b>香港</b>。	ŋɔ˩˧ tsuŋ˥ji˧<b>hœŋ˥kɔŋ˧˥</b>。
+yue-HK	我鍾意<b>香港</b>。	ŋɔ˩˧ tsuŋ˥ji˧<b>hœŋ˥kɔŋ˧˥</b>。
 ja-JP	<b>東京</b>に行く。	<b>toːkjoː</b>ɲi ikɯ。
 ja-JP	https://example.org/TV/A?b=c を見て	https://example.org/TV/A?b=c o mite
 # de-DE: more rows.
@@ -803,9 +803,9 @@ zh-CN	2024年5月3日	ə˞˥˩ liŋ˧˥ ə˞˥˩ sɨ˥˩ njɛn˧˥ u˨˩˦ɥe˥�
 zh-CN	我有2只猫，3行字。	wo˧˥ joʊ˧˥ ljaŋ˨˩˦ ʈʂɨ˥ maʊ˥，san˥ xaŋ˧˥ tsɨ˥˩。
 zh-CN	下午2点	ɕja˥˩u˨˩˦ ljaŋ˧˥tjɛn˨˩˦
 zh-CN	第1名	ti˥˩i˥ miŋ˧˥
-yue	21個人	ji˨sɐp˨jɐt˥ kɔ˧ jɐn˨˩
-yue	3點30分見。	sam˥tim˧˥sam˥ sɐp˨fɐn˥ kin˧。
-yue	2024年5月3日	ji˨ liŋ˨˩ ji˨ sei˧ nin˨˩ ŋ̍˩˧jyt˨ sam˥ jɐt˨
+yue-HK	21個人	ji˨sɐp˨jɐt˥ kɔ˧ jɐn˨˩
+yue-HK	3點30分見。	sam˥tim˧˥sam˥ sɐp˨fɐn˥ kin˧。
+yue-HK	2024年5月3日	ji˨ liŋ˨˩ ji˨ sei˧ nin˨˩ ŋ̍˩˧jyt˨ sam˥ jɐt˨
 de-DE	Er wurde 1999 geboren.	eːɐ vʊʁdə ˈnɔʏntseːnhʊndɐtnɔʏnʊntnɔʏntsɪç ɡəˈboːʁən.
 en-US	It rose 3.5% to $40 on May 3rd.	ɪt ˈɹoʊz ˈθɹiː ˈpɔɪnt ˈfaɪv pəɹˈsɛnt tə ˈfɔɹti ˈdɑləɹz ɑn ˈmeɪ ˈθəɹd.
 ko-KR	6월과 10월	juwʌlkwa siwʌl
@@ -835,8 +835,8 @@ zh-CN	並於1991到1993年任	piŋ˥˩ y˧˥ i˥tɕjoʊ˧˥tɕjoʊ˨˩˦ i˥ ta�
 zh-CN	房间号是1203	faŋ˧˥tɕjɛn˥ xaʊ˥˩ ʂɨ˥˩ jaʊ˥ ə˞˥˩ liŋ˧˥ san˥
 zh-CN	5000年前 2000多年	u˨˩˦ tɕʰjɛn˥njɛn˧˥ tɕʰjɛn˧˥ ljaŋ˨˩˦ tɕʰjɛn˥ two˥njɛn˧˥
 zh-CN	3～5个 2到3个人	san˥ ʈʂɨ˥˩ u˨˩˦ kɤ˥˩ ljaŋ˨˩˦ taʊ˥˩ san˥ kɤ˥˩ʐən˧˥
-yue	並於1991到1993年任	piŋ˨ jy˥ jɐt˥kɐu˧˥ kɐu˧˥ jɐt˥ tou˧ jɐt˥kɐu˧˥ kɐu˧˥ sam˥ nin˨˩ jɐm˨
-yue	房間號是1203	fɔŋ˨˩kan˥ hou˨ si˨ jɐt˥ ji˨ liŋ˨˩ sam˥
+yue-HK	並於1991到1993年任	piŋ˨ jy˥ jɐt˥kɐu˧˥ kɐu˧˥ jɐt˥ tou˧ jɐt˥kɐu˧˥ kɐu˧˥ sam˥ nin˨˩ jɐm˨
+yue-HK	房間號是1203	fɔŋ˨˩kan˥ hou˨ si˨ jɐt˥ ji˨ liŋ˨˩ sam˥
 es-ES	Tiene 131 mil me gusta.	ˈtjene ˈθjento ˈtɾejnta i ˈun ˈmil me ˈɡusta.
 ko-KR	기호(13번) 후보.	kiho(sips͈ampʌn) hupo.
 # Heteronyms: words next to the cue word, hyphen words, typed accents. Signs between numbers and units.
@@ -1031,7 +1031,7 @@ it-IT	14:45:15	kwatˈtorditʃi e kwarantaˈtʃinkwe e ˈkwinditʃi seˈkondi
 pt-BR	14:45:15	kaˈtoʁzi ˈɔɾɐs kwaˈɾẽtɐ i ˈsĩku miˈnutuz i ˈkĩzi seˈɡũdus
 ko-KR	14:45:15	sips͈asisasipopunsipotɕʰo
 zh-CN	14:45:15	ʂɨ˧˥sɨ˥˩ tjɛn˨˩˦ sɨ˥˩ ʂɨ˧˥u˨˩˦ fən˥ ʂɨ˧˥u˧˥ mjaʊ˨˩˦
-yue	14:45:15	sɐp˨sei˧ tim˧˥ sei˧sɐp˨ŋ̍˩˧ fɐn˥ sɐp˨ŋ̍˩˧ miu˩˧
+yue-HK	14:45:15	sɐp˨sei˧ tim˧˥ sei˧sɐp˨ŋ̍˩˧ fɐn˥ sɐp˨ŋ̍˩˧ miu˩˧
 # Chains of numbers, quotes as minutes, scores, spelled abbreviations, dont, fortress names.
 en-US	a minute amount	ə maɪˈnuːt əˈmaʊnt
 en-US	Will went home.	ˈwɪl ˈwɛnt ˈhoʊm.
@@ -1512,16 +1512,16 @@ en-US	The scandal has dogged Smith for years.	ðə ˈskændəl həz ˈdɔɡd ˈs
 en-GB	The scandal has dogged Smith for years.	ðə ˈskændəl həz ˈdɒɡd ˈsmɪθ fə ˈjɪəz.
 en-US	It is in widespread use as a drug.	ɪt ɪz ɪn waɪdˈspɹɛd ˈjuːs əz ə ˈdɹəɡ.
 ja-JP	握った拳を振り上げた。	ɲiɡit takobɯɕi o ɸɯɾiaɡe ta。
-yue	個袋好重。	kɔ˧ tɔi˧˥ hou˧˥ tsʰuŋ˩˧。
-yue	呢件嘢太重，我搬唔郁。	ni˥ kin˨ jɛ˩˧ tʰai˧ tsʰuŋ˩˧，ŋɔ˩˧ pun˥ m̩˨˩ juk˥。
-yue	最重嘅元素。	tsɵy˧ tsʰuŋ˩˧ kɛ˧ jyn˨˩sou˧。
-yue	佢重未返嚟。	kʰɵy˩˧ tsuŋ˨ mei˨ fan˥lɐi˨˩。
-yue	聽日，重有一場波。	tʰiŋ˥jɐt˨，tsuŋ˨jɐu˩˧ jɐt˥tsʰœŋ˨˩ pɔ˥。
-yue	非常重要嘅事。	fei˥sœŋ˨˩ tsuŋ˨jiu˧ kɛ˧ si˨。
-yue	佢俾人視為英雄。	kʰɵy˩˧ pei˧˥ jɐn˨˩ si˨wɐi˨˩ jiŋ˥huŋ˨˩。
-yue	呢間學校改名為中學。	ni˥kan˥ hɔk˨hau˨ kɔi˧˥mɛŋ˧˥ wɐi˨˩ tsuŋ˥hɔk˨。
-yue	佢為細路仔唱歌。	kʰɵy˩˧ wɐi˨ sɐi˧lou˨tsɐi˧˥ tsʰœŋ˧kɔ˥。
-yue	重新開始。	tsʰuŋ˨˩sɐn˥ hɔi˥tsʰi˧˥。
+yue-HK	個袋好重。	kɔ˧ tɔi˧˥ hou˧˥ tsʰuŋ˩˧。
+yue-HK	呢件嘢太重，我搬唔郁。	ni˥ kin˨ jɛ˩˧ tʰai˧ tsʰuŋ˩˧，ŋɔ˩˧ pun˥ m̩˨˩ juk˥。
+yue-HK	最重嘅元素。	tsɵy˧ tsʰuŋ˩˧ kɛ˧ jyn˨˩sou˧。
+yue-HK	佢重未返嚟。	kʰɵy˩˧ tsuŋ˨ mei˨ fan˥lɐi˨˩。
+yue-HK	聽日，重有一場波。	tʰiŋ˥jɐt˨，tsuŋ˨jɐu˩˧ jɐt˥tsʰœŋ˨˩ pɔ˥。
+yue-HK	非常重要嘅事。	fei˥sœŋ˨˩ tsuŋ˨jiu˧ kɛ˧ si˨。
+yue-HK	佢俾人視為英雄。	kʰɵy˩˧ pei˧˥ jɐn˨˩ si˨wɐi˨˩ jiŋ˥huŋ˨˩。
+yue-HK	呢間學校改名為中學。	ni˥kan˥ hɔk˨hau˨ kɔi˧˥mɛŋ˧˥ wɐi˨˩ tsuŋ˥hɔk˨。
+yue-HK	佢為細路仔唱歌。	kʰɵy˩˧ wɐi˨ sɐi˧lou˨tsɐi˧˥ tsʰœŋ˧kɔ˥。
+yue-HK	重新開始。	tsʰuŋ˨˩sɐn˥ hɔi˥tsʰi˧˥。
 it-IT	alle 18:15h	alle diˈtʃɔtto e ˈkwinditʃi
 fr-FR	à 18:15h	a dizɥit œʁ kɛ̃z
 en-US	I have <b>read</b> it.	aɪ həv <b>ˈɹɛd</b> ɪt.
@@ -1794,17 +1794,17 @@ zh-CN	我有3本书。	wo˧˥ joʊ˨˩˦ san˥ pən˨˩˦ ʂu˥。
 zh-CN	一万五千块	i˧˥ wan˥˩ u˨˩˦ tɕʰjɛn˥ kʰwaɪ˥˩
 zh-CN	一万个人	i˧˥ wan˥˩ kɤ˥˩ʐən˧˥
 zh-CN	你好，世界！	ni˧˥xaʊ˨˩˦，ʂɨ˥˩tɕje˥˩！
-yue	我哋今日去飲茶。	ŋɔ˩˧tei˨ kɐm˥jɐt˨ hɵy˧ jɐm˧˥tsʰa˨˩。
-yue	你識唔識講廣東話？	nei˩˧ sik˥ m̩˨˩ sik˥ kɔŋ˧˥ kʷɔŋ˧˥tuŋ˥wa˧˥？
-yue	你识唔识讲广东话？	nei˩˧ sik˥ m̩˨˩ sik˥ kɔŋ˧˥ kʷɔŋ˧˥tuŋ˥wa˧˥？
-yue	香港係一個國際城市。	hœŋ˥kɔŋ˧˥ hɐi˨ jɐt˥kɔ˧ kʷɔk˧tsɐi˧ siŋ˨˩si˩˧。
-yue	唔該晒！	m̩˨˩kɔi˥sai˧！
-yue	一万	jɐt˥man˨
-yue	我用iPhone影相。	ŋɔ˩˧ juŋ˨ ˈaɪfəʊn jiŋ˧˥sœŋ˧˥。
-yue	銀行喺邊度？	ŋɐn˨˩hɔŋ˨˩ hɐi˧˥ pin˥tou˨？
-yue	我哋行路返屋企。	ŋɔ˩˧tei˨ haŋ˨˩lou˨ fan˥ uk˥kʰei˧˥。
-yue	佢話佢聽日唔得閒。	kʰɵy˩˧ wa˨ kʰɵy˩˧ tʰiŋ˥jɐt˨ m̩˨˩ tɐk˥han˨˩。
-yue	呢間餐廳嘅點心好好食。	ni˥kan˥ tsʰan˥tʰɛŋ˥ kɛ˧ tim˧˥sɐm˥ hou˧˥ hou˧˥sik˨。
+yue-HK	我哋今日去飲茶。	ŋɔ˩˧tei˨ kɐm˥jɐt˨ hɵy˧ jɐm˧˥tsʰa˨˩。
+yue-HK	你識唔識講廣東話？	nei˩˧ sik˥ m̩˨˩ sik˥ kɔŋ˧˥ kʷɔŋ˧˥tuŋ˥wa˧˥？
+yue-HK	你识唔识讲广东话？	nei˩˧ sik˥ m̩˨˩ sik˥ kɔŋ˧˥ kʷɔŋ˧˥tuŋ˥wa˧˥？
+yue-HK	香港係一個國際城市。	hœŋ˥kɔŋ˧˥ hɐi˨ jɐt˥kɔ˧ kʷɔk˧tsɐi˧ siŋ˨˩si˩˧。
+yue-HK	唔該晒！	m̩˨˩kɔi˥sai˧！
+yue-HK	一万	jɐt˥man˨
+yue-HK	我用iPhone影相。	ŋɔ˩˧ juŋ˨ ˈaɪfəʊn jiŋ˧˥sœŋ˧˥。
+yue-HK	銀行喺邊度？	ŋɐn˨˩hɔŋ˨˩ hɐi˧˥ pin˥tou˨？
+yue-HK	我哋行路返屋企。	ŋɔ˩˧tei˨ haŋ˨˩lou˨ fan˥ uk˥kʰei˧˥。
+yue-HK	佢話佢聽日唔得閒。	kʰɵy˩˧ wa˨ kʰɵy˩˧ tʰiŋ˥jɐt˨ m̩˨˩ tɐk˥han˨˩。
+yue-HK	呢間餐廳嘅點心好好食。	ni˥kan˥ tsʰan˥tʰɛŋ˥ kɛ˧ tim˧˥sɐm˥ hou˧˥ hou˧˥sik˨。
 ja-JP	東京の学校に行った。	toːkjoː no ɡakkoː ɲi it ta。
 ja-JP	ラーメンを食べました。	ɾaːmeɴ o tabe maɕi ta。
 ja-JP	コンピューターが壊れた。	koɴpjɯːtaː ɡa kowaɾe ta。
@@ -1841,25 +1841,25 @@ zh-CN	他拽住了我的手。	tʰa˥ ʈʂwaɪ˥˩ ʈʂu˥˩ lɤ wo˨˩˦ tɤ ʂ
 zh-CN	这对你有好处。	ʈʂɤ˥˩ tweɪ˥˩ ni˧˥ joʊ˧˥ xaʊ˨˩˦ʈʂʰu˥˩。
 zh-CN	两千一百人	ljaŋ˨˩˦ tɕʰjɛn˥ i˥˩ paɪ˨˩˦ ʐən˧˥
 # Cantonese: characters with several readings, names, titles.
-yue	佢原名叫陳大文。	kʰɵy˩˧ jyn˨˩ miŋ˨˩kiu˧ tsʰɐn˨˩ tai˨ mɐn˨˩。
-yue	天黑喇。	tʰin˥hak˥ la˧。
-yue	剪成4片。	tsin˧˥ siŋ˨˩ sei˧ pʰin˧。
-yue	我哋去睇片。	ŋɔ˩˧tei˨ hɵy˧ tʰɐi˧˥ pʰin˧˥。
-yue	習近平訪問香港。	tsap˨kɐn˨pʰiŋ˨˩ fɔŋ˧˥mɐn˨ hœŋ˥kɔŋ˧˥。
-yue	該名男子被捕。	kɔi˥miŋ˨˩ nam˨˩tsi˧˥ pei˨pou˨。
-yue	檢察長今日見記者。	kim˧˥tsʰat˧tsœŋ˧˥ kɐm˥jɐt˨ kin˧ kei˧tsɛ˧˥。
-yue	帶來好處。	tai˧lɔi˨˩ hou˧˥tsʰy˧。
-yue	佢返回香港。	kʰɵy˩˧ fan˧˥wui˨˩ hœŋ˥kɔŋ˧˥。
-yue	呢個基金會好有錢。	ni˥ kɔ˧ kei˥kɐm˥wui˧˥ hou˧˥ jɐu˩˧tsʰin˧˥。
-yue	政府會擴大範圍。	tsiŋ˧fu˧˥ wui˩˧ kʷʰɔŋ˧tai˨ fan˨wɐi˨˩。
-yue	意見好廣泛。	ji˧kin˧ hou˧˥ kʷɔŋ˧˥fan˨。
-yue	我坐巴士返工。	ŋɔ˩˧ tsʰɔ˩˧ pa˥si˧˥ fan˥kuŋ˥。
-yue	曾蔭權係前特首。	tsɐŋ˥jɐm˧kʰyn˨˩ hɐi˨ tsʰin˨˩ tɐk˨sɐu˧˥。
-yue	天氣變為晴朗。	tʰin˥hei˧ pin˧wɐi˨˩ tsʰiŋ˨˩lɔŋ˩˧。
-yue	生産	sɐŋ˥tsʰan˧˥
-yue	成交量	siŋ˨˩kau˥ lœŋ˨
-yue	佢考上咗大學。	kʰɵy˩˧ hau˧˥sœŋ˩˧ tsɔ˧˥ tai˨hɔk˨。
-yue	教下我點做。	kau˧ ha˩˧ ŋɔ˩˧ tim˧˥ tsou˨。
+yue-HK	佢原名叫陳大文。	kʰɵy˩˧ jyn˨˩ miŋ˨˩kiu˧ tsʰɐn˨˩ tai˨ mɐn˨˩。
+yue-HK	天黑喇。	tʰin˥hak˥ la˧。
+yue-HK	剪成4片。	tsin˧˥ siŋ˨˩ sei˧ pʰin˧。
+yue-HK	我哋去睇片。	ŋɔ˩˧tei˨ hɵy˧ tʰɐi˧˥ pʰin˧˥。
+yue-HK	習近平訪問香港。	tsap˨kɐn˨pʰiŋ˨˩ fɔŋ˧˥mɐn˨ hœŋ˥kɔŋ˧˥。
+yue-HK	該名男子被捕。	kɔi˥miŋ˨˩ nam˨˩tsi˧˥ pei˨pou˨。
+yue-HK	檢察長今日見記者。	kim˧˥tsʰat˧tsœŋ˧˥ kɐm˥jɐt˨ kin˧ kei˧tsɛ˧˥。
+yue-HK	帶來好處。	tai˧lɔi˨˩ hou˧˥tsʰy˧。
+yue-HK	佢返回香港。	kʰɵy˩˧ fan˧˥wui˨˩ hœŋ˥kɔŋ˧˥。
+yue-HK	呢個基金會好有錢。	ni˥ kɔ˧ kei˥kɐm˥wui˧˥ hou˧˥ jɐu˩˧tsʰin˧˥。
+yue-HK	政府會擴大範圍。	tsiŋ˧fu˧˥ wui˩˧ kʷʰɔŋ˧tai˨ fan˨wɐi˨˩。
+yue-HK	意見好廣泛。	ji˧kin˧ hou˧˥ kʷɔŋ˧˥fan˨。
+yue-HK	我坐巴士返工。	ŋɔ˩˧ tsʰɔ˩˧ pa˥si˧˥ fan˥kuŋ˥。
+yue-HK	曾蔭權係前特首。	tsɐŋ˥jɐm˧kʰyn˨˩ hɐi˨ tsʰin˨˩ tɐk˨sɐu˧˥。
+yue-HK	天氣變為晴朗。	tʰin˥hei˧ pin˧wɐi˨˩ tsʰiŋ˨˩lɔŋ˩˧。
+yue-HK	生産	sɐŋ˥tsʰan˧˥
+yue-HK	成交量	siŋ˨˩kau˥ lœŋ˨
+yue-HK	佢考上咗大學。	kʰɵy˩˧ hau˧˥sœŋ˩˧ tsɔ˧˥ tai˨hɔk˨。
+yue-HK	教下我點做。	kau˧ ha˩˧ ŋɔ˩˧ tim˧˥ tsou˨。
 # Japanese: counters, names, long vowels, bracketed readings.
 ja-JP	七分袖のシャツ	ɕitɕibɯsode no ɕatsɯ
 ja-JP	第6話	dai ɾokɯwa
@@ -1889,40 +1889,40 @@ ja-JP	疑問を抱いた。	ɡimoɴ o idai ta。
 ja-JP	金日成（キム・イルソン）	kimɯiɾɯsoɴ
 ja-JP	今大会	koɴtaikai
 # Cantonese: 為, 當, 著, 假, 來.
-yue	為甚麼你唔去？	wɐi˨sɐm˨mɔ˥ nei˩˧ m̩˨˩ hɵy˧？
-yue	你當冇事發生過啦。	nei˩˧ tɔŋ˧mou˩˧si˨ fat˧sɐŋ˥ kʷɔ˧ la˥。
-yue	今年經濟增長放緩。	kɐm˥nin˨˩ kiŋ˥tsɐi˧ tsɐŋ˥tsœŋ˧˥ fɔŋ˧wun˨˩。
-yue	佢個名好難讀。	kʰɵy˩˧ kɔ˧ mɛŋ˧˥ hou˧˥ nan˨˩ tuk˨。
-yue	香港人口約為七百萬。	hœŋ˥kɔŋ˧˥ jɐn˨˩hɐu˧˥ jœk˧wɐi˨˩ tsʰɐt˥ pak˧man˨。
-yue	所著	sɔ˧˥tsy˧
-yue	背鰭	pui˧ kʰei˨˩
-yue	無薪假	mou˨˩ sɐn˥ ka˧
-yue	走過來	tsɐu˧˥ kʷɔ˧lɔi˨˩
-yue	佢著住件外套。	kʰɵy˩˧ tsœk˧tsy˨ kin˨ ŋɔi˨tʰou˧。
+yue-HK	為甚麼你唔去？	wɐi˨sɐm˨mɔ˥ nei˩˧ m̩˨˩ hɵy˧？
+yue-HK	你當冇事發生過啦。	nei˩˧ tɔŋ˧mou˩˧si˨ fat˧sɐŋ˥ kʷɔ˧ la˥。
+yue-HK	今年經濟增長放緩。	kɐm˥nin˨˩ kiŋ˥tsɐi˧ tsɐŋ˥tsœŋ˧˥ fɔŋ˧wun˨˩。
+yue-HK	佢個名好難讀。	kʰɵy˩˧ kɔ˧ mɛŋ˧˥ hou˧˥ nan˨˩ tuk˨。
+yue-HK	香港人口約為七百萬。	hœŋ˥kɔŋ˧˥ jɐn˨˩hɐu˧˥ jœk˧wɐi˨˩ tsʰɐt˥ pak˧man˨。
+yue-HK	所著	sɔ˧˥tsy˧
+yue-HK	背鰭	pui˧ kʰei˨˩
+yue-HK	無薪假	mou˨˩ sɐn˥ ka˧
+yue-HK	走過來	tsɐu˧˥ kʷɔ˧lɔi˨˩
+yue-HK	佢著住件外套。	kʰɵy˩˧ tsœk˧tsy˨ kin˨ ŋɔi˨tʰou˧。
 # Cantonese: 背, 為, 著.
-yue	佢背唔到篇文。	kʰɵy˩˧ pui˨m̩˨˩tou˧˥ pʰin˥ mɐn˨˩。
-yue	佢背咗首詩。	kʰɵy˩˧ pui˨tsɔ˧˥ sɐu˧˥ si˥。
-yue	其首都為北京。	kʰei˨˩ sɐu˧˥tou˥ wɐi˨˩ pɐk˥kiŋ˥。
-yue	佢被評為最佳球員。	kʰɵy˩˧ pei˨ pʰiŋ˨˩ wɐi˨˩ tsɵy˧kai˥ kʰɐu˨˩jyn˨˩。
-yue	你為咩咁做？	nei˩˧ wɐi˨mɛ˥ kɐm˧˥tsou˨？
-yue	大家著返條褲。	tai˨ka˥ tsœk˧ fan˥ tʰiu˨˩ fu˧。
+yue-HK	佢背唔到篇文。	kʰɵy˩˧ pui˨m̩˨˩tou˧˥ pʰin˥ mɐn˨˩。
+yue-HK	佢背咗首詩。	kʰɵy˩˧ pui˨tsɔ˧˥ sɐu˧˥ si˥。
+yue-HK	其首都為北京。	kʰei˨˩ sɐu˧˥tou˥ wɐi˨˩ pɐk˥kiŋ˥。
+yue-HK	佢被評為最佳球員。	kʰɵy˩˧ pei˨ pʰiŋ˨˩ wɐi˨˩ tsɵy˧kai˥ kʰɐu˨˩jyn˨˩。
+yue-HK	你為咩咁做？	nei˩˧ wɐi˨mɛ˥ kɐm˧˥tsou˨？
+yue-HK	大家著返條褲。	tai˨ka˥ tsœk˧ fan˥ tʰiu˨˩ fu˧。
 # Cantonese: 行, 會, 長, 上, 部分, 為.
-yue	陳炳德一行抵達北京。	tsʰɐn˨˩ piŋ˧˥ tɐk˥ jɐt˥ hɐŋ˨˩ tɐi˧˥tat˨ pɐk˥kiŋ˥。
-yue	總統的訪美之行很成功。	tsuŋ˧˥tʰuŋ˧˥ tik˥ fɔŋ˧˥ mei˩˧ tsi˥hɐŋ˨˩ hɐn˧˥ siŋ˨˩kuŋ˥。
-yue	他行事低調。	tʰa˥ hɐŋ˨˩si˨ tɐi˥tiu˨。
-yue	第一行	tɐi˨jɐt˥hɔŋ˨˩
-yue	外國證券行	ŋɔi˨kʷɔk˧ tsiŋ˧kyn˧hɔŋ˨˩
-yue	建行股價下跌	kin˧hɔŋ˧˥ ku˧˥ka˧ ha˨tit˧
-yue	陸委會今日回應。	luk˨ wɐi˧˥ wui˧˥ kɐm˥jɐt˨ wui˨˩jiŋ˧。
-yue	研究所所長出席會議。	jin˨˩kɐu˧sɔ˧˥ sɔ˧˥tsœŋ˧˥ tsʰɵt˥tsik˨ wui˨ji˩˧。
-yue	各自發揮所長。	kɔk˧tsi˨ fat˧fɐi˥sɔ˧˥tsʰœŋ˨˩。
-yue	他的長相很好。	tʰa˥ tik˥ tsœŋ˧˥sœŋ˧ hɐn˧˥ hou˧˥。
-yue	佢惹上麻煩。	kʰɵy˩˧ jɛ˩˧sœŋ˩˧ ma˨˩fan˨˩。
-yue	她上粧後出門。	tʰa˥ sœŋ˩˧tsɔŋ˥ hɐu˨ tsʰɵt˥mun˨˩。
-yue	這是重要的組成部分。	tsɛ˧˥ si˨ tsuŋ˨jiu˧ tik˥ tsou˧˥siŋ˨˩ pou˨fɐn˨。
-yue	做為教師，我們要以身作則。	tsou˨wɐi˨˩ kau˧si˥，ŋɔ˩˧mun˨˩ jiu˧ ji˩˧sɐn˥tsɔk˧tsɐk˥。
-yue	他經常為學生演講。	tʰa˥ kiŋ˥sœŋ˨˩ wɐi˨ hɔk˨saŋ˥ jin˧˥kɔŋ˧˥。
-yue	他一直為香港服務。	tʰa˥ jɐt˥tsik˨ wɐi˨ hœŋ˥kɔŋ˧˥ fuk˨mou˨。
+yue-HK	陳炳德一行抵達北京。	tsʰɐn˨˩ piŋ˧˥ tɐk˥ jɐt˥ hɐŋ˨˩ tɐi˧˥tat˨ pɐk˥kiŋ˥。
+yue-HK	總統的訪美之行很成功。	tsuŋ˧˥tʰuŋ˧˥ tik˥ fɔŋ˧˥ mei˩˧ tsi˥hɐŋ˨˩ hɐn˧˥ siŋ˨˩kuŋ˥。
+yue-HK	他行事低調。	tʰa˥ hɐŋ˨˩si˨ tɐi˥tiu˨。
+yue-HK	第一行	tɐi˨jɐt˥hɔŋ˨˩
+yue-HK	外國證券行	ŋɔi˨kʷɔk˧ tsiŋ˧kyn˧hɔŋ˨˩
+yue-HK	建行股價下跌	kin˧hɔŋ˧˥ ku˧˥ka˧ ha˨tit˧
+yue-HK	陸委會今日回應。	luk˨ wɐi˧˥ wui˧˥ kɐm˥jɐt˨ wui˨˩jiŋ˧。
+yue-HK	研究所所長出席會議。	jin˨˩kɐu˧sɔ˧˥ sɔ˧˥tsœŋ˧˥ tsʰɵt˥tsik˨ wui˨ji˩˧。
+yue-HK	各自發揮所長。	kɔk˧tsi˨ fat˧fɐi˥sɔ˧˥tsʰœŋ˨˩。
+yue-HK	他的長相很好。	tʰa˥ tik˥ tsœŋ˧˥sœŋ˧ hɐn˧˥ hou˧˥。
+yue-HK	佢惹上麻煩。	kʰɵy˩˧ jɛ˩˧sœŋ˩˧ ma˨˩fan˨˩。
+yue-HK	她上粧後出門。	tʰa˥ sœŋ˩˧tsɔŋ˥ hɐu˨ tsʰɵt˥mun˨˩。
+yue-HK	這是重要的組成部分。	tsɛ˧˥ si˨ tsuŋ˨jiu˧ tik˥ tsou˧˥siŋ˨˩ pou˨fɐn˨。
+yue-HK	做為教師，我們要以身作則。	tsou˨wɐi˨˩ kau˧si˥，ŋɔ˩˧mun˨˩ jiu˧ ji˩˧sɐn˥tsɔk˧tsɐk˥。
+yue-HK	他經常為學生演講。	tʰa˥ kiŋ˥sœŋ˨˩ wɐi˨ hɔk˨saŋ˥ jin˧˥kɔŋ˧˥。
+yue-HK	他一直為香港服務。	tʰa˥ jɐt˥tsik˨ wɐi˨ hœŋ˥kɔŋ˧˥ fuk˨mou˨。
 # Japanese: verbs with two readings, 何 and 数 before katakana, long vowels, names.
 ja-JP	ドアが開く	doa ɡa akɯ
 ja-JP	ドアが開いた。	doa ɡa ai ta。
@@ -1979,11 +1979,11 @@ zh-CN	胡塞武装发动了攻击。	xu˧˥ saɪ˥˩ u˨˩˦ʈʂwaŋ˥ fa˥tʊŋ
 zh-CN	没有啦，我怎么会不理你呢。	meɪ˧˥joʊ˨˩˦ la，wo˧˥ tsən˨˩˦mɤ xweɪ˥˩ pu˥˩li˧˥ ni˨˩˦ nɤ。
 zh-CN	车手一个急刹，转向一旁。	ʈʂʰɤ˥ʂoʊ˨˩˦ i˧˥kɤ˥˩ tɕi˧˥ ʈʂʰa˥˩，ʈʂwan˨˩˦ɕjaŋ˥˩ i˥˩pʰaŋ˧˥。
 zh-CN	这只吸食鸟一定会坠落。	ʈʂɤ˥˩ ʈʂɨ˥ ɕi˥ʂɨ˧˥ njaʊ˨˩˦ i˧˥tiŋ˥˩ xweɪ˥˩ ʈʂweɪ˥˩lwo˥˩。
-yue	跟住Chris行就冇錯！OK呀，Mérillac係法國嘅市鎮	kɐn˥tsy˨ ˈkɹɪs haŋ˨˩ tsɐu˨ mou˩˧tsʰɔ˧！əʊˈkeɪ a˧，ˈmeɪɹəlæk hɐi˨ fat˧kʷɔk˧ kɛ˧ si˩˧tsɐn˧
-yue	預計下週初將有低壓槽。	jy˨kɐi˧ ha˨ tsɐu˥ tsʰɔ˥ tsœŋ˥ jɐu˩˧ tɐi˥ at˧ tsʰou˨˩。
-yue	他賺到很多錢。	tʰa˥ tsan˨ tou˧˥ hɐn˧˥ tɔ˥ tsʰin˧˥。
-yue	當時南寧城區多處受到冰雹。	tɔŋ˥si˨˩ nam˨˩niŋ˨˩ siŋ˨˩kʰɵy˥ tɔ˥ tsʰy˧ sɐu˨tou˧ piŋ˥pɔk˨。
-yue	白果喺開花時節，重可以用嚟做蜜源。	pak˨kʷɔ˧˥ hɐi˧˥ hɔi˥fa˥ si˨˩tsit˧，tsuŋ˨ hɔ˧˥ji˩˧ juŋ˨ lɐi˨˩ tsou˨ mɐt˨ jyn˨˩。
+yue-HK	跟住Chris行就冇錯！OK呀，Mérillac係法國嘅市鎮	kɐn˥tsy˨ ˈkɹɪs haŋ˨˩ tsɐu˨ mou˩˧tsʰɔ˧！əʊˈkeɪ a˧，ˈmeɪɹəlæk hɐi˨ fat˧kʷɔk˧ kɛ˧ si˩˧tsɐn˧
+yue-HK	預計下週初將有低壓槽。	jy˨kɐi˧ ha˨ tsɐu˥ tsʰɔ˥ tsœŋ˥ jɐu˩˧ tɐi˥ at˧ tsʰou˨˩。
+yue-HK	他賺到很多錢。	tʰa˥ tsan˨ tou˧˥ hɐn˧˥ tɔ˥ tsʰin˧˥。
+yue-HK	當時南寧城區多處受到冰雹。	tɔŋ˥si˨˩ nam˨˩niŋ˨˩ siŋ˨˩kʰɵy˥ tɔ˥ tsʰy˧ sɐu˨tou˧ piŋ˥pɔk˨。
+yue-HK	白果喺開花時節，重可以用嚟做蜜源。	pak˨kʷɔ˧˥ hɐi˧˥ hɔi˥fa˥ si˨˩tsit˧，tsuŋ˨ hɔ˧˥ji˩˧ juŋ˨ lɐi˨˩ tsou˨ mɐt˨ jyn˨˩。
 # The spell section (ja-JP, ko-KR): its word list first, then letter names. Other words stay as written.
 ja-JP	ＪＲ東日本とＫＤＤＩ、AKB48のライブ	dʑeːaːɾɯ çiɡaɕiɲihoɴ to keːdiːdiːai、eːkeːbiːjoɴdʑɯːhatɕi no ɾaibɯ
 ja-JP	Ａ　ＢとSNSで	eː　biː to esɯenɯesɯ de
@@ -2015,22 +2015,22 @@ zh-CN	我还没还钱	wo˨˩˦ xaɪ˧˥ meɪ˧˥ xwan˧˥ tɕʰjɛn˧˥
 zh-CN	音乐很快乐	in˥ɥe˥˩ xən˨˩˦ kʰwaɪ˥˩lɤ˥˩
 zh-CN	一俟	i˧˥ sɨ˥˩
 # Cantonese changed tones and characters with several readings.
-yue	鄧小平	tɐŋ˨siu˧˥pʰiŋ˨˩
-yue	節度使	tsit˧tou˨si˧
-yue	身為	sɐn˥wɐi˨˩
-yue	時刻	si˨˩hak˥
-yue	坐位	tsɔ˨wɐi˧˥
-yue	柱	tsʰy˩˧
-yue	預訂	jy˨tɛŋ˨
-yue	係咪	hɐi˨ mɐi˨
-yue	透過	tʰɐu˧kʷɔ˧
-yue	研習會	jin˨˩tsap˨wui˧˥
-yue	長身體	tsœŋ˧˥sɐn˥tʰɐi˧˥
-yue	步上	pou˨sœŋ˩˧
-yue	著裝	tsœk˧tsɔŋ˥
-yue	猜度	tsʰai˥tɔk˨
-yue	收入率	sɐu˥jɐp˨ lɵt˧˥
-yue	重量	tsʰuŋ˩˧lœŋ˨
+yue-HK	鄧小平	tɐŋ˨siu˧˥pʰiŋ˨˩
+yue-HK	節度使	tsit˧tou˨si˧
+yue-HK	身為	sɐn˥wɐi˨˩
+yue-HK	時刻	si˨˩hak˥
+yue-HK	坐位	tsɔ˨wɐi˧˥
+yue-HK	柱	tsʰy˩˧
+yue-HK	預訂	jy˨tɛŋ˨
+yue-HK	係咪	hɐi˨ mɐi˨
+yue-HK	透過	tʰɐu˧kʷɔ˧
+yue-HK	研習會	jin˨˩tsap˨wui˧˥
+yue-HK	長身體	tsœŋ˧˥sɐn˥tʰɐi˧˥
+yue-HK	步上	pou˨sœŋ˩˧
+yue-HK	著裝	tsœk˧tsɔŋ˥
+yue-HK	猜度	tsʰai˥tɔk˨
+yue-HK	收入率	sɐu˥jɐp˨ lɵt˧˥
+yue-HK	重量	tsʰuŋ˩˧lœŋ˨
 # Japanese counters, suffix readings, reading in brackets.
 ja-JP	会議を行った。	kaiɡi o okonat ta。
 ja-JP	この方は先生です。	kono kata wa seɴseː desɯ。
@@ -2059,15 +2059,15 @@ zh-CN	13800138000	jaʊ˥ san˥pa˥ liŋ˧˥ liŋ˧˥ jaʊ˥ san˥pa˥ liŋ˧˥ l
 # Mandarin emoji does not disturb the neighbours
 zh-CN	你好👍世界	ni˧˥xaʊ˨˩˦👍ʂɨ˥˩tɕje˥˩
 # Cantonese readings by the words around
-yue	部長，檢察長	pou˨tsœŋ˧˥，kim˧˥tsʰat˧tsœŋ˧˥
-yue	部隊	pou˨tɵy˧˥
-yue	身為，淪為，改為	sɐn˥wɐi˨˩，lɵn˨˩wɐi˨˩，kɔi˧˥wɐi˨˩
-yue	影片	jiŋ˧˥pʰin˧˥
-yue	長大，長短	tsœŋ˧˥tai˨，tsʰœŋ˨˩tyn˧˥
-yue	出生率	tsʰɵt˥sɐŋ˥ lɵt˧˥
-yue	呢本書好重	ni˥ pun˧˥sy˥ hou˧˥ tsʰuŋ˩˧
-yue	係咪呀	hɐi˨ mɐi˨ a˧
-yue	講話。	kɔŋ˧˥ wa˨。
+yue-HK	部長，檢察長	pou˨tsœŋ˧˥，kim˧˥tsʰat˧tsœŋ˧˥
+yue-HK	部隊	pou˨tɵy˧˥
+yue-HK	身為，淪為，改為	sɐn˥wɐi˨˩，lɵn˨˩wɐi˨˩，kɔi˧˥wɐi˨˩
+yue-HK	影片	jiŋ˧˥pʰin˧˥
+yue-HK	長大，長短	tsœŋ˧˥tai˨，tsʰœŋ˨˩tyn˧˥
+yue-HK	出生率	tsʰɵt˥sɐŋ˥ lɵt˧˥
+yue-HK	呢本書好重	ni˥ pun˧˥sy˥ hou˧˥ tsʰuŋ˩˧
+yue-HK	係咪呀	hɐi˨ mɐi˨ a˧
+yue-HK	講話。	kɔŋ˧˥ wa˨。
 # Japanese counters and number words
 ja-JP	三本、何本、三匹	saɴboɴ、naɴboɴ、saɴbiki
 ja-JP	一人、二人、四人	çitoɾi、ɸɯtaɾi、joɲiɴ
@@ -2146,58 +2146,58 @@ zh-CN	618大促	ljoʊ˥˩ i˥ pa˥ ta˥˩ tsʰu˥˩
 zh-CN	315晚会	san˥ i˥ u˧˥ wan˨˩˦xweɪ˥˩
 zh-CN	138-1234-5678	jaʊ˥ san˥pa˥ jaʊ˥ ə˞˥˩ san˥ sɨ˥˩ u˨˩˦ ljoʊ˥˩ tɕʰi˥ pa˥
 # yue: more rows.
-yue	佢著咗件外套。	kʰɵy˩˧ tsœk˧ tsɔ˧˥ kin˨ ŋɔi˨tʰou˧。
-yue	MP3a	MP3a
-yue	MP3	ɛmˈpiː sam˥
-yue	1到2到3	jɐt˥ tou˧ ji˨ tou˧ sam˥
-yue	1萬億-1萬億	jɐt˥man˨ jik˥-jɐt˥man˨ jik˥
-yue	COVID-19a	ˈkəʊvəd-19a
-yue	US$007	juːˈɛs$liŋ˨˩ liŋ˨˩ tsʰɐt˥
-yue	US$1/2	juːˈɛs$1/2
-yue	US$20-30萬	ji˨sɐp˨ tsi˧ sam˥sɐp˨man˨ mei˩˧jyn˨˩
-yue	US$2:1	juːˈɛs$ji˨ pei˧˥ jɐt˥
-yue	超過9:30	tsʰiu˥kʷɔ˧ kɐu˧˥tim˧˥ sam˥ sɐp˨fɐn˥
-yue	我住三樓	ŋɔ˩˧ tsy˨ sam˥ lɐu˧˥
-yue	呢位先生	ni˥wɐi˧˥ sin˥saŋ˥
-yue	佢個名叫阿明	kʰɵy˩˧ kɔ˧mɛŋ˧˥kiu˧ a˧ miŋ˨˩
-yue	佢有兩個女	kʰɵy˩˧ jɐu˩˧ lœŋ˩˧kɔ˧ nɵy˧˥
-yue	女足隊	nɵy˩˧tsuk˥tɵy˧˥
-yue	足球隊員	tsuk˥kʰɐu˨˩tɵy˨jyn˨˩
-yue	咁我走先。	kɐm˧˥ ŋɔ˩˧tsɐu˧˥sin˥。
-yue	佢好似細路咁。	kʰɵy˩˧ hou˧˥tsʰi˩˧ sɐi˧lou˨ kɐm˧˥。
-yue	今日咁多人。	kɐm˥jɐt˨ kɐm˧ tɔ˥ jɐn˨˩。
-yue	2024-03-05	ji˨ liŋ˨˩ ji˨ sei˧ nin˨˩ sam˥jyt˨ ŋ̍˩˧ jɐt˨
-yue	2024/3/5	ji˨ liŋ˨˩ ji˨ sei˧ nin˨˩ sam˥jyt˨ ŋ̍˩˧ jɐt˨
-yue	氣溫-5℃	hei˧wɐn˥ fu˨ ŋ̍˩˧ tou˨
-yue	2匙鹽	lœŋ˩˧ si˨˩ jim˨˩
-yue	2碗飯	lœŋ˩˧ wun˧˥ fan˨
-yue	2樽水	lœŋ˩˧ tsɵn˥ sɵy˧˥
-yue	2星期	lœŋ˩˧ siŋ˥kʰei˨˩
-yue	2房1廳	lœŋ˩˧ fɔŋ˨˩ jɐt˥ tʰɛŋ˥
-yue	2晚	lœŋ˩˧ man˩˧
-yue	2018晚會	ji˨ liŋ˨˩ jɐt˥ pat˧ man˩˧wui˧˥
-yue	2年級	ji˨ nin˨˩kʰɐp˥
-yue	2級	ji˨ kʰɐp˥
-yue	2號	ji˨hou˨
-yue	3勝2負	sam˥ siŋ˧ lœŋ˩˧ fu˨
-yue	85折	pat˧ ŋ̍˩˧ tsit˧
-yue	1米75	jɐt˥ mɐi˩˧ tsʰɐt˥ ŋ̍˩˧
-yue	1000	jɐt˥tsʰin˥
-yue	$1000	jɐt˥tsʰin˥ jyn˨˩
-yue	2010年	ji˨ liŋ˨˩ jɐt˥ liŋ˨˩ nin˨˩
-yue	97年	kɐu˧˥tsʰɐt˥nin˨˩
-yue	03年	liŋ˨˩ sam˥ nin˨˩
-yue	2345 6789	ji˨ sam˥sei˧ ŋ̍˩˧ luk˨ tsʰɐt˥pat˧kɐu˧˥
-yue	電話：2345-6789	tin˨wa˧˥：ji˨ sam˥sei˧ ŋ̍˩˧ luk˨ tsʰɐt˥pat˧kɐu˧˥
-yue	5000-7000年	ŋ̍˩˧tsʰin˥ tsi˧ tsʰɐt˥tsʰin˥ nin˨˩
-yue	打999	ta˧˥kɐu˧˥kɐu˧˥kɐu˧˥
-yue	301室	sam˥ liŋ˨˩ jɐt˥ sɐt˥
-yue	104號巴士	jɐt˥liŋ˨˩sei˧ hou˨ pa˥si˧˥
-yue	15/F	sɐp˨ŋ̍˩˧ lɐu˨˩
-yue	1.5倍	jɐt˥ tim˧˥ ŋ̍˩˧ pʰui˩˧
-yue	1.5個鐘	jɐt˥ tim˧˥ ŋ̍˩˧ kɔ˧ tsuŋ˥
-yue	3k	sam˥ ˈkeɪ
-yue	小米14	siu˧˥ mɐi˩˧ sɐp˨sei˧
+yue-HK	佢著咗件外套。	kʰɵy˩˧ tsœk˧ tsɔ˧˥ kin˨ ŋɔi˨tʰou˧。
+yue-HK	MP3a	MP3a
+yue-HK	MP3	ɛmˈpiː sam˥
+yue-HK	1到2到3	jɐt˥ tou˧ ji˨ tou˧ sam˥
+yue-HK	1萬億-1萬億	jɐt˥man˨ jik˥-jɐt˥man˨ jik˥
+yue-HK	COVID-19a	ˈkəʊvəd-19a
+yue-HK	US$007	juːˈɛs$liŋ˨˩ liŋ˨˩ tsʰɐt˥
+yue-HK	US$1/2	juːˈɛs$1/2
+yue-HK	US$20-30萬	ji˨sɐp˨ tsi˧ sam˥sɐp˨man˨ mei˩˧jyn˨˩
+yue-HK	US$2:1	juːˈɛs$ji˨ pei˧˥ jɐt˥
+yue-HK	超過9:30	tsʰiu˥kʷɔ˧ kɐu˧˥tim˧˥ sam˥ sɐp˨fɐn˥
+yue-HK	我住三樓	ŋɔ˩˧ tsy˨ sam˥ lɐu˧˥
+yue-HK	呢位先生	ni˥wɐi˧˥ sin˥saŋ˥
+yue-HK	佢個名叫阿明	kʰɵy˩˧ kɔ˧mɛŋ˧˥kiu˧ a˧ miŋ˨˩
+yue-HK	佢有兩個女	kʰɵy˩˧ jɐu˩˧ lœŋ˩˧kɔ˧ nɵy˧˥
+yue-HK	女足隊	nɵy˩˧tsuk˥tɵy˧˥
+yue-HK	足球隊員	tsuk˥kʰɐu˨˩tɵy˨jyn˨˩
+yue-HK	咁我走先。	kɐm˧˥ ŋɔ˩˧tsɐu˧˥sin˥。
+yue-HK	佢好似細路咁。	kʰɵy˩˧ hou˧˥tsʰi˩˧ sɐi˧lou˨ kɐm˧˥。
+yue-HK	今日咁多人。	kɐm˥jɐt˨ kɐm˧ tɔ˥ jɐn˨˩。
+yue-HK	2024-03-05	ji˨ liŋ˨˩ ji˨ sei˧ nin˨˩ sam˥jyt˨ ŋ̍˩˧ jɐt˨
+yue-HK	2024/3/5	ji˨ liŋ˨˩ ji˨ sei˧ nin˨˩ sam˥jyt˨ ŋ̍˩˧ jɐt˨
+yue-HK	氣溫-5℃	hei˧wɐn˥ fu˨ ŋ̍˩˧ tou˨
+yue-HK	2匙鹽	lœŋ˩˧ si˨˩ jim˨˩
+yue-HK	2碗飯	lœŋ˩˧ wun˧˥ fan˨
+yue-HK	2樽水	lœŋ˩˧ tsɵn˥ sɵy˧˥
+yue-HK	2星期	lœŋ˩˧ siŋ˥kʰei˨˩
+yue-HK	2房1廳	lœŋ˩˧ fɔŋ˨˩ jɐt˥ tʰɛŋ˥
+yue-HK	2晚	lœŋ˩˧ man˩˧
+yue-HK	2018晚會	ji˨ liŋ˨˩ jɐt˥ pat˧ man˩˧wui˧˥
+yue-HK	2年級	ji˨ nin˨˩kʰɐp˥
+yue-HK	2級	ji˨ kʰɐp˥
+yue-HK	2號	ji˨hou˨
+yue-HK	3勝2負	sam˥ siŋ˧ lœŋ˩˧ fu˨
+yue-HK	85折	pat˧ ŋ̍˩˧ tsit˧
+yue-HK	1米75	jɐt˥ mɐi˩˧ tsʰɐt˥ ŋ̍˩˧
+yue-HK	1000	jɐt˥tsʰin˥
+yue-HK	$1000	jɐt˥tsʰin˥ jyn˨˩
+yue-HK	2010年	ji˨ liŋ˨˩ jɐt˥ liŋ˨˩ nin˨˩
+yue-HK	97年	kɐu˧˥tsʰɐt˥nin˨˩
+yue-HK	03年	liŋ˨˩ sam˥ nin˨˩
+yue-HK	2345 6789	ji˨ sam˥sei˧ ŋ̍˩˧ luk˨ tsʰɐt˥pat˧kɐu˧˥
+yue-HK	電話：2345-6789	tin˨wa˧˥：ji˨ sam˥sei˧ ŋ̍˩˧ luk˨ tsʰɐt˥pat˧kɐu˧˥
+yue-HK	5000-7000年	ŋ̍˩˧tsʰin˥ tsi˧ tsʰɐt˥tsʰin˥ nin˨˩
+yue-HK	打999	ta˧˥kɐu˧˥kɐu˧˥kɐu˧˥
+yue-HK	301室	sam˥ liŋ˨˩ jɐt˥ sɐt˥
+yue-HK	104號巴士	jɐt˥liŋ˨˩sei˧ hou˨ pa˥si˧˥
+yue-HK	15/F	sɐp˨ŋ̍˩˧ lɐu˨˩
+yue-HK	1.5倍	jɐt˥ tim˧˥ ŋ̍˩˧ pʰui˩˧
+yue-HK	1.5個鐘	jɐt˥ tim˧˥ ŋ̍˩˧ kɔ˧ tsuŋ˥
+yue-HK	3k	sam˥ ˈkeɪ
+yue-HK	小米14	siu˧˥ mɐi˩˧ sɐp˨sei˧
 # ja-JP: more rows.
 ja-JP	MP3	emɯpiːsɯɾiː
 ja-JP	1~2~3	1~2~3

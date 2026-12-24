@@ -361,7 +361,7 @@ fn unknown_language_unwraps_with_a_message() {
 }
 
 /// What ipa writes between two words that touch, and between a word and a letter next to it: the gap of a run model
-/// (zh-CN, yue, ja-JP), else nothing.
+/// (zh-CN, yue-HK, ja-JP), else nothing.
 fn gap(lang: &str) -> String {
     let head: serde_json::Value = serde_json::from_slice(unpacked(lang).split(|&b| b == 0).next().unwrap()).unwrap();
     head["runs"]["gap"].as_str().unwrap_or_default().to_string()

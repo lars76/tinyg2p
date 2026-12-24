@@ -150,4 +150,4 @@ macro_rules! models {
         pub const LANGUAGES: [&str; MODELS.len()] = [$($tag),*];
     };
 }
-models!["de-DE", "en-GB", "en-US", "es-ES", "fr-FR", "it-IT", "ja-JP", "ko-KR", "pt-BR", "yue", "zh-CN"];
+models!["de-DE", "en-GB", "en-US", "es-ES", "fr-FR", "it-IT", "ja-JP", "ko-KR", "pt-BR", "yue-HK", "zh-CN"];
