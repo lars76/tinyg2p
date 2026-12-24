@@ -301,6 +301,8 @@ fn p_is_how_likely_the_reading_is_right() {
     assert_eq!(p("zh-CN", "我说bow", 2, 1), p("en-US", "bow", 0, 1));
     // The CRF gives a known word less than 0.999.
     assert_eq!(p("de-DE", "Genie", 0, 1), 0.999);
+    // So does the choice of the stress in a known hyphen word.
+    assert_eq!(p("en-US", "long-term", 0, 1), 0.999);
     // Which of two stressed parts keeps the stress is a guess.
     assert!(p("en-US", "German-born", 0, 1) < 0.9);
     // Nothing is guessed in a number, in letter names and in an ending written apart.

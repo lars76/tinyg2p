@@ -91,7 +91,7 @@ ja-JP	https://example.org/TV/A?b=c を見て	https://example.org/TV/A?b=c o mite
 # de-DE.
 de-DE	Hör auf – bitte	ˈhøːɐ ˈaʊf – ˈbɪtə
 # en-US.
-en-US	COVID‐19 am, U‑46 s	koʊvədnaɪnˈtiːn əm, ˈjuːfɔɹtisɪks ˈɛs
+en-US	COVID‐19 am, U‑46 s	koʊvədnaɪnˈtiːn ˈæm, ˈjuːfɔɹtisɪks ˈɛs
 
 # == Abbreviations, capitals, letter names and hyphen words
 # A word is a run of letters, joined by inner apostrophes or hyphens. Other text stays as written.
@@ -650,7 +650,7 @@ en-US	Elizabeth I, George V, Pius X, Henry VIII's wives	ɪˈlɪzəbəθ ðə ˈf
 en-US	World War I, World War II, World Wars I and II, Super Bowl XX, Part I	ˈwəɹld ˈwɔɹ ˈwən, ˈwəɹld ˈwɔɹ ˈtuː, ˈwəɹld ˈwɔɹz ˈwən ənd ˈtuː, ˈsuːpəɹ ˈboʊl ˈtwɛnti, ˈpɑɹt ˈwən
 en-US	Joe Manchin III, Robert S. Mueller III, Apollo II landed, the XVI Corps	ˈdʒoʊ ˈmæntʃən ðə ˈθəɹd, ˈɹɑbəɹt ˈɛs. ˈmjuːləɹ ðə ˈθəɹd, əˈpɑloʊ ˈtuː ˈlændɪd, ðə ˈsɪkstiːnθ ˈkɔɹ
 en-US	XI JINPING VISITS MOSCOW, XI Jinping, Malcolm X, Xbox Series X	XI dʒɪnˈpɪŋ ˈvɪzəts ˈmɑskoʊ, XI dʒɪnˈpɪŋ, ˈmælkəm ˈɛks, ˈɛksbɑks ˈsɪɹiz ˈɛks
-en-US	an IV drip, the IV was in, St. Croix, VI 00820, I'II go, XXX	ən IV ˈdɹɪp, ðə IV wəz ɪn, ˈseɪnt ˈkɹɔɪ, VI ˈzɪɹoʊ ˈzɪɹoʊ ˈeɪt ˈtuː ˈzɪɹoʊ, ˈaɪi ˈɡoʊ, XXX
+en-US	an IV drip, the IV was in, St. Croix, VI 00820, I'II go, XXX	ən IV ˈdɹɪp, ðə IV wəz ˈɪn, ˈseɪnt ˈkɹɔɪ, VI ˈzɪɹoʊ ˈzɪɹoʊ ˈeɪt ˈtuː ˈzɪɹoʊ, ˈaɪi ˈɡoʊ, XXX
 en-US	I told George I was tired. Vitamin C. and I	aɪ ˈtoʊld ˈdʒɔɹdʒ aɪ wəz ˈtaɪəɹd. ˈvaɪtəmən ˈsiː. ənd aɪ
 en-US	Henry I. Miller, King Henry V. He was	ˈhɛnɹi ˈaɪ. ˈmɪləɹ, ˈkɪŋ ˈhɛnɹi ðə ˈfɪfθ. hi ˈwəz
 en-GB	Henry VIII died, World War II, Elizabeth I	ˈhɛnɹi ði ˈeɪtθ ˈdaɪd, ˈwɜːld ˈwɔː ˈtuː, ɪˈlɪzəbəθ ðə ˈfɜːst
@@ -1029,7 +1029,7 @@ es-ES	CD XL	θeˈde ekisˈele
 de-DE	85 Euro, 1814, 114.000 Leute, 1800 Dollar, 92,5 Prozent	ˈfʏnfʊntaxtsɪç ˈɔʏʁo, ˈaxtseːnhʊndɐtfɪʁtseːn, ˈhʊndɐtfɪʁtseːntaʊzənt ˈlɔʏtə, taʊzəntˈaxthʊndɐt ˈdɔlaʁ, ˈtsvaɪʊntnɔʏntsɪç ˈkɔma ˈfʏnf pʁoˈtsɛnt
 de-DE	die 87-Jährige und die 87. Minute	diː ˈziːbənʊntaxtsɪçjɛːʁɪɡə ʊnt diː ˈziːbənʊntaxtsɪçstə miˈnuːtə
 de-DE	Er rappt, das kostet 50 Rappen, ein Hemd aus Seersucker	eːɐ ˈʁɛpt, das ˈkɔstət ˈfʏnftsɪç ˈʁapən, aɪn ˈhɛmt aʊs ˈsiːɐsakɐ
-de-DE	Emma S. 2014, Sa 14 Uhr, Mo 18 Uhr	ˈɛma ˈɛs. ˈtsvaɪtaʊzəntfɪʁtseːn, ˈzamstaːk ˈfɪʁtseːn ˈuːɐ, ˈmoːntaːk ˈaxtseːn ˈuːɐ
+de-DE	Emma S. 2014, Sa 14 Uhr, Mo 18 Uhr	ˈɛma ˈɛs ˈtsvaɪtaʊzəntfɪʁtseːn, ˈzamstaːk ˈfɪʁtseːn ˈuːɐ, ˈmoːntaːk ˈaxtseːn ˈuːɐ
 de-DE	Fr. 80, Fr. 14. Mai	ˈfʁaŋkən ˈaxtsɪç, ˈfʁaɪtaːk ˈfɪʁtseːntən ˈmaɪ
 de-DE	Jay-Z und Buddy	dʒɛɪˈziː ʊnt ˈbadi
 de-DE	die Testversion der Hauptstrasse, 250 Einw./km²	diː ˈtɛstvɛʁzjoːn deːɐ ˈhaʊptʃtʁaːsə, ˈtsvaɪhʊndɐtfʏnftsɪç ˈaɪnvoːnɐ pʁoː kvaˈdʁaːtkilomeːtɐ
@@ -1683,7 +1683,7 @@ ja-JP	ATMでNATOとiPhoneとFacebook、IPHONE、iphone	eːtiːemɯ de natoː to 
 ja-JP	AさんとR&DとQ&A、caféとG7	eː saɴ to aːɾɯaɴdodiː to kjɯːaɴdoeː、café to dʑiːnana
 ja-JP	PouchとSHEINのWHO	Pouch to ɕiːiɴ no dabɯɾjɯːeitɕioː
 ja-JP	そして俺らはまた帝都へ帰っていった。	soɕite oɾe ɾa wa mata teːto e kaet te it ta。
-ko-KR	A씨가 LG에서 TV를 봤다.	eis͈ika elt͈ɕiesʌ tʰipilɯl pwatt͈a.
+ko-KR	A씨가 LG에서 TV를 봤다.	eis͈ika eltɕiesʌ tʰipilɯl pwatt͈a.
 ko-KR	NC가 KBO리그 R&D CCTV NATO 5G	ens͈ika kʰeipiolikɯ alɛnti s͈is͈itʰipi natʰo pʰaipɯtɕi
 # A Latin word with a letter outside the table stays whole, also with capitals beside it (spell.rs blocks).
 ja-JP	ATMéとÉA	ATMé to ÉA
@@ -1697,6 +1697,9 @@ ja-JP	扇藏の元に戻って	seɴ dzoː no moto ɲi modot te
 es-ES	José1 dijo que no	xoˈse ˈuno ˈdixo ke ˈno
 de-DE	die Straße1 ist lang	diː ˈʃtʁaːsə ˈaɪns ɪst ˈlaŋ
 # Mandarin: characters with several readings, neutral tone, third tone sandhi, names, numbers.
+zh-CN	血从他的嘴里流出来，流血不止	ɕje˨˩˦ tsʰʊŋ˧˥ tʰa˥ tɤ tsweɪ˧˥li˨˩˦ ljoʊ˧˥ ʈʂʰu˥laɪ˧˥，ljoʊ˧˥ɕɥe˥˩ pu˥˩ʈʂɨ˨˩˦
+zh-CN	“嗯，我知道了。”“嗯？”	“n̩˥˩，wo˨˩˦ ʈʂɨ˥taʊ˥˩ lɤ。”“n̩˧˥？”
+zh-CN	他轻轻地点了点头，闭着眼，挥着手	tʰa˥ tɕʰiŋ˥tɕʰiŋ˥ tɤtjɛn˨˩˦ lɤ tjɛn˨˩˦tʰoʊ˧˥，pi˥˩ ʈʂɤjɛn˨˩˦，xweɪ˥ ʈʂɤʂoʊ˨˩˦
 zh-CN	他为人很好。	tʰa˥ weɪ˧˥ ʐən˧˥ xən˧˥ xaʊ˨˩˦。
 zh-CN	为人民服务。	weɪ˥˩ʐən˧˥min˧˥fu˧˥u˥˩。
 zh-CN	该校为国家培养了大批人才。	kaɪ˥ ɕjaʊ˥˩ weɪ˥˩ kwo˧˥tɕja˥ pʰeɪ˧˥jaŋ˨˩˦ lɤ ta˥˩pʰi˥ ʐən˧˥tsʰaɪ˧˥。
@@ -1825,6 +1828,7 @@ zh-CN	315晚会	san˥ i˥ u˧˥ wan˨˩˦xweɪ˥˩
 zh-CN	138-1234-5678	jaʊ˥ san˥pa˥ jaʊ˥ ə˞˥˩ san˥ sɨ˥˩ u˨˩˦ ljoʊ˥˩ tɕʰi˥ pa˥
 zh-CN	杨振宁和查良镛	jaŋ˧˥ʈʂən˥˩niŋ˧˥ xɤ˧˥ ʈʂa˥ljaŋ˧˥jʊŋ˥
 # Cantonese: characters with several readings, changed tones, names, numbers.
+yue-HK	三位同學，幾位朋友，兩粒糖，臉書	sam˥wɐi˧˥ tʰuŋ˨˩hɔk˨，kei˧˥wɐi˧˥ pʰɐŋ˨˩jɐu˩˧，lœŋ˩˧nɐp˥ tʰɔŋ˨˩，lim˩˧sy˥
 yue-HK	佢原名叫陳大文。	kʰɵy˩˧ jyn˨˩ miŋ˨˩kiu˧ tsʰɐn˨˩ tai˨ mɐn˨˩。
 yue-HK	天黑喇。	tʰin˥hak˥ la˧。
 yue-HK	剪成4片。	tsin˧˥ siŋ˨˩ sei˧ pʰin˧。
@@ -1956,6 +1960,8 @@ yue-HK	小米14	siu˧˥ mɐi˩˧ sɐp˨sei˧
 # 樓 after a number is a floor (lau2), and 好近 is near (kan5).
 yue-HK	佢住喺5樓，好近。	kʰɵy˩˧ tsy˨ hɐi˧˥ ŋ̍˩˧lɐu˧˥，hou˧˥kʰɐn˩˧。
 # Japanese: words with several readings, counters, suffixes, particles, long vowels, names, numbers.
+ja-JP	「は？」「へ？」私は外に出た	「ha？」「he？」wataɕi wa soto ɲi de ta
+ja-JP	剣が弾かれた。ピアノを弾いた	keɴ ɡa hadʑika ɾe ta。piano o çii ta
 ja-JP	七分袖のシャツ	ɕitɕibɯsode no ɕatsɯ
 ja-JP	第6話	dai ɾokɯwa
 ja-JP	全国11カ所	dzeɴkokɯ dʑɯːikkaɕo

@@ -5,14 +5,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Four new languages, numbers read as words, and readings chosen by the context. Python code only breaks if it builds a
+`Word` itself. Model files of 0.2.0 do not load. Many readings change.
+
 ### Added
 - British English (`en-GB`), Mandarin (`zh-CN`), Cantonese (`yue-HK`) and Japanese (`ja-JP`).
 - Numbers are read as words in all languages: amounts, dates, times, money, units, phone
   numbers. Version 0.2.0 left digits as written. English reads 2½ too, 1/2 still stays as
-  written.
+  written. `read` gives a `Word` for each number, and its `phones` can hold a space.
 - Roman numerals in the European languages (Louis XIV, World War II).
 - Words with several readings are read by their context (I read it, to read. die Band,
   das Band).
+- In Rust, `Reader::foreign` and `Reader::read_foreign` give a model of your own the models of its foreign words.
 - & between two words is read in English and German (Salt & Pepper), and
   in names of capitals (R&D).
 
@@ -20,17 +24,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `p` is how likely a reading is right. In 0.2.0 it was too low for common words.
 - New models for all languages. The README has the accuracy.
 - Names and foreign words are read better, and each part of a hyphen word is read as a word of
-  its own (SPD-Politiker, Covid-dix-neuf).
-- Function words are unstressed, as in speech (German ist, English you, Italian una).
+  its own (Covid-dix-neuf).
+- Function words are unstressed, as in speech (German können and gegen, Italian una and non).
 - Brazilian s is z before a vowel or a voiced consonant of the next word (os amigos).
 - Unit symbols and common abbreviations are read as words (km, kg).
 - `ipa` drops the dot of an abbreviation inside a sentence (Dr. Müller).
 - The model files are now `<tag>.model.gz` in a new format. Files of 0.2.0 do not load.
 - In Python, `Word` has no defaults for `p` and `alternatives`.
-- The models take 4.7 MB in the Rust crate (was 0.8 MB).
+- The models take 4.7 MB (was 0.8 MB), so the packages grow: a wheel is about 6 MB, the npm package 5.4 MB.
 
 ### Fixed
-- Decomposed Unicode (A and U+0308 for Ä) reads like the composed form.
+- Decomposed Unicode (A and U+0308 for Ä) reads like the composed form in capitals too (TRÄUME).
 - Initials with dots (F.B.I., J.R.R.) are read like FBI and JRR.
 
 ## [0.2.0] - 2026-12-09

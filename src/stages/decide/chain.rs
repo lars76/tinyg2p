@@ -12,6 +12,10 @@ use rustc_hash::FxHashMap;
 use serde::Deserialize;
 use std::borrow::Cow;
 
+/// The factor on the scores of the path that makes their softmax the share of right readings. The counts take the
+/// characters of a stretch as independent, so the scores alone are too sure.
+const CERTAINTY: f64 = 0.8;
+
 /// The chain section of the text codec.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -377,7 +381,9 @@ impl Chain {
             let pl: Vec<usize> = group.iter().map(|&k| place(k)).collect();
             let (lat, path) = self.path(&cs, &pl);
             let mut probs = if run.trace.as_ref().is_some_and(|t| t.force.is_none()) {
-                self.through(&lat, logaddexp).iter().map(|x| softmax(x)).collect()
+                let mut scores = self.through(&lat, logaddexp);
+                scores.iter_mut().flatten().for_each(|x| *x *= CERTAINTY);
+                scores.iter().map(|x| softmax(x)).collect()
             } else {
                 vec![vec![]; lat.len()]
             };

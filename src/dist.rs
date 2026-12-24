@@ -36,8 +36,9 @@ pub trait Mode {
     fn push(&self, parts: &[Self::R], f: impl Fn(&[Packed]) -> Option<Packed>) -> Option<Self::R>;
     /// The reading of w, lower-cased letters, by the CRF and the segmenter (Language::crf_read).
     fn crf(&self, lang: &Language, w: &[char]) -> Self::R;
-    /// r right as often as r and a guess that is right with probability p are right together.
-    fn guessed(&self, r: Self::R, p: f64) -> Self::R;
+    /// r right as often as r and a guess that is right with probability p are right together, a known word (known.rs)
+    /// at least with RIGHT.
+    fn guessed(&self, r: Self::R, p: f64, known: impl FnOnce() -> bool) -> Self::R;
 }
 
 /// One reading.
@@ -62,7 +63,7 @@ impl Mode for Fast {
         lang.crf_read(w)
     }
 
-    fn guessed(&self, r: Packed, _: f64) -> Packed {
+    fn guessed(&self, r: Packed, _: f64, _: impl FnOnce() -> bool) -> Packed {
         r
     }
 }
@@ -131,17 +132,17 @@ impl Mode for Spread {
     }
 
     fn crf(&self, lang: &Language, w: &[char]) -> Dist {
-        let mut d = lang.crf_spread(w, self.0);
-        let p = d.0[0].1;
-        if p < RIGHT && lang.known.holds(w) {
-            d.0[1..].iter_mut().for_each(|x| x.1 *= (1.0 - RIGHT) / (1.0 - p));
-            d.0[0].1 = RIGHT;
-        }
-        d
+        self.guessed(lang.crf_spread(w, self.0), 1.0, || lang.known.holds(w))
     }
 
-    fn guessed(&self, r: Dist, p: f64) -> Dist {
-        Dist(r.0.into_iter().map(|(x, q)| (x, p * q)).collect())
+    fn guessed(&self, mut r: Dist, p: f64, known: impl FnOnce() -> bool) -> Dist {
+        r.0.iter_mut().for_each(|x| x.1 *= p);
+        let p = r.0[0].1;
+        if p < RIGHT && known() {
+            r.0[1..].iter_mut().for_each(|x| x.1 *= (1.0 - RIGHT) / (1.0 - p));
+            r.0[0].1 = RIGHT;
+        }
+        r
     }
 }
 

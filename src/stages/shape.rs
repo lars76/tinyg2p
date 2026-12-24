@@ -363,11 +363,13 @@ impl Language {
         if words.len() < 2 || words.contains(&"") {
             return None;
         }
-        // The filter holds a known word also with a hyphen at its end, as one word in 100 passes a single test by chance.
-        let known = |w: &str| {
+        // The filter holds a known hyphen word with a hyphen before it, and one to be read whole also as it is and with a
+        // hyphen after it, as one word in 120 passes a single test by chance.
+        let held = |a: &str, w: &str, b: &str| {
             let letters = self.letters(w);
-            self.known.holds(&letters) && self.known.holds(&[&letters[..], &['-']].concat())
+            self.known.holds(&a.chars().chain(letters).chain(b.chars()).collect::<Vec<_>>())
         };
+        let known = |w: &str| held("-", w, "") && held("", w, "") && held("", w, "-");
         // The parts: each time the most words that the exceptions or the known words hold together (Covid-|dix-neuf),
         // but not all of them, else one word.
         let (mut parts, mut rest) = (vec![], &words[..]);
@@ -445,7 +447,8 @@ impl Language {
         })?;
         // The choice between two stressed parts is a guess, but not where the last one always has the stress.
         let guess = hyphen.stress != HyphenStress::Last && read.iter().filter(|r| marked(r)).count() > 1;
-        Some(Step::Done(if guess { m.guessed(joined, STRESS_RIGHT) } else { joined }))
+        let right = if guess { STRESS_RIGHT } else { 1.0 };
+        Some(Step::Done(m.guessed(joined, right, || held("-", written, ""))))
     }
 
     /// The letters that the CRF and the segmenter read for w: in lower case, respelled by the rules of the model in

@@ -92,15 +92,15 @@ for a in &word.alternatives {
 
 | Tag | Variety | Model | Exception words | Load |
 |---|---|---|---|---|
-| `de-DE` | Standard German | 384 kB | 5,585 | 22 ms |
-| `en-US` | General American | 498 kB | 7,286 | 26 ms |
-| `en-GB` | Standard Southern British | 512 kB | 7,553 | 27 ms |
-| `fr-FR` | Parisian standard | 130 kB | 3,954 | 7.8 ms |
-| `es-ES` | Castilian Spanish | 45 kB | 2,718 | 3.3 ms |
+| `de-DE` | Standard German | 385 kB | 5,585 | 22 ms |
+| `en-US` | General American | 499 kB | 7,286 | 26 ms |
+| `en-GB` | Standard Southern British | 513 kB | 7,553 | 27 ms |
+| `fr-FR` | Parisian standard | 131 kB | 3,954 | 7.8 ms |
+| `es-ES` | Castilian Spanish | 56 kB | 2,718 | 3.3 ms |
 | `it-IT` | Standard Italian (DiPI, modern) | 123 kB | 4,432 | 6.8 ms |
-| `pt-BR` | Brazilian Portuguese (São Paulo and Rio news speech) | 91 kB | 2,780 | 5.1 ms |
-| `ko-KR` | Standard Korean (표준 발음법) | 84 kB | 1,401 | 7.8 ms |
-| `zh-CN` | Standard Mandarin (普通话) | 712 kB | none | 65 ms |
+| `pt-BR` | Brazilian Portuguese (São Paulo and Rio news speech) | 92 kB | 2,780 | 5.1 ms |
+| `ko-KR` | Standard Korean (표준 발음법) | 92 kB | 1,402 | 7.8 ms |
+| `zh-CN` | Standard Mandarin (普通话) | 713 kB | none | 65 ms |
 | `yue-HK` | Hong Kong Cantonese | 620 kB | none | 71 ms |
 | `ja-JP` | Standard Japanese (Tokyo) | 1,513 kB | none | 260 ms |
 
@@ -123,7 +123,7 @@ notation are not counted. An empty cell means the system does not support the la
 
 | | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue-HK | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| tinyg2p | **1.72** | **1.28** | **1.22** | **0.85** | **0.61** | **1.20** | **0.89** | **0.37** | **0.74** | **1.26** | **0.68** |
+| tinyg2p | **1.72** | **1.28** | **1.22** | **0.85** | **0.61** | **1.20** | **0.89** | **0.37** | **0.74** | **1.27** | **0.68** |
 | pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 0.83 |
 | pyopenjtalk |  |  |  |  |  |  |  |  |  |  | 1.22 |
 | ToJyutping |  |  |  |  |  |  |  |  |  | 1.95 |  |
