@@ -1,42 +1,16 @@
 //! Roman numerals of the number pass: Louis XIV, siglo XX. A numeral becomes words before the digits are read, by the
 //! first rule whose words stand around it. Without such a rule it stays as written.
 
-use crate::model::load::refuse;
-use crate::stages::numbers::{Template, longest_first};
+use crate::stages::numbers::{Longest, Template};
 use crate::stages::rewritten;
 use crate::stages::scan::{addresses, first_word, is_letter, space};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 
-/// The roman key of the numbers section.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RomanFile {
-    sets: FxHashMap<String, String>,
-    #[serde(default)]
-    endings: FxHashMap<String, String>,
-    #[serde(default)]
-    joins: Vec<String>,
-    #[serde(default)]
-    dot: bool,
-    rules: Vec<RuleFile>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, deny_unknown_fields)]
-struct RuleFile {
-    only: Vec<String>,
-    to: Option<u32>,
-    near: Vec<String>,
-    before: Vec<String>,
-    after: Vec<String>,
-    sure: bool,
-    say: Option<String>,
-}
-
 /// A set of words: words in any case, words with a capital, endings (-a), and whether it has any word with a capital
 /// (*U) or a small letter (*l) first, any number (*0) or the place without a word (-). A point is a word too.
-#[derive(Default)]
+#[derive(Deserialize, Default)]
+#[serde(from = "String")]
 struct Set {
     lower: FxHashSet<String>,
     exact: FxHashSet<String>,
@@ -47,8 +21,8 @@ struct Set {
     none: bool,
 }
 
-impl Set {
-    fn new(items: &str) -> Set {
+impl From<String> for Set {
+    fn from(items: String) -> Set {
         let mut set = Set::default();
         for w in items.split_whitespace() {
             match w {
@@ -69,7 +43,9 @@ impl Set {
         }
         set
     }
+}
 
+impl Set {
     fn has(&self, w: &str) -> bool {
         let low = || w.to_lowercase();
         self.none && w.is_empty()
@@ -84,21 +60,28 @@ impl Set {
 
 /// A rule: the numerals it takes (only, and at most to), the sets of the words near, before and after the numeral
 /// (empty: any word), and its text, None where the numeral stays as written.
+#[derive(Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
 struct Rule {
     only: Vec<String>,
-    to: u32,
-    near: Vec<usize>,
-    before: Vec<usize>,
-    after: Vec<usize>,
+    to: Option<u32>,
+    near: Vec<String>,
+    before: Vec<String>,
+    after: Vec<String>,
     sure: bool,
     say: Option<Template>,
 }
 
-/// The roman key, loaded. endings are longest first.
+/// The roman key of the numbers section.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Roman {
-    sets: Vec<Set>,
-    endings: Vec<(String, Template)>,
+    sets: FxHashMap<String, Set>,
+    #[serde(default)]
+    endings: Longest<Template>,
+    #[serde(default)]
     joins: Vec<String>,
+    #[serde(default)]
     dot: bool,
     rules: Vec<Rule>,
 }
@@ -120,43 +103,6 @@ fn last_word(s: &str) -> (&str, usize) {
 }
 
 impl Roman {
-    /// template parses a template of the section (numbers.rs).
-    pub fn new(f: RomanFile, template: &dyn Fn(&str) -> Result<Template, String>) -> Result<Roman, String> {
-        let slot = |t: &str| {
-            let t = template(t)?;
-            refuse(t.len() != 2, || "model numbers roman: a text without its one slot".into())?;
-            Ok::<_, String>(t)
-        };
-        let names: Vec<&String> = f.sets.keys().collect();
-        let find = |xs: &[String]| -> Result<Vec<usize>, String> {
-            let at = |x: &String| names.iter().position(|y| *y == x).ok_or(format!("model numbers roman: no set {x}"));
-            xs.iter().map(at).collect()
-        };
-        let endings = f.endings.iter().map(|(k, t)| Ok((k.clone(), slot(t)?)));
-        let endings = longest_first(endings.collect::<Result<Vec<_>, String>>()?);
-        refuse(endings.iter().any(|x| x.0.is_empty()) || f.joins.iter().any(String::is_empty), || {
-            "model numbers roman: an empty ending or join".into()
-        })?;
-        let rule = |r: &RuleFile| {
-            Ok::<_, String>(Rule {
-                only: r.only.clone(),
-                to: r.to.unwrap_or(u32::MAX),
-                near: find(&r.near)?,
-                before: find(&r.before)?,
-                after: find(&r.after)?,
-                sure: r.sure,
-                say: r.say.as_deref().map(slot).transpose()?,
-            })
-        };
-        Ok(Roman {
-            rules: f.rules.iter().map(rule).collect::<Result<_, _>>()?,
-            sets: names.iter().map(|k| Set::new(&f.sets[*k])).collect(),
-            endings,
-            joins: f.joins,
-            dot: f.dot,
-        })
-    }
-
     /// s with its Roman numerals as words, and per numeral its bytes in s and in the new text, None if none reads.
     /// value gives the value of a numeral, money tells whether a text starts with an amount, fill writes a number by a
     /// template.
@@ -255,7 +201,9 @@ impl Roman {
             || capitals
             || s[..a].ends_with(hyphen)
             || rest.strip_prefix(hyphen).is_some_and(|r| r.starts_with(is_letter));
-        let fits = |sets: &[usize], w: &str| sets.is_empty() || sets.iter().any(|&k| self.sets[k].has(w));
+        let fits = |sets: &[String], w: &str| {
+            sets.is_empty() || sets.iter().any(|k| self.sets.get(k).is_some_and(|x| x.has(w)))
+        };
         // The nearest word of any near list, in the four words before the word before, not past the sentence.
         let mut near = None;
         for _ in 0..4 {
@@ -271,7 +219,7 @@ impl Roman {
         }
         self.rules.iter().find(|r| {
             (r.say.is_none() || x.ending.is_none() && (r.sure || !weak))
-                && x.n <= r.to
+                && r.to.is_none_or(|to| x.n <= to)
                 && (r.only.is_empty() || r.only.iter().any(|w| w == x.text))
                 && fits(&r.before, before)
                 && (fits(&r.after, after) || initial && fits(&r.after, "."))

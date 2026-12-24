@@ -2,6 +2,7 @@
 
 pub(crate) mod crf;
 pub(crate) mod features;
+pub(crate) mod known;
 
 use crate::model::Language;
 use crate::packed::Packed;

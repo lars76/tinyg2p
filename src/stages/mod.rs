@@ -17,11 +17,13 @@ pub(crate) mod scan;
 pub(crate) mod segment;
 pub(crate) mod shape;
 pub(crate) mod spell;
+pub(crate) mod weighted;
 
 use crate::dist::{Dist, Fast, Mode, Spread};
 use crate::model::Language;
 use crate::model::runs::RunUnits;
 use crate::packed::Packed;
+use crate::stages::heteronym::Text;
 
 /// s with bytes a..b written as w for each edit (a, b, w), and per edit [a, b, start, end], its bytes in s and in the
 /// new text.
@@ -37,6 +39,9 @@ pub(crate) fn rewritten(s: &str, edits: &[(usize, usize, String)]) -> (String, V
     (out, spans)
 }
 
+/// The least number of readings of a word that p sums over (Language::spread).
+pub(crate) const BEAM: usize = 4;
+
 impl Language {
     /// Read one word. raw is a cache key (scan.rs Token::key), so it may carry dots and marks.
     pub fn word(&self, raw: &str) -> Packed {
@@ -47,36 +52,48 @@ impl Language {
     }
 
     /// The reading of w, a foreign word of a run model, in NFKC (ＡＢＣ as ABC), as ipa reads it alone on a line. Empty if
-    /// a part has none. A word of one letter reads by its name (A eɪ, not the article).
-    pub fn foreign_word(&self, w: &str) -> Packed {
+    /// a part has none. A word of one letter reads by its name (A eɪ, not the article). With its probability if spread.
+    pub fn foreign_word(&self, w: &str, spread: bool) -> (Packed, f64) {
         use unicode_normalization::UnicodeNormalization;
         let w: String = w.nfkc().collect();
         let mut cs = w.chars();
         if let (Some(c), None) = (cs.next(), cs.next())
             && let Some(r) = self.spell(&c.to_uppercase().to_string(), 1)
         {
-            return r;
+            return (r, 1.0);
         }
-        let mut phones: Vec<String> = vec![];
+        let (mut phones, mut p): (Vec<String>, f64) = (vec![], 1.0);
         for t in scan::scan(&w, self, &[]) {
-            let r = self.word(&t.key(&w));
+            let key = t.key(&w);
+            let heteronym = self.heteronyms.as_ref().and_then(|h| {
+                let text = Text { s: &w, nums: &[], classes: &self.classes };
+                Some(h.choose(h.find(&key, &self.classes)?, &text, (t.start, t.end)).swap_remove(0))
+            });
+            let (r, q) = match heteronym {
+                Some((r, q)) => (r.clone(), q),
+                None if spread => self.spread(&key, 1).0.0.swap_remove(0),
+                None => (self.word(&key), 1.0),
+            };
             if r.is_empty() {
-                return Packed::empty();
+                return (r, 1.0);
             }
+            p *= q;
             phones.extend((!phones.is_empty()).then(|| " ".to_string()));
             phones.extend(r.phones().map(str::to_string));
         }
-        Packed::new(&phones)
+        (Packed::new(&phones), p)
     }
 
-    /// The n most probable readings of a word with their probabilities. A run has one reading and its units.
+    /// The n most probable readings of a word with their probabilities, at least BEAM. Some become the same in context,
+    /// so read cuts them to k only then, and p hardly depends on k. A run has one reading and its units, each with its
+    /// own n readings.
     pub fn spread(&self, raw: &str, n: usize) -> (Dist, Option<RunUnits>) {
         match &self.runs {
             Some(u) => {
-                let (r, units) = u.read_units(raw);
+                let (r, units) = u.read_units(raw, n);
                 (Spread(n).sure(r), Some(units))
             }
-            None => (self.reading(&Spread(n), raw), None),
+            None => (self.reading(&Spread(n.max(BEAM)), raw), None),
         }
     }
 }

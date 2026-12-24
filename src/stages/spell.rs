@@ -3,7 +3,6 @@
 //! sign alone between two words becomes its word (Salt & Pepper), and so does one in a name of capitals (R&D). The letters
 //! and words are data of the spell section.
 
-use crate::model::load::refuse;
 use crate::stages::numbers::is_digit;
 use crate::stages::rewritten;
 use crate::stages::scan::{letters_end, line_breaks, own_address, space};
@@ -15,58 +14,23 @@ use unicode_normalization::char::is_combining_mark;
 /// The spell section of the model file.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct SpellFile {
+pub struct Spell {
     /// Lower-case letter (or sign such as &) to its name in the model's script.
     #[serde(default)]
-    letters: FxHashMap<char, String>,
+    letters: FxHashMap<char, Box<str>>,
     /// Sign to the word it is where it stands alone between two words (& to and), a sign that is no letter.
     #[serde(default)]
     signs: FxHashMap<char, String>,
     /// Lower-case word to its spelling in the model's script (nato to ナトー). A word that ends in a full stop takes the
     /// stop in (vol.). An apostrophe is ' (don't).
     #[serde(default)]
-    words: FxHashMap<String, String>,
+    words: FxHashMap<Box<str>, Box<str>>,
     /// The most letters of a word in capitals that is spelled by its letters. 0: no limit.
     #[serde(default)]
     longest: usize,
 }
 
-/// The spell pass of a model (SpellFile).
-pub struct Spell {
-    letters: FxHashMap<char, Box<str>>,
-    signs: FxHashMap<char, String>,
-    words: FxHashMap<Box<str>, Box<str>>,
-    longest: usize,
-}
-
 impl Spell {
-    pub fn new(f: SpellFile) -> Result<Spell, String> {
-        refuse(f.letters.is_empty() && f.signs.is_empty(), || "model spell: no letters and no signs".into())?;
-        for (c, v) in &f.signs {
-            let bad = c.is_alphanumeric() || c.is_whitespace() || v.is_empty() || f.letters.contains_key(c);
-            refuse(bad, || format!("model spell sign {c}: a letter, a space or empty"))?;
-        }
-        for (&c, v) in &f.letters {
-            refuse(!c.to_lowercase().eq([c]) || v.is_empty(), || {
-                format!("model spell letter {c}: not lower case or empty")
-            })?;
-        }
-        let spell = Spell {
-            letters: f.letters.into_iter().map(|(c, v)| (c, v.into())).collect(),
-            signs: f.signs,
-            words: FxHashMap::default(),
-            longest: f.longest,
-        };
-        let mut words = FxHashMap::default();
-        for (w, v) in f.words {
-            let known = |c| c == '\'' || spell.letters.contains_key(&c);
-            let bad = v.is_empty() || !w.strip_suffix('.').unwrap_or(&w).chars().all(known);
-            refuse(bad, || format!("model spell word {w}: a character that is no letter of the table, or empty"))?;
-            words.insert(w.into(), v.into());
-        }
-        Ok(Spell { words, ..spell })
-    }
-
     /// Whether the table has a name for the lower-case letter c.
     pub fn names(&self, c: char) -> bool {
         self.letters.contains_key(&c)
@@ -180,15 +144,14 @@ mod tests {
     use super::*;
 
     fn spell(longest: usize) -> Spell {
-        let letters = [('a', "A_"), ('b', "B_"), ('c', "C_"), ('&', "+")].map(|(c, v)| (c, v.to_string()));
-        let words = [("cab", "KAB"), ("ab.", "ABBR")].map(|(w, v)| (w.to_string(), v.to_string()));
-        Spell::new(SpellFile {
+        let letters = [('a', "A_"), ('b', "B_"), ('c', "C_"), ('&', "+")].map(|(c, v)| (c, v.into()));
+        let words = [("cab", "KAB"), ("ab.", "ABBR")].map(|(w, v)| (w.into(), v.into()));
+        Spell {
             letters: letters.into_iter().collect(),
             signs: FxHashMap::default(),
             words: words.into_iter().collect(),
             longest,
-        })
-        .unwrap()
+        }
     }
 
     fn out(s: &Spell, text: &str) -> String {
@@ -211,9 +174,9 @@ mod tests {
     /// A word with an apostrophe reads by its row, else it stays whole: its parts are no words.
     #[test]
     fn apostrophes() {
-        let letters = [('a', "A_"), ('b', "B_"), ('&', "AND_")].map(|(c, v)| (c, v.to_string())).into_iter().collect();
-        let words = [("ab'a".to_string(), "ABA".to_string())].into_iter().collect();
-        let s = Spell::new(SpellFile { letters, signs: FxHashMap::default(), words, longest: 0 }).unwrap();
+        let letters = [('a', "A_"), ('b', "B_"), ('&', "AND_")].map(|(c, v)| (c, v.into())).into_iter().collect();
+        let words = [("ab'a".into(), "ABA".into())].into_iter().collect();
+        let s = Spell { letters, signs: FxHashMap::default(), words, longest: 0 };
         assert_eq!(out(&s, "Ab’a AB'B b'a 'a' A' &'a"), "ABA AB'B b'a 'A_' A_' &'a");
     }
 
@@ -231,8 +194,7 @@ mod tests {
     #[test]
     fn signs_between_words() {
         let signs: FxHashMap<char, String> = [('&', "and".to_string())].into_iter().collect();
-        let s = Spell::new(SpellFile { letters: FxHashMap::default(), signs, words: FxHashMap::default(), longest: 0 });
-        let s = s.unwrap();
+        let s = Spell { letters: FxHashMap::default(), signs, words: FxHashMap::default(), longest: 0 };
         for (a, b) in [
             ("Salt & Pepper", "Salt and Pepper"),
             ("5 & 6, A & B & C", "5 and 6, A and B and C"),
@@ -261,19 +223,5 @@ mod tests {
             assert_eq!(out(&s, a), a);
         }
         assert_eq!(s.rewrite("ä & b", |_, _| true), Some(("ä and b".to_string(), vec![[3, 4, 3, 6]])));
-    }
-
-    /// A word key with a character outside the letters, or a letter in upper case, is refused.
-    #[test]
-    fn refuses_bad_keys() {
-        let f = |l: char, w: &str| SpellFile {
-            letters: [(l, "x".to_string())].into_iter().collect(),
-            signs: FxHashMap::default(),
-            words: [(w.to_string(), "y".to_string())].into_iter().collect(),
-            longest: 0,
-        };
-        assert!(Spell::new(f('a', "a")).is_ok());
-        assert!(Spell::new(f('a', "ab")).is_err());
-        assert!(Spell::new(f('A', "a")).is_err());
     }
 }

@@ -1,5 +1,5 @@
 //! Stage 7, join: the readings of the parts of one word become one reading with one stress mark. A host keeps a vowel
-//! before its enclitic (kept_vowel, kept_before_ending).
+//! before its enclitic (kept_vowel).
 
 use crate::model::Language;
 use crate::packed::Packed;
@@ -50,11 +50,11 @@ pub(crate) fn onset(
 }
 
 impl Language {
-    /// The host before its enclitic with its last written vowel read, if the letters after that vowel are silent and
-    /// the host ends in two consonant phones and a consonant follows (French semblent-ils sɑ̃blətil, restent-elles
-    /// ʁɛstətɛl), else None. The consonant is the liaison phone if a form rule fired, else the first phone of the
-    /// clitic.
-    pub(crate) fn kept_before_ending(
+    /// The host before its enclitic with its last written vowel read, if that vowel and the letters after it are silent
+    /// and the host ends in two consonant phones and a consonant follows (French semble-t-il sɑ̃blətil, montre-le,
+    /// semblent-ils sɑ̃blətil, restent-elles ʁɛstətɛl, but aime-t-il ɛmtil), else None. The consonant is the liaison
+    /// phone if a form rule fired, else the first phone of the clitic.
+    pub(crate) fn kept_vowel(
         &self,
         key: &str,
         base: &Packed,
@@ -66,7 +66,7 @@ impl Language {
         let spelling = &self.crf.spelling;
         let letters: Vec<char> = key.to_lowercase().chars().collect();
         let j = letters.iter().rposition(|c| spelling.vowel_letters.contains(c))?;
-        if j + 1 == letters.len() || !self.crf.in_alphabet(&letters) || !self.two_consonants(base) {
+        if !self.crf.in_alphabet(&letters) || !self.two_consonants(base) {
             return None;
         }
         if self.crf.best_labels(&letters).labels[j..].iter().any(|y| !y.is_empty()) {
@@ -96,25 +96,7 @@ impl Language {
         Some(Packed::new(own.iter().copied().chain(label.iter().map(|p| &**p)).chain(liaison)))
     }
 
-    /// The phones between a host and its enclitic: the last vowel letter of a host that ends in two consonant phones,
-    /// before a consonant (French semble-t-il sɑ̃blətil, montre-le, but aime-t-il ɛmtil), else none.
-    pub(crate) fn kept_vowel(&self, key: &str, host: &Packed, clitic_key: &str, clitic: &Packed) -> Packed {
-        let spelling = &self.crf.spelling;
-        let host_key = key.to_lowercase();
-        let before = self.marks.edge(clitic, false).is_some_and(|p| !spelling.vowel(p));
-        if !self.two_consonants(host)
-            || !before
-            || !host_key.chars().next_back().is_some_and(|c| spelling.vowel_letters.contains(&c))
-        {
-            return Packed::empty();
-        }
-        match self.vowel_label(host_key.chars(), clitic_key, host_key.chars().count() - 1) {
-            Some(label) => Packed::new(label),
-            None => Packed::empty(),
-        }
-    }
-
-    /// Whether the reading r ends in two consonant phones, its marks left out (kept_before_ending, kept_vowel).
+    /// Whether the reading r ends in two consonant phones, its marks left out (kept_vowel).
     fn two_consonants(&self, r: &Packed) -> bool {
         let mut end = r.phones().rev().filter(|p| !self.marks.is(p));
         (0..2).all(|_| end.next().is_some_and(|p| !self.crf.spelling.vowel(p)))

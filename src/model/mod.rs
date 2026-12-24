@@ -8,6 +8,7 @@ pub(crate) mod runs;
 use crate::packed::Packed;
 use crate::stages::context::Context;
 use crate::stages::guess::crf::Crf;
+use crate::stages::guess::known::Known;
 use crate::stages::heteronym::Heteronyms;
 use crate::stages::numbers::Numbers;
 use crate::stages::segment::lattice::Compounds;
@@ -162,6 +163,8 @@ pub struct Language {
     pub caps: FxHashMap<String, String>,
     pub context: Context,
     pub crf: Crf,
+    /// The words whose reading by the CRF is known to be right (stages/guess/known.rs).
+    pub known: Known,
     pub compounds: Option<Compounds>,
     pub stress_onsets: FxHashSet<Vec<String>>,
     pub marks: Marks,

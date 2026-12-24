@@ -1,7 +1,9 @@
 # tinyg2p
 
 Fast, small and accurate text to IPA for 11 languages, in Python, JavaScript and Rust. Each language is one small model
-file. Try it in the browser: [lars76.github.io/tinyg2p](https://lars76.github.io/tinyg2p/).
+file: a conditional random field that reads words by their letters, weighted features that choose between the readings
+of a word by the words around it (I read it, to read), or both. Try it in the browser:
+[lars76.github.io/tinyg2p](https://lars76.github.io/tinyg2p/).
 
 ## Install
 
@@ -15,7 +17,7 @@ cargo add tinyg2p --features models
 - npm: browsers and Node 20.19 or newer, through WebAssembly. Vite 8 and webpack 5 bundle it as is. Older Vite needs
   `optimizeDeps: { exclude: ["tinyg2p"] }`. With esbuild or Rollup, copy `node_modules/tinyg2p/pkg` and `models` next
   to the bundle.
-- Rust 1.88 or newer. The feature `models` puts the models into the binary (4.2 MB).
+- Rust 1.88 or newer. The feature `models` puts the models into the binary (4.5 MB).
 
 ## Use
 
@@ -79,10 +81,9 @@ for a in &word.alternatives {
   `ja-JP`, `ipa` puts a space between two words that touch.
 - `read` gives one `Word` per word or number. `phones` has one item per sound, plus `ˈ`, the tone letters of a syllable
   as one item, and a space between the words of a number.
-- `p` is the model's probability of the reading. It is 1.0 where no model chose: exception words, numbers and
-  abbreviations read letter by letter (USA). `read(s, k)` adds up to k - 1 alternatives, most probable first, for k
-  from 1 to 100. The first reading is always the one `ipa` gives. In `zh-CN`, `yue` and `ja-JP`, `p` is always 1.0 and
-  there are no alternatives.
+- `p` is how likely the reading is right, from 0 to 1. It is 1.0 where nothing was guessed: exception words, words with
+  one reading in a word list, numbers and letters read by name (USA). `read(s, k)` adds up to k - 1 alternatives, most
+  probable first, for k from 1 to 100. The first reading is always the one `ipa` gives.
 - `start` and `end` count characters in Python, UTF-16 units in JavaScript (as `text.slice` does) and bytes in Rust (as
   `&text[start..end]` does).
 
@@ -90,17 +91,17 @@ for a in &word.alternatives {
 
 | Tag | Variety | Model | Exception words | Load |
 |---|---|---|---|---|
-| `de-DE` | Standard German | 300 kB | 3,534 | 19 ms |
-| `en-US` | General American | 362 kB | 3,109 | 22 ms |
-| `en-GB` | Standard Southern British | 383 kB | 3,937 | 26 ms |
-| `fr-FR` | Parisian standard | 80 kB | 2,270 | 5.1 ms |
+| `de-DE` | Standard German | 316 kB | 3,534 | 19 ms |
+| `en-US` | General American | 436 kB | 3,109 | 22 ms |
+| `en-GB` | Standard Southern British | 456 kB | 3,937 | 26 ms |
+| `fr-FR` | Parisian standard | 92 kB | 2,270 | 5.1 ms |
 | `es-ES` | Castilian Spanish | 31 kB | 1,944 | 1.6 ms |
-| `it-IT` | Standard Italian (DiPI, modern) | 88 kB | 4,065 | 4.1 ms |
-| `pt-BR` | Brazilian Portuguese (São Paulo and Rio news speech) | 62 kB | 2,230 | 2.4 ms |
+| `it-IT` | Standard Italian (DiPI, modern) | 100 kB | 4,065 | 4.1 ms |
+| `pt-BR` | Brazilian Portuguese (São Paulo and Rio news speech) | 69 kB | 2,230 | 2.4 ms |
 | `ko-KR` | Standard Korean (표준 발음법) | 73 kB | 325 | 5.0 ms |
 | `zh-CN` | Standard Mandarin (普通话) | 764 kB | none | 87 ms |
 | `yue` | Hong Kong Cantonese | 619 kB | none | 88 ms |
-| `ja-JP` | Standard Japanese (Tokyo) | 1,455 kB | none | 443 ms |
+| `ja-JP` | Standard Japanese (Tokyo) | 1,506 kB | none | 443 ms |
 
 Exception words are read from a list instead of the model. Load is the time of the first `G2P(lang)` in a new Python
 process, the median of 7 runs on an AMD Ryzen 9 8945HS.
@@ -120,7 +121,7 @@ notation are not counted. An empty cell means the system does not support the la
 
 | | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| tinyg2p | **2.04** | **1.42** | **1.44** | **1.01** | **0.69** | **1.41** | **1.22** | **0.40** | **0.74** | **1.29** | **0.71** |
+| tinyg2p | **2.04** | **1.41** | **1.43** | **1.01** | **0.69** | **1.41** | **1.22** | **0.40** | **0.74** | **1.29** | **0.71** |
 | pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 0.83 |
 | pyopenjtalk |  |  |  |  |  |  |  |  |  |  | 1.22 |
 | ToJyutping |  |  |  |  |  |  |  |  |  | 1.95 |  |

@@ -9,6 +9,7 @@ use crate::model::Language;
 use crate::model::classes::{Classes, HYPHEN};
 use crate::model::runs::RunUnits;
 use crate::packed::Packed;
+use crate::stages::BEAM;
 use crate::stages::context::{Bits, Walk, apart};
 use crate::stages::heteronym::Text;
 use crate::stages::scan::{NUMBER, Token, cut_at, is_letter, line_breaks, scan, space, zero_width};
@@ -273,26 +274,31 @@ impl<'a> Composed<'a> {
                 parts.clear();
             }
         };
-        for w in words {
+        for mut w in words {
             let k = self.number(w.start, w.end);
+            // A word that the number pass wrote whole is certain. One with letters of the caller keeps its probability.
+            if k.is_some_and(|i| self.numbers[i].0 <= w.start && w.end <= self.numbers[i].1 && !self.numbers[i].2) {
+                w.reading.p = 1.0;
+            }
             // The last written number the word overlaps, since a word may run over several (1조3308억27000만).
             let k_last = k.map(|i| i + self.numbers[i + 1..].iter().take_while(|x| x.0 < w.end).count());
             let counter = num.is_some_and(|i| self.numbers[i].1 == end && end == w.start && !self.numbers[i].2)
-                && lang.numbers.as_ref().is_some_and(|x| x.counters.contains(&self.text[w.start..w.end]));
+                && lang
+                    .numbers
+                    .as_ref()
+                    .is_some_and(|x| x.cues.counters.iter().any(|c| *c == self.text[w.start..w.end]));
             if let Some(prev) = out.last_mut().filter(|_| num.is_some() && (k == num || k.is_none() && counter)) {
                 parts.push(w.reading.packed);
+                prev.reading.p *= w.reading.p;
                 (num, end, last) = (k_last.or(num), w.end.max(end), self.at(w.end, true).max(last));
                 prev.end = last;
                 continue;
             }
             let start = self.at(w.start, false).max(last);
             (num, end, last) = (k_last, w.end, self.at(w.end, true).max(start));
-            let (reading, alternatives) = match k {
-                Some(_) => (Reading { p: 1.0, ..w.reading }, vec![]),
-                None => (w.reading, w.alternatives),
-            };
+            let alternatives = if k.is_some() { vec![] } else { w.alternatives };
             join(&mut out, &mut parts);
-            out.push(Word { start, end: last, reading, alternatives });
+            out.push(Word { start, end: last, reading: w.reading, alternatives });
         }
         join(&mut out, &mut parts);
         out
@@ -312,7 +318,7 @@ impl<'a> Composed<'a> {
 #[derive(Clone, Debug)]
 pub struct Reading {
     packed: Packed,
-    /// The probability of the reading under the model, 1 when no model chose anything.
+    /// How likely the reading is right, 1 when nothing was guessed.
     pub p: f64,
 }
 
@@ -349,8 +355,8 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
     let s = &*n.text;
     let nums = n.marks(0, s.len());
     let (tokens, keys) = scanned(s, lang, &nums);
-    // A word holds up to k readings, so the spreads hold about as many readings as the words of ipa.
-    trim(&cache.spreads, CAP / k);
+    // A word holds at least BEAM readings, so the spreads hold about as many readings as the words of ipa.
+    trim(&cache.spreads, CAP / k.max(BEAM));
     let guard = cache.spreads.read().unwrap_or_else(PoisonError::into_inner);
     let mut seen: FxHashMap<&str, u32> = FxHashMap::default();
     let mut have: Vec<Option<(Choices, Option<RunUnits>)>> = vec![];
@@ -388,8 +394,8 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
     }
     let (have, units): (Vec<Choices>, Vec<_>) = have.into_iter().map(|e| e.unwrap()).unzip();
     let pick = |j: usize| &have[ids[j] as usize][0];
-    // The readings of each word in the sentence, the pick first: those of a heteronym, else those of the word, whose
-    // pick changes if it is an ending written apart (apart).
+    // The readings of each word in the sentence, the pick first: that of an ending written apart (apart), those of
+    // a heteronym, else those of the word.
     let read: Vec<Vec<Read>> = (0..tokens.len())
         .map(|j| {
             let before = j.checked_sub(1).map(|i| (tokens[i].key_end, &pick(i).0.reading));
@@ -399,11 +405,10 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
             {
                 return list.into_iter().map(|(r, p)| (r, lang.bits(&keys[j], r), p)).collect();
             }
-            let mut list: Vec<_> = have[ids[j] as usize].iter().map(|(e, p)| (&e.reading, e.bits, *p)).collect();
-            if let Some(r) = own {
-                (list[0].0, list[0].1) = (r, lang.bits(&keys[j], r));
+            match own {
+                Some(r) => vec![(r, lang.bits(&keys[j], r), 1.0)],
+                None => have[ids[j] as usize].iter().map(|(e, p)| (&e.reading, e.bits, *p)).collect(),
             }
-            list
         })
         .collect();
     let span = |j: usize| (tokens[j].start, tokens[j].end);
@@ -438,8 +443,10 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
         }
         // A run gives one word per unit, each with its own reading.
         if let (Some(runs), Some(us), true, None) = (&lang.runs, &units[ids[j] as usize], t.edge.is_some(), &ctx[j]) {
-            for (start, end, packed) in runs.unit_words(s, t.start, t.end, us) {
-                out.push(Word { start, end, reading: Reading { packed, p }, alternatives: vec![] });
+            for (start, end, readings) in runs.unit_words(s, t.start, t.end, us) {
+                let mut readings = readings.0.iter().map(|(packed, p)| Reading { packed: packed.clone(), p: *p });
+                let reading = readings.next().expect("Dist::new puts the pick first");
+                out.push(Word { start, end, reading, alternatives: readings.collect() });
             }
             continue;
         }

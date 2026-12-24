@@ -8,16 +8,8 @@ use crate::model::runs::Items;
 use rustc_hash::FxHashMap;
 use std::borrow::Cow;
 
-/// The context of a row of the IPA table: none, the next character, or the character before.
-#[derive(Clone, Copy, PartialEq)]
-pub(crate) enum Ctx {
-    Any,
-    Next(char),
-    Prev(char),
-}
-
 /// The rows of an IPA table text (module docs) as key, context and items.
-pub(crate) fn table_rows(text: &str) -> Result<Vec<(&str, Ctx, Items)>, String> {
+pub(crate) fn table_rows(text: &str) -> Result<Vec<(&str, &str, Items)>, String> {
     let mut out = vec![];
     for line in text.lines() {
         let bad = || format!("model ipa line {line:?}");
@@ -25,13 +17,9 @@ pub(crate) fn table_rows(text: &str) -> Result<Vec<(&str, Ctx, Items)>, String> 
         let (Some(k), Some(ctx), Some(p), None) = (it.next(), it.next(), it.next(), it.next()) else {
             return Err(bad());
         };
-        let mut cs = ctx.chars();
-        let ctx = match (cs.next(), cs.next(), cs.next()) {
-            (None, _, _) => Ctx::Any,
-            (Some('<'), Some(c), None) => Ctx::Prev(c),
-            (Some(c), None, _) => Ctx::Next(c),
-            _ => return Err(format!("model ipa line {line:?}: a context of more than one character")),
-        };
+        refuse(ctx.strip_prefix('<').filter(|x| !x.is_empty()).unwrap_or(ctx).chars().count() > 1, || {
+            format!("model ipa line {line:?}: a context of more than one character")
+        })?;
         refuse(k.is_empty() || p.split(' ').any(|x| x == "+"), bad)?;
         bounded(p, &format!("ipa key {k}"))?;
         out.push((k, ctx, p.split(' ').filter(|x| !x.is_empty()).map(Box::from).collect()));
@@ -42,30 +30,17 @@ pub(crate) fn table_rows(text: &str) -> Result<Vec<(&str, Ctx, Items)>, String> 
 /// The IPA table of the text codec, matched longest key first (apply).
 #[derive(Default)]
 pub struct Table {
-    /// Keyed by the key, or by the key, a tab and the context character (next, prev).
-    plain: FxHashMap<Box<str>, Items>,
-    next: FxHashMap<Box<str>, Items>,
-    prev: FxHashMap<Box<str>, Items>,
+    /// Keyed by the key, a tab and the context, as in the text.
+    rows: FxHashMap<Box<str>, Items>,
     longest: usize,
     /// The characters a key may take from the next unit.
     cross: Vec<char>,
 }
 
-/// The items of a key with the context character c in map, keyed by the key, a tab and c. key is left as it was.
-fn with_context<'m>(map: &'m FxHashMap<Box<str>, Items>, key: &mut String, c: Option<&char>) -> Option<&'m Items> {
-    let c = c.filter(|_| !map.is_empty())?;
-    let len = key.len();
-    key.push('\t');
-    key.push(*c);
-    let x = map.get(key.as_str());
-    key.truncate(len);
-    x
-}
-
 impl Table {
     /// The one item of the key c without a context, if it has exactly one.
     pub(crate) fn item(&self, c: char) -> Option<&str> {
-        match &**self.plain.get(c.encode_utf8(&mut [0; 4]) as &str)? {
+        match &**self.rows.get(&*format!("{c}\t"))? {
             [x] => Some(x),
             _ => None,
         }
@@ -75,16 +50,7 @@ impl Table {
     pub(crate) fn new(text: &str, cross: &str) -> Result<Table, String> {
         let mut table = Table::default();
         for (k, ctx, items) in table_rows(text)? {
-            let map = match ctx {
-                Ctx::Any => &mut table.plain,
-                Ctx::Next(_) => &mut table.next,
-                Ctx::Prev(_) => &mut table.prev,
-            };
-            let key = match ctx {
-                Ctx::Any => k.to_string(),
-                Ctx::Next(x) | Ctx::Prev(x) => format!("{k}\t{x}"),
-            };
-            if map.insert(key.into(), items).is_some() {
+            if table.rows.insert(format!("{k}\t{ctx}").into(), items).is_some() {
                 return Err(format!("model ipa: the key {k} twice with one context"));
             }
             table.longest = table.longest.max(k.chars().count());
@@ -109,9 +75,15 @@ impl Table {
                 }
                 key.clear();
                 key.extend(&s[i..i + n]);
-                let found = with_context(&self.next, &mut key, s.get(i + n))
-                    .or_else(|| with_context(&self.prev, &mut key, i.checked_sub(1).map(|j| &s[j])))
-                    .or_else(|| self.plain.get(key.as_str()));
+                key.push('\t');
+                let len = key.len();
+                let mut row = |context: &[char]| {
+                    key.truncate(len);
+                    key.extend(context);
+                    self.rows.get(key.as_str())
+                };
+                let next = s.get(i + n).and_then(|&c| row(&[c]));
+                let found = next.or_else(|| row(&['<', s[i.checked_sub(1)?]])).or_else(|| row(&[]));
                 if let Some(items) = found {
                     hit = Some((n, items));
                     break;

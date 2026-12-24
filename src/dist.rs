@@ -1,18 +1,25 @@
 //! The readings of a word with their probabilities, for Reader::read. Language::reading runs in a mode: Fast carries
-//! one reading (ipa), Spread a distribution (read). The CRF and the segmenter give probabilities (Mode::crf), a reading
-//! that no model chose has probability 1 (Mode::sure), and every other step is a function pushed through the
-//! distribution (Mode::push). The first reading of a Dist is the pick, the reading of Fast, even if another is more
-//! probable.
+//! one reading (ipa), Spread a distribution (read). The CRF and the segmenter give probabilities (Mode::crf), nearly 1
+//! for a known word, a reading that no model chose has probability 1 (Mode::sure), and every other step is a function
+//! pushed through the distribution (Mode::push). The first reading of a Dist is the pick, the reading of Fast, even if
+//! another is more probable.
 
 use crate::model::Language;
 use crate::packed::Packed;
 use crate::stages::guess::combine;
 use crate::stages::guess::crf::Labels;
+use crate::stages::guess::known::RIGHT;
 
 /// ln(e^x + e^y) without overflow.
 pub(crate) fn logaddexp(x: f64, y: f64) -> f64 {
     let t = x - y;
     if t > 0.0 { x + libm::log1p(libm::exp(-t)) } else { y + libm::log1p(libm::exp(t)) }
+}
+
+/// The probability of each score of z.
+pub(crate) fn softmax(z: &[f64]) -> Vec<f64> {
+    let all = z[1..].iter().fold(z[0], |s, &x| logaddexp(s, x));
+    z.iter().map(|x| libm::exp(x - all)).collect()
 }
 
 /// The first index of the largest value of v, 0 for an empty v.
@@ -120,7 +127,13 @@ impl Mode for Spread {
     }
 
     fn crf(&self, lang: &Language, w: &[char]) -> Dist {
-        lang.crf_spread(w, self.0)
+        let mut d = lang.crf_spread(w, self.0);
+        let p = d.0[0].1;
+        if p < RIGHT && lang.known.holds(w) {
+            d.0[1..].iter_mut().for_each(|x| x.1 *= (1.0 - RIGHT) / (1.0 - p));
+            d.0[0].1 = RIGHT;
+        }
+        d
     }
 }
 

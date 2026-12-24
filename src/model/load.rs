@@ -10,11 +10,12 @@ use crate::packed::{MAX, Packed};
 use crate::stages::context::{Context, ContextFile, PairMap};
 use crate::stages::guess::crf::{Crf, LetterFile};
 use crate::stages::guess::features::{Form, Spelling, Stress};
+use crate::stages::guess::known::Known;
 use crate::stages::heteronym::{Heteronyms, HeteronymsFile};
-use crate::stages::numbers::{Numbers, NumbersFile};
+use crate::stages::numbers::Numbers;
 use crate::stages::scan::{LONG, is_letter, unjoined};
 use crate::stages::segment::lattice::{CompoundFile, Compounds};
-use crate::stages::spell::{Spell, SpellFile};
+use crate::stages::spell::Spell;
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 use unicode_script::{Script, UnicodeScript};
@@ -48,6 +49,8 @@ struct File {
     /// the rest of the file. A section whose name ends in .txt is UTF-8 text (text).
     #[serde(default)]
     binary: Vec<(String, usize)>,
+    /// The binary section of the known words (guess/known.rs).
+    known: Option<String>,
     /// The compound segmenter (segment/lattice.rs), absent for a language without one.
     compound: Option<CompoundFile>,
     /// Word to its phones joined by spaces.
@@ -94,10 +97,10 @@ struct File {
     context: Option<ContextFile>,
     #[serde(default)]
     transliteration: FxHashMap<char, String>,
-    /// The number pass (stages/numbers.rs NumbersFile). Absent: digits stay as written.
-    numbers: Option<NumbersFile>,
-    /// The spell pass (stages/spell.rs SpellFile). Absent: words of other letters stay as written.
-    spell: Option<SpellFile>,
+    /// The number pass (stages/numbers.rs Numbers). Absent: digits stay as written.
+    numbers: Option<Numbers>,
+    /// The spell pass (stages/spell.rs Spell). Absent: words of other letters stay as written.
+    spell: Option<Spell>,
     /// The words whose reading depends on the sentence (stages/heteronym.rs HeteronymsFile). Absent: none.
     heteronyms: Option<HeteronymsFile>,
 }
@@ -304,7 +307,7 @@ fn language(text: &str, tail: Option<&[u8]>) -> Result<Language, String> {
     refuse(roman_numerals.is_empty() && f.numbers.as_ref().is_some_and(|n| n.roman.is_some()), || {
         "model numbers roman: without roman_numerals".into()
     })?;
-    let mut numbers = f.numbers.take().map(Numbers::new).transpose()?;
+    let mut numbers = f.numbers.take();
     if let (Some(n), Some(r)) = (numbers.as_mut(), runs.as_deref())
         && matches!(r.codec, Codec::Text(_))
     {
@@ -425,10 +428,11 @@ fn language(text: &str, tail: Option<&[u8]>) -> Result<Language, String> {
         marks,
         stress_onsets: stress_onsets.iter().map(|x| x.split_terminator('.').map(String::from).collect()).collect(),
         crf,
+        known: Known(f.known.map(|k| section(&k, "known", &binary)).transpose()?.unwrap_or_default().to_vec()),
         compounds: f.compound.map(Compounds::new).transpose()?,
         runs,
         numbers,
-        spell: f.spell.map(Spell::new).transpose()?,
+        spell: f.spell,
         heteronyms: f.heteronyms.map(|h| Heteronyms::new(h, &binary)).transpose()?,
         classes,
     })

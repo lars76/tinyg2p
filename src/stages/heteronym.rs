@@ -1,43 +1,49 @@
-//! Heteronyms: words with one spelling and several readings that depend on the sentence (a record, to record). A small
-//! recurrent network reads the words around such a word and scores its readings (Heteronyms::choose).
+//! Heteronyms: words with one spelling and several readings that depend on the sentence (a record, to record). The
+//! features of the words around such a word score its readings (Heteronyms::choose).
 
+use crate::dist::softmax;
 use crate::model::classes::{APOSTROPHE, Classes};
-use crate::model::load::{packed, refuse, section};
+use crate::model::load::{packed, refuse, section, text};
 use crate::packed::Packed;
 use crate::stages::scan::{Key, cut_at, is_letter, tag_end, tag_start};
+use crate::stages::weighted::{Atom, Header, Place, Template, Weighted};
 use rustc_hash::FxHashMap;
 use serde::Deserialize;
 
-/// The outputs of the network that stand for a reading, and its phones joined by spaces.
-type Choice = (Vec<usize>, String);
-
-/// The heteronyms section of the model file. A word near the heteronym is lower case, NUMBER, or one other character.
+/// The heteronyms section of the model file: weighted features (weighted.rs) of the words around a heteronym. A word is
+/// lower case, NUMBER, or one other character. The labels of a header are the readings of its word by number, - for
+/// none. The first header has no word, its features are those that all heteronyms share.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct HeteronymsFile {
-    /// Each word with its readings. The order of the words is the one of their rows in the weights.
-    words: Vec<(String, Vec<Choice>)>,
-    /// The words with a vector of their own, joined by spaces, from row 1. Row 0 is for any other word.
-    near: String,
-    /// The last three letters with a vector, the same way. Row 0 is for any other ending, 1 for a name (a capital
-    /// inside a sentence, for a word not in near), 2 for the edge of the text.
-    endings: String,
-    /// The number of words read on each side.
-    side: usize,
-    /// The numbers of a word vector, of the state, of a heteronym vector, and of outputs.
-    sizes: [usize; 4],
-    /// The binary section of the weights: per matrix its scale as a little-endian f32, then its rows as signed bytes.
-    /// In order: near, endings, the vectors of the words and their biases, the two layers (left, right) as input and
-    /// state matrix, the hidden and the output layer. A row per number that comes in, and in all but the state matrices
-    /// a last row for the bias.
+    /// Each word with its readings, phones joined by spaces.
+    words: FxHashMap<String, Vec<String>>,
+    /// Class to its words, joined by spaces. An ending is written -ing. A word with no other class is its own class.
+    classes: FxHashMap<String, String>,
+    own: String,
+    templates: Vec<Template<Value>>,
+    text: String,
+    /// The binary section of the weights.
     weights: String,
+}
+
+/// A value of the word at an offset, EDGE beyond the text: the word (its ending if it has no class of its own), its
+/// last three letters, its class.
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Value {
+    Word,
+    Ending,
+    Class,
 }
 
 /// A written number as a neighbour (HeteronymsFile).
 const NUMBER: &str = "#";
-/// The rows of the endings for a name and for the edge of the text (HeteronymsFile).
-const NAME: usize = 1;
-const EDGE: usize = 2;
+/// The value of a name (a capital inside a sentence, for a word without a class) and of the edge of the text.
+const NAME: &str = "NAME";
+const EDGE: &str = "^";
+/// The class of a word whose ending has none.
+const OTHER: &str = "=?";
 /// The characters after which a capital starts a sentence, a quote or a title, so it marks no name.
 const OPENS: &str = ".!?:\"“”‘()[]*•-–—";
 
@@ -45,208 +51,97 @@ const OPENS: &str = ".!?:\"“”‘()[]*•-–—";
 const WRAPS: &str = "\"“”„«»‘’()[]*_";
 const BRACKETS: &str = "()[]";
 
-/// The most words read on each side, and the largest size (HeteronymsFile).
-const MOST: (usize, usize) = (64, 4096);
+/// The values of a word near a heteronym, by Value.
+type Near = [String; 3];
 
-/// Rows of numbers of one width.
-struct Matrix {
-    width: usize,
-    rows: Vec<f32>,
-}
+/// The words before and after a heteronym, the nearest one first.
+struct Around(Vec<Near>, Vec<Near>);
 
-impl Matrix {
-    /// The next matrix of the weights b, which move past it. None if b is too short or the scale is no number.
-    fn new(b: &mut &[u8], rows: usize, width: usize) -> Option<Matrix> {
-        let (scale, rest) = b.split_first_chunk::<4>()?;
-        let (body, rest) = rest.split_at_checked(rows.checked_mul(width)?)?;
-        let scale = Some(f32::from_le_bytes(*scale)).filter(|x| x.is_finite())?;
-        *b = rest;
-        Some(Matrix { width, rows: body.iter().map(|&x| scale * f32::from(x as i8)).collect() })
+impl Place<Value> for Around {
+    fn value(&self, (value, a, _): Atom<Value>, v: &mut String) -> bool {
+        let near = if a < 0 { &self.0 } else { &self.1 }.get(a.unsigned_abs() as usize - 1);
+        v.push_str(near.map_or(EDGE, |x| &x[value as usize]));
+        true
     }
 
-    fn row(&self, i: usize) -> &[f32] {
-        &self.rows[i * self.width..][..self.width]
-    }
-
-    /// Adds to sum the rows, each times its number in x.
-    fn add(&self, x: &[f32], sum: &mut [f32]) {
-        for (i, a) in x.iter().enumerate() {
-            sum.iter_mut().zip(self.row(i)).for_each(|(s, w)| *s += a * w);
-        }
-    }
-
-    /// The bias, the row after those of x, plus the rows, each times its number in x.
-    fn times(&self, x: &[f32]) -> Vec<f32> {
-        let mut sum = self.row(x.len()).to_vec();
-        self.add(x, &mut sum);
-        sum
+    fn side(&self, left: bool) -> usize {
+        if left { self.0.len() } else { self.1.len() }
     }
 }
 
-/// A curve from -1 to 1 near tanh, without its cost.
-fn squash(x: f32) -> f32 {
-    let x = x.clamp(-3.0, 3.0);
-    x * (27.0 + x * x) / (27.0 + 9.0 * x * x)
-}
-
-/// A gated recurrent layer (GRU). A row of its matrices holds the weights for the reset gate, the update gate, the
-/// state.
-struct Layer {
-    /// The input matrix times each row of the near words and of the endings, so that a step only adds two rows.
-    near: Matrix,
-    endings: Matrix,
-    state: Matrix,
-    /// The state after 0, 1, ... edges, which most sentences start with on one side.
-    edges: Vec<Vec<f32>>,
-}
-
-impl Layer {
-    /// The layer from its input matrix, whose last row is the bias, and its state matrix, for side words.
-    fn new(input: &Matrix, state: Matrix, near: &Matrix, endings: &Matrix, side: usize) -> Layer {
-        let through = |m: &Matrix, bias: bool| {
-            let rows = m.rows.chunks(m.width).flat_map(|x| {
-                let mut sum = if bias { input.row(m.width).to_vec() } else { vec![0.0; input.width] };
-                input.add(x, &mut sum);
-                sum
-            });
-            Matrix { width: input.width, rows: rows.collect() }
-        };
-        let edges = vec![vec![0.0; state.width / 3]];
-        let mut layer = Layer { near: through(near, true), endings: through(endings, false), state, edges };
-        for k in 1..=side {
-            layer.edges.push(layer.run(&vec![(0, EDGE); k]));
-        }
-        layer
-    }
-
-    /// The state after the words xs, each the row of its word and of its ending, from a state of zeros.
-    fn run(&self, xs: &[(usize, usize)]) -> Vec<f32> {
-        let gate = |x: f32| 0.5 + 0.5 * squash(x);
-        let n = self.state.width / 3;
-        let known = xs.iter().take_while(|&&x| x == (0, EDGE)).count().min(self.edges.len() - 1);
-        let (mut h, mut b) = (self.edges[known].clone(), vec![0.0; 3 * n]);
-        for &(near, ending) in &xs[known..] {
-            b.fill(0.0);
-            self.state.add(&h, &mut b);
-            let a = self.near.row(near).iter().zip(self.endings.row(ending));
-            let a: Vec<f32> = a.map(|(x, y)| x + y).collect();
-            for (i, h) in h.iter_mut().enumerate() {
-                let (reset, keep) = (gate(a[i] + b[i]), gate(a[n + i] + b[n + i]));
-                *h = (1.0 - keep) * squash(a[2 * n + i] + reset * b[2 * n + i]) + keep * *h;
-            }
-        }
-        h
-    }
-}
-
-/// The heteronyms of a language with the network that picks their readings (HeteronymsFile).
+/// The heteronyms of a language with the model that picks their readings (HeteronymsFile).
 pub struct Heteronyms {
-    /// The row of each word.
-    index: FxHashMap<String, u32>,
-    /// Per row its readings with their outputs.
-    readings: Vec<Vec<(Vec<usize>, Packed)>>,
-    near: FxHashMap<String, usize>,
-    endings: FxHashMap<String, usize>,
+    /// The words and -endings with a class, and what it is.
+    classes: FxHashMap<String, String>,
+    /// The number of words read on each side.
     side: usize,
-    own: Matrix,
-    bias: Matrix,
-    left: Layer,
-    right: Layer,
-    hidden: Matrix,
-    output: Matrix,
+    /// The label of a header is the number of a reading.
+    model: Weighted<Value, Option<usize>>,
+    /// Per header the readings of its word.
+    readings: Vec<Vec<Packed>>,
 }
 
 impl Heteronyms {
     pub(crate) fn new(f: HeteronymsFile, binary: &FxHashMap<String, &[u8]>) -> Result<Heteronyms, String> {
         let bad = |why: &str| format!("model heteronyms: {why}");
-        let rows = |text: &str, from: usize| -> FxHashMap<String, usize> {
-            text.split(' ').enumerate().map(|(i, w)| (w.to_string(), i + from)).collect()
+        let label = |w: &str, x: &str| match x {
+            "-" => Some(None),
+            _ => x.parse().ok().filter(|&i| f.words.get(w).is_some_and(|list| i < list.len())).map(Some),
         };
-        let (near, endings) = (rows(&f.near, 1), rows(&f.endings, 3));
-        let twice = |text: &str, map: &FxHashMap<String, usize>| map.len() < text.split(' ').count();
-        refuse(twice(&f.near, &near) || twice(&f.endings, &endings), || bad("a near word or an ending twice"))?;
-        let [dim, state, own, outputs] = f.sizes;
-        let odd = f.side > MOST.0 || f.sizes.iter().any(|&x| x == 0 || x > MOST.1);
-        refuse(odd, || bad("side or a size out of range"))?;
-        let n = f.words.len();
-        let mut b = section(&f.weights, "heteronyms weights", binary)?;
-        let mut next = |rows: usize, width: usize| {
-            Matrix::new(&mut b, rows, width).ok_or_else(|| bad("weights cut off or a scale that is no number"))
-        };
-        let (near_rows, ending_rows) = (next(near.len() + 1, dim)?, next(endings.len() + 3, dim)?);
-        let (own_rows, bias) = (next(n, own)?, next(n, outputs)?);
-        let mut layer = || {
-            Ok::<_, String>(Layer::new(
-                &next(dim + 1, 3 * state)?,
-                next(state, 3 * state)?,
-                &near_rows,
-                &ending_rows,
-                f.side,
-            ))
-        };
-        let (left, right) = (layer()?, layer()?);
-        let (hidden, output) = (next(2 * state + own + 1, state)?, next(state + 1, outputs)?);
-        refuse(!b.is_empty(), || bad("weights left over"))?;
-        let (mut index, mut readings) = (FxHashMap::default(), vec![]);
-        for (w, list) in f.words {
-            let wrong = list.is_empty() || list.iter().any(|x| x.0.is_empty() || x.0.iter().any(|&o| o >= outputs));
-            refuse(wrong || w != w.to_lowercase(), || bad(&format!("the word {w}")))?;
-            let list = list.into_iter().map(|(o, r)| Ok((o, packed(&r)?))).collect::<Result<_, String>>()?;
-            refuse(index.insert(w, readings.len() as u32).is_some(), || bad("a word twice"))?;
-            readings.push(list);
+        let (w, mut at) = (section(&f.weights, "heteronyms weights", binary)?, 0);
+        let model = Weighted::new(f.templates, text(&f.text, binary)?, w, &mut at, label)?;
+        let mut side = 0;
+        for (a, n) in model.templates.iter().flat_map(|(_, atoms, n)| atoms.iter().map(|x| (x.1.unsigned_abs(), *n))) {
+            refuse(a == 0, || bad("a template at offset 0"))?;
+            side = side.max((a + n - 1) as usize);
         }
-        Ok(Heteronyms {
-            index,
-            readings,
-            near,
-            endings,
-            side: f.side,
-            own: own_rows,
-            bias,
-            left,
-            right,
-            hidden,
-            output,
-        })
+        let n = model.heads.first().map_or(0, |h| h.labels.len());
+        let odd = |(i, h): (usize, &Header<_>)| h.labels.len() != n || h.labels.iter().all(Option::is_none) != (i == 0);
+        refuse(n == 0 || model.heads.iter().enumerate().any(odd), || bad("a header"))?;
+        refuse(at != w.len(), || bad("weights left over"))?;
+        let mut readings = vec![vec![]; model.heads.len()];
+        for (w, list) in &f.words {
+            let heads = model.by_key.get(&**w).ok_or_else(|| bad(&format!("no header of {w}")))?;
+            readings[heads[0] as usize] = list.iter().map(|r| packed(r)).collect::<Result<_, _>>()?;
+        }
+        let own = f.own.split(' ').map(|w| (w.into(), w.into()));
+        let classes = f.classes.iter().flat_map(|(c, ws)| ws.split(' ').map(move |w| (w.into(), c.clone())));
+        Ok(Heteronyms { classes: classes.chain(own).collect(), side, model, readings })
     }
 
-    /// The row of the word with cache key key, None if it is no heteronym. Quotes and hyphens at its ends do not count.
+    /// The header of the word with cache key key, None if it is no heteronym. Quotes and hyphens at its ends do not
+    /// count.
     pub(crate) fn find(&self, key: &str, cl: &Classes) -> Option<u32> {
         let k = Key::new(key, cl);
         if !k.lead.is_empty() && !k.lead.starts_with(|c| cl.is(c, APOSTROPHE)) || k.dotted.len() > 1 {
             return None;
         }
-        self.index.get(&k.word.trim_end_matches(|c| !is_letter(c)).to_lowercase()).copied()
+        let w = k.word.trim_end_matches(|c| !is_letter(c)).to_lowercase();
+        self.model.by_key.get(&*w).filter(|_| !w.is_empty()).map(|heads| heads[0])
     }
 
-    /// The readings of heteronym row at bytes at of the text with their probabilities, the likeliest first.
-    pub(crate) fn choose(&self, row: u32, text: &Text, at: (usize, usize)) -> Vec<(&Packed, f64)> {
-        let row = row as usize;
+    /// The readings of the heteronym of header head at bytes at of the text with their probabilities, the likeliest
+    /// first. A reading scores as the best of its labels.
+    pub(crate) fn choose(&self, head: u32, text: &Text, at: (usize, usize)) -> Vec<(&Packed, f64)> {
         let (start, end) = text.unwrapped(at);
-        let mut x = self.left.run(&self.before(text, start));
-        x.extend(self.right.run(&self.after(text, end)));
-        x.extend(self.own.row(row));
-        let h: Vec<f32> = self.hidden.times(&x).iter().map(|v| v.max(0.0)).collect();
-        let (score, bias) = (self.output.times(&h), self.bias.row(row));
-        let best = |r: &(Vec<usize>, Packed)| r.0.iter().map(|&o| score[o] + bias[o]).fold(f32::NEG_INFINITY, f32::max);
-        let mut list: Vec<_> = self.readings[row].iter().map(|r| (&r.1, f64::from(best(r)))).collect();
+        let heads = &self.model.heads;
+        let own = &heads[head as usize];
+        let around = Around(self.before(text, start), self.after(text, end));
+        let score = self.model.score(&[&heads[0], own], &around);
+        let readings = &self.readings[head as usize];
+        let best = |k| own.labels.iter().zip(&score).filter(|x| *x.0 == Some(k)).map(|x| *x.1).fold(f64::MIN, f64::max);
+        let p = softmax(&(0..readings.len()).map(best).collect::<Vec<_>>());
+        let mut list: Vec<_> = readings.iter().zip(p).collect();
         list.sort_by(|a, b| b.1.total_cmp(&a.1));
-        let top = list[0].1;
-        list.iter_mut().for_each(|x| x.1 = libm::exp(x.1 - top));
-        let sum: f64 = list.iter().map(|x| x.1).sum();
-        list.iter_mut().for_each(|x| x.1 /= sum);
         list
     }
 
-    /// The rows of the words before byte at, the nearest one last.
-    fn before(&self, text: &Text, mut at: usize) -> Vec<(usize, usize)> {
-        let mut rows: Vec<_> = (0..self.side)
-            .map(|_| {
+    /// The words before byte at, the nearest one first.
+    fn before(&self, text: &Text, mut at: usize) -> Vec<Near> {
+        (0..self.side)
+            .map_while(|_| {
                 let end = text.back(at);
-                let Some((last, c)) = text.s[..end].char_indices().next_back().filter(|_| !text.edge(end, at)) else {
-                    at = 0;
-                    return (0, EDGE);
-                };
+                let (last, c) = text.s[..end].char_indices().next_back().filter(|_| !text.edge(end, at))?;
                 let k = text.nums.partition_point(|x| x.1 < end);
                 let number = text.nums.get(k).filter(|x| x.0 < end);
                 at = match number {
@@ -259,37 +154,30 @@ impl Heteronyms {
                     }
                     None => last,
                 };
-                self.rows(text, at, end, number.is_some())
+                Some(self.near(text, at, end, number.is_some()))
             })
-            .collect();
-        rows.reverse();
-        rows
+            .collect()
     }
 
-    /// The rows of the words from byte at, the nearest one last.
-    fn after(&self, text: &Text, mut at: usize) -> Vec<(usize, usize)> {
-        let mut rows: Vec<_> = (0..self.side)
-            .map(|_| {
+    /// The words from byte at, the nearest one first.
+    fn after(&self, text: &Text, mut at: usize) -> Vec<Near> {
+        (0..self.side)
+            .map_while(|_| {
                 let start = text.on(at);
-                let Some(c) = text.s[start..].chars().next().filter(|_| !text.edge(at, start)) else {
-                    at = text.s.len();
-                    return (0, EDGE);
-                };
+                let c = text.s[start..].chars().next().filter(|_| !text.edge(at, start))?;
                 let number = text.nums.get(text.nums.partition_point(|x| x.1 <= start)).filter(|x| x.0 <= start);
                 at = match number {
                     Some(x) => x.1,
                     None if is_letter(c) => start + word_end(&text.s[start..]),
                     None => start + c.len_utf8(),
                 };
-                self.rows(text, start, at, number.is_some())
+                Some(self.near(text, start, at, number.is_some()))
             })
-            .collect();
-        rows.reverse();
-        rows
+            .collect()
     }
 
-    /// The row of the word at bytes start..end and the one of its ending.
-    fn rows(&self, text: &Text, start: usize, end: usize, number: bool) -> (usize, usize) {
+    /// The word at bytes start..end.
+    fn near(&self, text: &Text, start: usize, end: usize, number: bool) -> Near {
         let w = &text.s[start..end];
         let low = match w {
             _ if number || w.starts_with(|c: char| c.is_ascii_digit()) => NUMBER.into(),
@@ -298,13 +186,25 @@ impl Heteronyms {
             "–" => "—".into(),
             _ => w.to_lowercase().replace('’', "'"),
         };
-        let near = self.near.get(&low).copied().unwrap_or(0);
-        if near == 0 && w.starts_with(char::is_uppercase) && text.inside(start) {
-            return (near, NAME);
+        if let Some(class) = self.classes.get(&low) {
+            let ending = tail(&low);
+            return [low, ending, class.clone()];
         }
-        let from = low.char_indices().rev().nth(2).map_or(0, |x| x.0);
-        (near, self.endings.get(&low[from..]).copied().unwrap_or(0))
+        if w.starts_with(char::is_uppercase) && text.inside(start) {
+            return [NAME; 3].map(String::from);
+        }
+        let ending = tail(&low);
+        let class = self.classes.get(&ending).cloned().unwrap_or(OTHER.into());
+        [ending.clone(), ending, class]
     }
+}
+
+/// The last three letters of a word after a hyphen, -sym for a sign.
+fn tail(w: &str) -> String {
+    if !w.starts_with(char::is_alphabetic) {
+        return "-sym".into();
+    }
+    format!("-{}", &w[w.char_indices().rev().nth(2).map_or(0, |x| x.0)..])
 }
 
 /// The text around a heteronym.

@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in names of capitals (R&D).
 
 ### Changed
+- `p` is how likely a reading is right. In 0.2.0 it was too low for common words.
 - New models for all languages. The README has the accuracy.
 - Function words are unstressed, as in speech (German ist, English you, Italian una).
 - Brazilian s is z before a vowel or a voiced consonant of the next word (os amigos).
@@ -24,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ipa` drops the dot of an abbreviation inside a sentence (Dr. Müller).
 - The model files are now `<tag>.model.gz` in a new format. Files of 0.2.0 do not load.
 - In Python, `Word` has no defaults for `p` and `alternatives`.
-- The models take 4.2 MB in the Rust crate (was 0.8 MB).
+- The models take 4.5 MB in the Rust crate (was 0.8 MB).
 
 ### Fixed
 - Decomposed Unicode (A and U+0308 for Ä) reads like the composed form.

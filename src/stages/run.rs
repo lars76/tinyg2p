@@ -8,12 +8,28 @@
 
 use crate::model::classes::GROUP;
 use crate::model::runs::{
-    Codec, MERGED, NONE, Readings, Row, Runs, SymbolCodec, TextCodec, Unit, default_symbol, fold_char, text_of,
+    Codec, MERGED, NONE, Readings, Row, Runs, Spread, SymbolCodec, TextCodec, Unit, default_symbol, fold_char, text_of,
 };
 use crate::stages::scan::is_letter;
 use std::borrow::Cow;
 
+/// The least probability of another reading that spread gives.
+const LEAST: f64 = 1e-3;
+
+/// The choices of a run being read (Run::choose), for read. ipa keeps none.
+#[derive(Clone, Default)]
+pub struct Trace {
+    /// The number of choices so far. force: the choice that takes another option, by its number and the option.
+    step: usize,
+    pub(crate) force: Option<(usize, usize)>,
+    /// Per character the probability of the option taken there, 1 where nothing chose.
+    p: Vec<f64>,
+    /// The options not taken: character, choice, option, probability.
+    others: Vec<(usize, usize, usize, f64)>,
+}
+
 /// A run being read: its units, and symbols (raw and current) or text readings.
+#[derive(Clone)]
 pub struct Run<'a> {
     pub(crate) m: &'a Runs,
     pub(crate) cs: Vec<char>,
@@ -36,6 +52,7 @@ pub struct Run<'a> {
     pub(crate) edge_before: Vec<bool>,
     /// The written numbers of the run as letter ranges (the num atom).
     pub(crate) nums: Vec<(usize, usize)>,
+    pub(crate) trace: Option<Trace>,
 }
 
 impl<'a> Run<'a> {
@@ -66,7 +83,59 @@ impl<'a> Run<'a> {
             item_of: vec![],
             edge_before: vec![],
             nums: nums.to_vec(),
+            trace: None,
         }
+    }
+
+    /// The option taken at character p: j, or the forced one. probs gives the probability of each option. keep is the
+    /// option that leaves the choices before as they are, so they stay with its probability. Without one they are gone.
+    pub(crate) fn choose(
+        &mut self,
+        p: usize,
+        j: usize,
+        keep: Option<usize>,
+        probs: impl FnOnce() -> Vec<f64>,
+    ) -> usize {
+        let Some(t) = &mut self.trace else { return j };
+        t.step += 1;
+        match t.force {
+            Some((step, i)) if step == t.step => return i,
+            Some(_) => return j,
+            None => {}
+        }
+        let probs = probs();
+        let (a, b) = if keep.is_some() { (p, p + 1) } else { self.units[self.unit_of[p]] };
+        let kept = keep.map_or(0.0, |k| probs[k]);
+        for o in t.others.iter_mut().filter(|o| (a..b).contains(&o.0)) {
+            o.3 *= kept;
+        }
+        let old = t.p[p];
+        t.p[a..b].fill(1.0);
+        let own = |i: usize| probs[i] * if Some(i) == keep { old } else { 1.0 };
+        t.p[p] = own(j);
+        t.others.extend((0..probs.len()).filter(|&i| i != j).map(|i| (p, t.step, i, own(i))));
+        j
+    }
+
+    /// read, and per word its probability and its other readings with theirs, of which some can be the same. Another
+    /// reading is that of the run read again with one other option (Trace force).
+    pub fn spread(mut self) -> Vec<Spread<'a>> {
+        let fresh = self.clone();
+        self.trace = Some(Trace { p: vec![1.0; self.cs.len()], ..Trace::default() });
+        let (units, t) = self.read_traced();
+        let t = t.unwrap_or_default();
+        let word = |u: Unit<'a>| {
+            let p: f64 = t.p[u.0..u.1].iter().product();
+            let others = t.others.iter().filter(|o| (u.0..u.1).contains(&o.0) && o.3 >= LEAST);
+            let read = |&(at, step, i, q): &(usize, usize, usize, f64)| {
+                let mut r = fresh.clone();
+                r.trace = Some(Trace { force: Some((step, i)), ..Trace::default() });
+                r.read_traced().0.into_iter().find(|x| (x.0, x.1) == (u.0, u.1)).map(|x| (x.2, q * p / t.p[at]))
+            };
+            let others = others.filter_map(read).collect();
+            (u, p, others)
+        };
+        units.into_iter().map(word).collect()
     }
 
     pub(crate) fn unit(&self, k: usize) -> &str {
@@ -86,7 +155,11 @@ impl<'a> Run<'a> {
     /// Read the run: (start, end, phone items, bare) per word. A word is a unit with phones and the units after it
     /// without phones (a merged 儿, the ー of がー), and of role group also the next units of group letters (ラー メ ン is one
     /// word). A bare word is no row and has no letter (・). It reads as written.
-    pub fn read(mut self) -> Vec<Unit<'a>> {
+    pub fn read(self) -> Vec<Unit<'a>> {
+        self.read_traced().0
+    }
+
+    fn read_traced(mut self) -> (Vec<Unit<'a>>, Option<Trace>) {
         self.first_readings();
         self.decide();
         let per = match &self.m.codec {
@@ -114,7 +187,7 @@ impl<'a> Run<'a> {
                 _ => {}
             }
         }
-        out
+        (out, self.trace)
     }
 
     /// Lookup: each unit takes the first reading of its row, with the text codec else its characters by the fold table.
@@ -126,7 +199,13 @@ impl<'a> Run<'a> {
                     let (a, b) = self.units[k];
                     self.rd[k] = self.cs[a..b].iter().filter_map(|&c| fold_char(&t.fold, c)).collect();
                 }
-                _ => self.set_reading(k, 0),
+                _ => {
+                    let i = match self.rows[k].map_or(&[][..], |r| &r.shares) {
+                        [] => 0,
+                        s => self.choose(self.units[k].0, 0, None, || s.to_vec()),
+                    };
+                    self.set_reading(k, i);
+                }
             }
         }
     }

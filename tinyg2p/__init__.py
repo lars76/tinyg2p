@@ -13,10 +13,10 @@ __all__ = ["G2P", "Word"]
 class Word(NamedTuple):
     """One word of a text read by G2P.read. start and end are character offsets into the text.
 
-    ipa and phones are the reading in context, the one G2P.ipa gives (French les in les amis reads lez). p is its
-    probability under the model, 1.0 when no model chose (an exception entry, letter names, a number, a rule) and always
-    in zh-CN, yue and ja-JP. It is not an accuracy estimate. alternatives are the next readings, most probable first,
-    each a Word without alternatives. One of them may be more probable than ipa. All p sum to at most 1.
+    ipa and phones are the reading in context, the one G2P.ipa gives (French les in les amis reads lez). p is how likely
+    it is right, 1.0 when nothing was guessed (an exception entry, letter names, a number, a rule). alternatives are the
+    next readings, most probable first, each a Word without alternatives. One of them may be more probable than ipa. All
+    p sum to at most 1.
     """
 
     start: int
@@ -64,8 +64,8 @@ class G2P:
 
     def read(self, s: str, k: int = 1) -> list[Word]:
         """The words of s with their readings, each with at most k - 1 alternatives. A k that is no integer from 1 to
-        100 raises ValueError. p sums the ways to one reading among the k kept, so it can grow with k. The cache keeps
-        the readings of one k, so keep one k per reader. Lone surrogates are read as U+FFFD."""
+        100 raises ValueError. The cache keeps the readings of one k, so keep one k per reader. Lone surrogates are read
+        as U+FFFD."""
         try:
             return self._now.read(s, Word, k)
         except UnicodeEncodeError:

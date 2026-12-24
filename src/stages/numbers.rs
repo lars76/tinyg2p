@@ -2,74 +2,22 @@
 //! Composed::numbered). The code is the same for every language. The rule sets (model/rbnf.rs), signs, cue words and
 //! templates are data of the numbers section. Numbers::form lists the rules.
 
-use crate::model::load::refuse;
 use crate::model::rbnf::Rbnf;
 use crate::model::runs::{Readings, Row};
 use crate::stages::rewritten;
-use crate::stages::roman::{Roman, RomanFile};
+use crate::stages::roman::Roman;
 use crate::stages::scan::{addresses, first_word, is_letter, line_breaks, space};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 
-/// The numbers section of the model file. The keys are described at the fields of Numbers.
-#[derive(Deserialize, Default)]
-#[serde(default, deny_unknown_fields)]
-pub struct NumbersFile {
-    rules: String,
-    cardinal: String,
-    year: Option<String>,
-    counted: Option<String>,
-    ordinals: FxHashMap<String, String>,
-    ordinal_before: FxHashMap<String, String>,
-    digits: Vec<String>,
-    decimal: String,
-    group: String,
-    space: Option<String>,
-    years: Option<[u64; 2]>,
-    year_needs_cue: bool,
-    bare_years: Option<[u64; 2]>,
-    fraction: usize,
-    loose_three: bool,
-    range_words: FxHashMap<String, String>,
-    set_before: FxHashMap<String, String>,
-    glued: usize,
-    mixed: usize,
-    named: Option<String>,
-    glue: String,
-    cues: Cues,
-    after: FxHashMap<String, Vec<String>>,
-    before: FxHashMap<String, Vec<String>>,
-    time: Vec<String>,
-    seconds: Option<String>,
-    duration: Option<(String, Vec<String>)>,
-    time_signs: Option<String>,
-    dashes: String,
-    range: Option<String>,
-    score: Option<String>,
-    open_signs: Option<String>,
-    scales: FxHashMap<String, String>,
-    tight: Vec<String>,
-    one_after: Vec<String>,
-    signs: FxHashMap<String, String>,
-    dates: Vec<[String; 2]>,
-    agree: FxHashMap<String, String>,
-    cents: FxHashMap<String, String>,
-    per: FxHashMap<String, String>,
-    after_digit: FxHashMap<String, Vec<String>>,
-    numerals: FxHashMap<String, u64>,
-    fixed: FxHashMap<String, String>,
-    codes: Vec<String>,
-    pub roman: Option<RomanFile>,
-}
-
 /// The cue words: words before or after a number that decide how it is read.
 #[derive(Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
-struct Cues {
+pub struct Cues {
     year_after: Vec<String>,
     amount_before: Vec<String>,
     amount_after: Vec<String>,
-    counters: Vec<String>,
+    pub counters: Vec<String>,
     digits_before: Vec<String>,
     digits_after: Vec<String>,
     ordinal_nouns: Vec<String>,
@@ -78,9 +26,73 @@ struct Cues {
     currency: Vec<String>,
 }
 
-/// A template: per slot the text before it and its rule set (None: that of the form), last the text after the last
-/// slot.
-pub type Template = Vec<(String, Option<usize>)>;
+/// A template such as "{%dm} Euro": per slot the text before it and its rule set (None: that of the form), last the text
+/// after the last slot.
+#[derive(Deserialize)]
+#[serde(try_from = "String")]
+pub struct Template(Vec<(String, Option<String>)>);
+
+impl std::ops::Deref for Template {
+    type Target = [(String, Option<String>)];
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl TryFrom<String> for Template {
+    type Error = String;
+    fn try_from(t: String) -> Result<Template, String> {
+        let (mut out, mut rest) = (vec![], &t[..]);
+        while let Some((head, tail)) = rest.split_once('{') {
+            let (set, tail) = tail.split_once('}').ok_or_else(|| format!("template {t:?}: an open slot"))?;
+            out.push((head.to_string(), Some(set.to_string()).filter(|x| !x.is_empty())));
+            rest = tail;
+        }
+        out.push((rest.to_string(), None));
+        Ok(Template(out))
+    }
+}
+
+/// The pairs of a map by the length of their key, longest first, then by key.
+#[derive(Deserialize)]
+#[serde(from = "FxHashMap<String, T>")]
+pub struct Longest<T>(Vec<(String, T)>);
+
+impl<T> From<FxHashMap<String, T>> for Longest<T> {
+    fn from(m: FxHashMap<String, T>) -> Longest<T> {
+        let mut v: Vec<(String, T)> = m.into_iter().collect();
+        v.sort_by(|a, b| b.0.len().cmp(&a.0.len()).then(a.0.cmp(&b.0)));
+        Longest(v)
+    }
+}
+
+impl<T> std::ops::Deref for Longest<T> {
+    type Target = [(String, T)];
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl<T> Default for Longest<T> {
+    fn default() -> Longest<T> {
+        Longest(vec![])
+    }
+}
+
+/// A date shape: the kinds of the parts (d, m, y, or D, M, Y with a leading zero), the signs between them, a sign the
+/// text must have after the span, and the template.
+#[derive(Deserialize)]
+#[serde(from = "(String, Template)")]
+struct Date(Vec<char>, String, Option<char>, Template);
+
+impl From<(String, Template)> for Date {
+    fn from((shape, t): (String, Template)) -> Date {
+        let (kinds, signs): (Vec<char>, Vec<char>) = shape.chars().partition(|&c| "dmyDMY".contains(c));
+        let mut signs: String = signs.into_iter().collect();
+        let tail = if shape.ends_with(&kinds[..]) { None } else { signs.pop() };
+        Date(kinds, signs, tail, t)
+    }
+}
 
 /// A decimal sign that groups digits where used once before 000 at the end (10,000 personas).
 const LOOSE_GROUP: char = ',';
@@ -118,98 +130,98 @@ impl Value {
     }
 }
 
-/// The numbers section, loaded.
+/// The numbers section of the model file. A rule set is given by its name in rules.
+#[derive(Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
 pub struct Numbers {
-    rbnf: Rbnf,
-    cardinal: usize,
-    year: Option<usize>,
-    counted: Option<usize>,
-    /// Ordinal suffix to its rule set, longest first.
-    ordinals: Vec<(String, usize)>,
-    ordinal_before: FxHashMap<String, usize>,
+    rules: Rbnf,
+    /// The most fraction digits written as one number (rbnf.rs Rbnf::spell).
+    fraction: usize,
+    cardinal: String,
+    year: Option<String>,
+    counted: Option<String>,
+    /// Ordinal suffix to its rule set.
+    ordinals: Longest<String>,
+    ordinal_before: FxHashMap<String, String>,
+    /// The names of the digits, none for the cardinals.
     digits: Vec<String>,
-    decimal: Vec<char>,
-    group: Vec<char>,
-    space: String,
+    decimal: String,
+    group: String,
+    /// The text between two words, a space if absent.
+    space: Option<String>,
     years: Option<[u64; 2]>,
     year_needs_cue: bool,
     /// Where years need a cue: the years that need none where no counter follows (as in Chang 2002).
     bare_years: Option<[u64; 2]>,
     /// Whether LOOSE_GROUP groups before any three digits (2,330 habitantes), not only before 000.
     loose_three: bool,
-    /// Words between two numbers that make a range, longest first, each with the word it reads as (1991到1993).
-    range_words: Vec<(String, String)>,
-    /// A word right before a plain number to its rule set (아이오닉 5), longest first.
-    set_before: Vec<(String, usize)>,
+    /// Words between two numbers that make a range, each with the word it reads as (1991到1993).
+    range_words: Longest<String>,
+    /// A word right before a plain number to its rule set (아이오닉 5).
+    set_before: Longest<String>,
     /// The most digits of a number after a letter read as a cardinal (TF1); 0: such numbers stay as written.
     glued: usize,
     /// The most characters of a token of capitals and digits that is read part by part (B2B, 4K); 0: none is.
     mixed: usize,
-    /// The rule set of a number in a name of letters and digits (J1, B2B), the cardinal by default.
-    named: usize,
-    glue: Vec<(char, char)>,
-    cues: Cues,
-    /// Sign after or before a number to its templates (other, then one), longest first.
-    after: Vec<(String, Vec<Template>)>,
-    before: Vec<(String, Vec<Template>)>,
+    /// The rule set of a number in a name of letters and digits (J1, B2B), the cardinal if absent.
+    named: Option<String>,
+    /// The letters that may touch a number besides those of the runs, as one range a-z.
+    glue: String,
+    pub cues: Cues,
+    /// Sign after or before a number to its templates (other, then one).
+    after: Longest<Vec<Template>>,
+    before: Longest<Vec<Template>>,
     time: Vec<Template>,
     /// The template of a time with seconds.
     seconds: Option<Template>,
     /// The template of a time with seconds that is a duration, and the words after it that say so (2:03:47 Stunden).
     duration: Option<(Template, Vec<String>)>,
-    /// The signs between hour and minutes. One that is also a group or decimal sign needs the word of the template or a
-    /// time_before or time_after cue (15.30 Uhr, alle 20.30, 2.30 pm).
-    time_signs: Vec<char>,
+    /// The signs between hour and minutes, : if absent. One that is also a group or decimal sign needs the word of the
+    /// template or a time_before or time_after cue (15.30 Uhr, alle 20.30, 2.30 pm).
+    time_signs: Option<String>,
     /// Signs between two digits that read as "-" (ー in 1ー20).
-    dashes: Vec<char>,
+    dashes: String,
     /// The word between the numbers of a range a-b.
     range: Option<String>,
     /// The template of a score a:b that is no time (2:1) or a-b that does not go up (3-2).
     score: Option<Template>,
-    /// The opening brackets and quotes that may stand before the sign of a number (-7,03 % in brackets).
-    open: Vec<char>,
-    /// Scale words that a sign before the number takes in, longest first, each with the text after it (" de").
-    scales: Vec<(String, String)>,
+    /// The opening brackets and quotes that may stand before the sign of a number (-7,03 % in brackets), OPEN if absent.
+    open_signs: Option<String>,
+    /// Scale words that a sign before the number takes in, each with the text after it (" de").
+    scales: Longest<String>,
     /// Signs after the number that must touch it (the s of 1960s).
     tight: Vec<String>,
     /// Words after which the sign of any number takes its template for one (a $50 bill).
     one_after: Vec<String>,
-    /// A sign right before the number to its word (minus), longest first.
-    signs: Vec<(String, String)>,
-    /// Date shapes: the kinds of the parts (d, m, y, or D, M, Y with a leading zero), the signs between them, a sign
-    /// the text must have after the span, and the template.
-    dates: Vec<(Vec<char>, String, Option<char>, Template)>,
-    /// A word after a plain number, or "-" and its ending, to the rule set of the number (None: look at the next word).
-    agree: FxHashMap<String, Option<usize>>,
+    /// A sign right before the number to its word (minus).
+    signs: Longest<String>,
+    dates: Vec<Date>,
+    /// A word after a plain number, or "-" and its ending, to the rule set of the number ("": look at the next word).
+    agree: FxHashMap<String, String>,
     /// A money sign to the template of its cents.
     cents: FxHashMap<String, Template>,
-    /// The words of a slash after an amount of money and of the unit after it, longest unit first (€/kg).
-    per: Vec<(String, String)>,
-    /// After signs that a digit follows, to their templates (1日3回: per day), longest first.
-    after_digit: Vec<(String, Vec<Template>)>,
+    /// The words of a slash after an amount of money and of the unit after it (€/kg).
+    per: Longest<String>,
+    /// After signs that a digit follows, to their templates (1日3回: per day).
+    after_digit: Longest<Vec<Template>>,
     /// The numeral letters and their values (十五分, 二〇一一年).
     numerals: FxHashMap<char, u64>,
-    /// Written numbers with a reading of their own, to its text (5·18), longest first.
-    fixed: Vec<(String, String)>,
-    /// The shapes of codes, the longest first.
+    /// Written numbers with a reading of their own, to its text (5·18).
+    fixed: Longest<String>,
+    /// The shapes of codes. The longest that fits applies.
     codes: Vec<Code>,
-    roman: Option<Roman>,
-    /// The counters without the wildcards. A unit of a run that is one joins the number before it (Composed::spans).
-    pub counters: FxHashSet<String>,
+    pub roman: Option<Roman>,
     /// The rows of a text codec that start with an after sign, to the bytes of the sign and the rest of the reading.
+    #[serde(skip)]
     tails: FxHashMap<String, (usize, String)>,
 }
+
+/// The opening brackets and quotes of open_signs.
+const OPEN: &str = "([{«‹„“‚‘\"'（「【";
 
 /// Whether c is a digit of a number span: ASCII or full width.
 pub fn is_digit(c: char) -> bool {
     c.is_ascii_digit() || ('０'..='９').contains(&c)
-}
-
-/// The pairs of m by the length of their key, longest first, then by key.
-pub fn longest_first<T>(m: impl IntoIterator<Item = (String, T)>) -> Vec<(String, T)> {
-    let mut v: Vec<(String, T)> = m.into_iter().collect();
-    v.sort_by(|a, b| b.0.len().cmp(&a.0.len()).then(a.0.cmp(&b.0)));
-    v
 }
 
 /// The words of a span: its bytes start..end in the text, which may take in signs around the digits.
@@ -246,7 +258,7 @@ struct Span<'a> {
     /// The digits and the signs of the span, and the date shape they fit, its last sign after the span (6.9.).
     parts: Vec<&'a str>,
     marks: String,
-    date: Option<&'a (Vec<char>, String, Option<char>, Template)>,
+    date: Option<&'a Date>,
 }
 
 impl Span<'_> {
@@ -319,17 +331,26 @@ impl Letters<'_> {
 }
 
 /// A code by its shape: the text before, the digits (# any digit) with the signs between them, and the text after.
+#[derive(Deserialize)]
+#[serde(try_from = "String")]
 struct Code {
     before: String,
     shape: Vec<char>,
     after: String,
 }
 
-impl Code {
-    fn new(x: &str) -> Result<Code, String> {
+impl TryFrom<String> for Code {
+    type Error = String;
+    fn try_from(x: String) -> Result<Code, String> {
         let spot = |c: char| c == '#' || is_digit(c);
-        let (a, b) = x.find(spot).zip(x.rfind(spot)).ok_or(format!("model numbers code {x:?}: no digit"))?;
+        let (a, b) = x.find(spot).zip(x.rfind(spot)).ok_or(format!("code {x:?}: no digit"))?;
         Ok(Code { before: x[..a].into(), shape: x[a..=b].chars().collect(), after: x[b + 1..].into() })
+    }
+}
+
+impl Code {
+    fn len(&self) -> usize {
+        self.before.len() + self.shape.len() + self.after.len()
     }
 
     /// The end of the code that starts at byte a of s, None if s has another shape there.
@@ -353,125 +374,18 @@ fn zero(p: &str) -> bool {
 }
 
 impl Numbers {
-    pub fn new(f: NumbersFile) -> Result<Numbers, String> {
-        let mut rbnf = Rbnf::new(&f.rules)?;
-        rbnf.whole = f.fraction;
-        let set =
-            |name: &str| rbnf.names.get(name).copied().ok_or_else(|| format!("model numbers: no rule set {name}"));
-        let template = |t: &str| -> Result<Template, String> {
-            let (mut out, mut rest) = (vec![], t);
-            while let Some(i) = rest.find('{') {
-                let j = i + rest[i..].find('}').ok_or_else(|| format!("model numbers template {t:?}: an open slot"))?;
-                let slot = if j == i + 1 { None } else { Some(set(&rest[i + 1..j])?) };
-                out.push((rest[..i].to_string(), slot));
-                rest = &rest[j + 1..];
-            }
-            out.push((rest.to_string(), None));
-            Ok(out)
-        };
-        let signs = |m: &FxHashMap<String, Vec<String>>| -> Result<Vec<(String, Vec<Template>)>, String> {
-            let mut v = vec![];
-            for (k, ts) in m {
-                refuse(k.is_empty() || !(1..=2).contains(&ts.len()), || format!("model numbers sign {k:?}"))?;
-                v.push((k.clone(), ts.iter().map(|t| template(t)).collect::<Result<_, _>>()?));
-            }
-            Ok(longest_first(v))
-        };
-        let sets = |m: &FxHashMap<String, String>| -> Result<FxHashMap<String, usize>, String> {
-            m.iter().map(|(k, v)| Ok((k.clone(), set(v)?))).collect()
-        };
-        for k in f.range_words.keys() {
-            refuse(k.is_empty() || k.contains(is_digit), || format!("model numbers range word {k:?}"))?;
-        }
-        refuse(!matches!(f.digits.len(), 0 | 10), || "model numbers digits: not 10 names".into())?;
-        let (decimal, group): (Vec<char>, Vec<char>) = (f.decimal.chars().collect(), f.group.chars().collect());
-        let bad = |c: &char| is_digit(*c) || INNER.contains(c) || decimal.contains(c) && group.contains(c);
-        refuse(decimal.iter().chain(&group).any(bad), || {
-            "model numbers: a decimal or group sign that is a digit, an inner sign, or both".into()
-        })?;
-        let mut numerals = FxHashMap::default();
-        for (k, &v) in &f.numerals {
-            let c: char = k.parse().map_err(|_| format!("model numbers numeral {k:?}: not one letter"))?;
-            refuse(is_digit(c), || format!("model numbers numeral {k:?}: a digit"))?;
-            numerals.insert(c, v);
-        }
-        let gc: Vec<char> = f.glue.chars().collect();
-        let (mut glue, mut k) = (vec![], 0);
-        while k < gc.len() {
-            let range = gc.get(k + 1) == Some(&'-') && k + 2 < gc.len();
-            glue.push((gc[k], gc[if range { k + 2 } else { k }]));
-            k += if range { 3 } else { 1 };
-        }
-        refuse(f.fixed.iter().any(|x| !x.0.starts_with(is_digit) || x.1.is_empty()), || {
-            "model numbers fixed: no digit first or no reading".into()
-        })?;
-        refuse(f.time.len() > 4, || "model numbers time: more than 4 templates".into())?;
-        Ok(Numbers {
-            cardinal: set(&f.cardinal)?,
-            roman: f.roman.map(|r| Roman::new(r, &template)).transpose()?,
-            year: f.year.as_deref().map(set).transpose()?,
-            counted: f.counted.as_deref().map(set).transpose()?,
-            ordinals: longest_first(sets(&f.ordinals)?),
-            ordinal_before: sets(&f.ordinal_before)?,
-            digits: f.digits,
-            decimal,
-            group,
-            space: f.space.unwrap_or_else(|| " ".into()),
-            years: f.years,
-            year_needs_cue: f.year_needs_cue,
-            bare_years: f.bare_years,
-            loose_three: f.loose_three,
-            range_words: longest_first(f.range_words),
-            set_before: longest_first(sets(&f.set_before)?),
-            glued: f.glued,
-            mixed: f.mixed,
-            named: set(f.named.as_deref().unwrap_or(&f.cardinal))?,
-            glue,
-            after: signs(&f.after)?,
-            after_digit: signs(&f.after_digit)?,
-            numerals,
-            fixed: longest_first(f.fixed),
-            codes: {
-                let mut codes = f.codes.iter().map(|x| Code::new(x)).collect::<Result<Vec<_>, _>>()?;
-                codes.sort_by_key(|x| std::cmp::Reverse(x.before.len() + x.shape.len() + x.after.len()));
-                codes
-            },
-            before: signs(&f.before)?,
-            time: f.time.iter().map(|t| template(t)).collect::<Result<_, _>>()?,
-            seconds: f.seconds.as_deref().map(template).transpose()?,
-            duration: f.duration.map(|(t, w)| Ok::<_, String>((template(&t)?, w))).transpose()?,
-            time_signs: f.time_signs.as_deref().unwrap_or(":").chars().collect(),
-            dashes: f.dashes.chars().collect(),
-            range: f.range,
-            score: f.score.as_deref().map(template).transpose()?,
-            open: f.open_signs.as_deref().unwrap_or("([{«‹„“‚‘\"'（「【").chars().collect(),
-            scales: longest_first(f.scales),
-            tight: f.tight,
-            one_after: f.one_after,
-            signs: longest_first(f.signs),
-            dates: f
-                .dates
-                .iter()
-                .map(|[shape, t]| {
-                    let part = |c: &char| "dmyDMY".contains(*c);
-                    let kinds: Vec<char> = shape.chars().filter(part).collect();
-                    let mut signs: String = shape.chars().filter(|c| !part(c)).collect();
-                    let tail = if shape.ends_with(&kinds[..]) { None } else { signs.pop() };
-                    Ok((kinds, signs, tail, template(t)?))
-                })
-                .collect::<Result<_, String>>()?,
-            agree: f
-                .agree
-                .iter()
-                .map(|(k, v)| Ok((k.clone(), if v.is_empty() { None } else { Some(set(v)?) })))
-                .collect::<Result<_, String>>()?,
-            per: longest_first(f.per),
-            cents: f.cents.iter().map(|(k, t)| Ok((k.clone(), template(t)?))).collect::<Result<_, String>>()?,
-            counters: f.cues.counters.iter().filter(|w| !w.starts_with('*')).cloned().collect(),
-            cues: f.cues,
-            rbnf,
-            tails: FxHashMap::default(),
-        })
+    /// The text between two words.
+    fn space(&self) -> &str {
+        self.space.as_deref().unwrap_or(" ")
+    }
+
+    fn time_sign(&self, c: char) -> bool {
+        self.time_signs.as_deref().unwrap_or(":").contains(c)
+    }
+
+    /// The words of n by rule set set, with the fraction digits frac.
+    fn spell(&self, set: &str, n: u64, frac: Option<&str>) -> Option<String> {
+        self.rules.spell(*self.rules.names.get(set)?, n, frac.map(|f| (f, self.fraction)))
     }
 
     /// The tails of the rows of a run model of the text codec: a row that starts with its longest after sign k, to k
@@ -531,7 +445,8 @@ impl Numbers {
         if !s.chars().any(|c| is_digit(c) || self.numerals.contains_key(&c)) {
             return None;
         }
-        let glue = |c: char| run(c) || self.glue.iter().any(|&(a, b)| (a..=b).contains(&c));
+        let range = self.glue.split_once('-');
+        let glue = |c: char| run(c) || range.is_some_and(|(a, b)| (a..=b).contains(&&*c.encode_utf8(&mut [0; 4])));
         let letters = &Letters { glue: &glue, first, named };
         let mut runs = if self.numerals.is_empty() { vec![] } else { self.numeral_runs(s, letters) };
         loop {
@@ -657,7 +572,8 @@ impl Numbers {
                 (last, i) = (x.1, x.1);
                 continue;
             }
-            let code = self.codes.iter().find_map(|x| self.code_span(x, s, a, letters));
+            let fits = self.codes.iter().filter_map(|x| Some((x.len(), self.code_span(x, s, a, letters)?)));
+            let code = fits.reduce(|x, y| if y.0 > x.0 { y } else { x }).map(|x| x.1);
             i = code.map_or_else(|| self.span_end(s, a), |x| x.1);
             let words = match code {
                 Some((c, b)) => self.names(&s[a..b]).map(|w| (c, b, w)),
@@ -673,28 +589,33 @@ impl Numbers {
             // A sign before the number (minus) with a space, an opening bracket or nothing before it.
             let lead = self.signs.iter().find(|(k, _)| {
                 s[..a].strip_suffix(k.as_str()).is_some_and(|h| {
-                    h.len() >= last && h.chars().next_back().is_none_or(|c| c.is_whitespace() || self.open.contains(&c))
+                    h.len() >= last
+                        && h.chars()
+                            .next_back()
+                            .is_none_or(|c| c.is_whitespace() || self.open_signs.as_deref().unwrap_or(OPEN).contains(c))
                 })
             });
             let (a, w) = match lead {
-                Some((k, word)) => (a - k.len(), format!("{word}{}{w}", if self.space.is_empty() { "" } else { " " })),
+                Some((k, word)) => {
+                    (a - k.len(), format!("{word}{}{w}", if self.space().is_empty() { "" } else { " " }))
+                }
                 None => (a, w),
             };
             // The words of a sign after a letter stand apart from it (HK$5).
-            let apart = !self.space.is_empty() && s[last..a].ends_with(is_letter) && !s[a..].starts_with(is_digit);
+            let apart = !self.space().is_empty() && s[last..a].ends_with(is_letter) && !s[a..].starts_with(is_digit);
             let w = if apart { format!(" {w}") } else { w };
             // A number after a single hyphen or dash is the end of a range ($20-$30, 1980s-1990s), one span with the
             // number before it. So is one after a unit of one or two letters and a dash of the section (9시~18시). A name
             // ends only a range that starts with one (A1-A3, not 5-HT1A).
             let mut gap = s[last..a].chars();
-            let dash = gap.next_back().filter(|c| matches!(c, '-' | '–') || self.dashes.contains(c));
+            let dash = gap.next_back().filter(|c| matches!(c, '-' | '–') || self.dashes.contains(*c));
             let unit = gap.as_str();
             let name = |i: usize| s[i..].starts_with(char::is_alphabetic);
             let joined = !paired
                 && (!name(a) || edits.last().is_some_and(|x| name(x.0)))
                 && dash.is_some_and(|c| {
                     unit.is_empty()
-                        || self.dashes.contains(&c) && unit.chars().count() <= 2 && unit.chars().all(letters.glue)
+                        || self.dashes.contains(c) && unit.chars().count() <= 2 && unit.chars().all(letters.glue)
                 });
             if let (true, Some(between), Some(x)) = (joined, &self.range, edits.last_mut()) {
                 x.2.push_str(unit);
@@ -705,7 +626,7 @@ impl Numbers {
                 continue;
             }
             // A number that touches the one before it is one span with it (7'47, $5$6, 7월12일).
-            match edits.last_mut().filter(|x| x.1 == a && (!self.space.is_empty() || x.2.ends_with(' '))) {
+            match edits.last_mut().filter(|x| x.1 == a && (!self.space().is_empty() || x.2.ends_with(' '))) {
                 Some(x) => {
                     x.2.push_str(if x.2.ends_with(' ') { "" } else { " " });
                     x.2.push_str(&w);
@@ -766,16 +687,16 @@ impl Numbers {
             let Some(x) = s[b..].chars().next() else { return b };
             let n = word.unwrap_or(x.len_utf8());
             let sign = word.is_some()
-                || self.group.contains(&x)
-                || self.decimal.contains(&x)
+                || self.group.contains(x)
+                || self.decimal.contains(x)
                 || INNER.contains(&x)
-                || self.time_signs.contains(&x)
-                || self.dashes.contains(&x);
+                || self.time_sign(x)
+                || self.dashes.contains(x);
             if !sign || !s[b + n..].starts_with(is_digit) {
                 return b;
             }
             let e = digits(b + n);
-            let unit = self.group.contains(&x) && self.after.iter().any(|(k, _)| k.chars().eq([x]));
+            let unit = self.group.contains(x) && self.after.iter().any(|(k, _)| k.chars().eq([x]));
             if word.is_none() && (x.is_whitespace() || unit) {
                 let k = count(b + n, e);
                 // The groups end the number: with more digits after them they are a phone number (449 805 4575).
@@ -794,7 +715,7 @@ impl Numbers {
     /// The words of the span a..b of s, at = [from, a, b], by the first rule below that applies, None where it stays as
     /// written. The text before byte from (an earlier span) is no cue.
     fn form(&self, s: &str, [from, a, b]: [usize; 3], letters: &Letters) -> Option<Words> {
-        let fold = |c: char| if c == '–' || self.dashes.contains(&c) { '-' } else { ascii(c) };
+        let fold = |c: char| if c == '–' || self.dashes.contains(c) { '-' } else { ascii(c) };
         let t: &str = &s[a..b].chars().map(fold).collect::<String>();
         let (before, after) = (&s[from..a], &s[b..]);
         let scale = self.scales.iter().find_map(|(w, j)| Some((letters.starts(after, &[w])?, &w[..], &j[..])));
@@ -803,13 +724,13 @@ impl Numbers {
         let short = scale.is_some_and(|x| x.2.starts_with('='));
         let bare;
         if let Some((n, x, k)) = lead.filter(|_| short && currency.is_some()) {
-            bare = [vec![(String::new(), x[0][0].1), (String::new(), None)]];
+            bare = [Template(vec![(String::new(), x[0][0].1.clone()), (String::new(), None)])];
             lead = Some((n, &bare, k));
         }
         let word = self.range_words.iter().find_map(|(k, x)| Some((t.find(k.as_str()).filter(|&i| i > 0)?, k, x)));
         let parts: Vec<&str> = t.split(|c: char| !c.is_ascii_digit()).collect();
         let marks: String = t.chars().filter(|c| !c.is_ascii_digit()).collect();
-        let date = self.dates.iter().find(|(kinds, signs, tail, _)| {
+        let date = self.dates.iter().find(|Date(kinds, signs, tail, _)| {
             let fits = |(k, p): (&char, &&str)| {
                 matches!(
                     (k.to_ascii_lowercase(), p.len(), p.parse::<u64>()),
@@ -894,7 +815,7 @@ impl Numbers {
 
     /// The words of the digits t in a name of letters and digits, digit by digit with a leading zero.
     fn in_name(&self, t: &str) -> Option<String> {
-        if zero(t) { self.names(t) } else { self.int(self.named, t) }
+        if zero(t) { self.names(t) } else { self.int(self.named.as_ref().unwrap_or(&self.cardinal), t) }
     }
 
     /// A short token of capitals and digits with a letter after a number (B2B, 4K): its letters and numbers one by one,
@@ -918,7 +839,7 @@ impl Numbers {
         {
             return None;
         }
-        if self.space.is_empty() {
+        if self.space().is_empty() {
             return Some(self.in_name(x.t).map(|w| (x.a, x.b, w)));
         }
         let mut words: Vec<String> = vec![];
@@ -942,7 +863,7 @@ impl Numbers {
         }
         let head = x.before.trim_end_matches(|c| glued(c) && !is_digit(c));
         let named = &x.before[head.len()..];
-        let apart = !self.space.is_empty();
+        let apart = !self.space().is_empty();
         if !x.plain
             || x.t.len() > self.glued
             || x.after.starts_with(glued)
@@ -981,7 +902,7 @@ impl Numbers {
                 || word.starts_with(is_letter) && self.ordinal_cue(x.before, word).is_some()
                 || x.letters.starts(word, &self.cues.ordinal_nouns).is_some()
         })?;
-        let set = self.ordinal_cue(x.before, &x.after[k.len()..]).unwrap_or(*set);
+        let set = self.ordinal_cue(x.before, &x.after[k.len()..]).unwrap_or(set);
         let longer = x.unit.is_some_and(|u| u.0 > k.len());
         (!longer).then(|| Some((x.a, x.b + k.len(), self.int(set, x.t)?)))
     }
@@ -1009,7 +930,7 @@ impl Numbers {
     fn time(&self, x: &Span) -> Rule {
         let (letters, before, after) = (x.letters, x.before, x.after);
         let clock = |t: &str| {
-            let (h, m) = t.split_once(&self.time_signs[..])?;
+            let (h, m) = t.split_once(|c| self.time_sign(c))?;
             match (h.parse(), m.parse(), m.len()) {
                 (Ok(h @ 0..24), Ok(m @ 0..60), 2) | (Ok(h @ 24), Ok(m @ 0), 2) => Some((h, m)),
                 _ => None,
@@ -1060,8 +981,7 @@ impl Numbers {
         };
         // A sign such as : makes a time by itself. A group sign (15.30) needs the word or a cue, and no money or date
         // beside it. So does an hour alone at the end (9:30-12 Uhr, not John 3:16-17).
-        let number_sign =
-            x.t.contains(|c| self.time_signs.contains(&c) && (self.group.contains(&c) || self.decimal.contains(&c)));
+        let number_sign = x.t.contains(|c| self.time_sign(c) && (self.group.contains(c) || self.decimal.contains(c)));
         let alone = range.is_some() && x.cut.is_some_and(|x| clock(x.1).is_none());
         let sure = n.is_some()
             || cue() && !(number_sign && (x.date.is_some_and(|x| x.2.is_some()) || !hour_word && x.signed()))
@@ -1084,7 +1004,7 @@ impl Numbers {
     fn seconds(&self, x: &Span) -> Rule {
         let nums: Vec<u64> = x.parts.iter().map(|p| p.parse().ok()).collect::<Option<_>>()?;
         let fits = matches!(nums[..], [..24, ..60, ..60]) && x.parts[1..].iter().all(|p| p.len() == 2);
-        let sign = |c| self.time_signs.contains(&c) && !self.group.contains(&c) && !self.decimal.contains(&c);
+        let sign = |c| self.time_sign(c) && !self.group.contains(c) && !self.decimal.contains(c);
         // The word of the whole hour, where the text has it after the number too (14:45:15 Uhr).
         let hour = || x.letters.starts(x.after, &[self.time.get(1)?.get(1)?.0.trim()]);
         // A letter after one more sign makes it an address (12:34:56:ab:cd:ef).
@@ -1099,12 +1019,12 @@ impl Numbers {
 
     /// A date of dates. An ordinal day at the start takes the ordinal set before the month (der erste Oktober).
     fn date(&self, x: &Span) -> Rule {
-        let (_, _, _, tpl) = x.date?;
+        let Date(_, _, _, tpl) = x.date?;
         let words = || {
             let nums: Vec<u64> = x.parts.iter().filter_map(|p| p.parse().ok()).collect();
             let w = self.fill(tpl, &nums)?;
-            let day = |set: usize| self.rbnf.spell(set, *nums.first()?, None);
-            let cued = tpl[0].1.filter(|x| self.ordinals.iter().any(|y| y.1 == *x)).and_then(|set| {
+            let day = |set: &str| self.spell(set, *nums.first()?, None);
+            let cued = tpl[0].1.as_ref().filter(|x| self.ordinals.iter().any(|y| y.1 == **x)).and_then(|set| {
                 let rest = w.strip_prefix(&day(set)?[..])?;
                 Some(day(self.ordinal_cue(x.before, rest)?)? + rest)
             });
@@ -1164,7 +1084,7 @@ impl Numbers {
     fn chain(&self, x: &Span) -> Rule {
         let (word, (_, _, said)) = (x.word?, x.cut?);
         let nums: Vec<Value> = x.t.split(word).map(|p| self.value(p)).collect::<Option<_>>()?;
-        let say = |v: &Value| self.rbnf.spell(self.cardinal, v.int, v.frac.as_deref());
+        let say = |v: &Value| self.spell(&self.cardinal, v.int, v.frac.as_deref());
         (nums.len() > 2).then(|| {
             let w = nums.iter().map(say).collect::<Option<Vec<_>>>()?.join(said);
             let lead = x.lead.map(|(n, y, _)| (n, 0, &y[0][..]));
@@ -1197,19 +1117,19 @@ impl Numbers {
         if code(p) || code(q) || !up {
             return None;
         }
-        let say = |set: usize, v: &Value| self.rbnf.spell(set, v.int, v.frac.as_deref());
+        let say = |set: &str, v: &Value| self.spell(set, v.int, v.frac.as_deref());
         // The first number picks the form of both (1972–75 as years), an amount after a sign before ($1990-2000).
-        let set = if x.lead.is_some() { self.cardinal } else { self.choose(p.1, x) };
+        let set = if x.lead.is_some() { &self.cardinal } else { self.choose(p.1, x) };
         let w = format!("{}{word}{}", say(set, p.1)?, say(set, q.1)?);
         let w = w.trim();
         // A sign takes in the range. A template without a rule set goes around both numbers (10-12 m, 3-5%, $20-30),
         // one with a rule set of its own gives that set to both (December 10-15, 3～5人 サンニンカラゴニン).
-        let around = |tpl: &Template, first: Option<usize>, scale: &str| {
+        let around = |tpl: &Template, first: Option<&str>, scale: &str| {
             let [(head, slot), (tail, _)] = &tpl[..] else { return None };
             let w = match slot {
                 None => format!("{head}{w}{scale}{tail}"),
                 Some(own) => {
-                    let (one, two) = (say(first.unwrap_or(*own), p.1)?, say(*own, q.1)?);
+                    let (one, two) = (say(first.unwrap_or(own), p.1)?, say(own, q.1)?);
                     format!("{head}{one}{word}{two}{scale}{tail}")
                 }
             };
@@ -1243,7 +1163,7 @@ impl Numbers {
     /// stays in the text after the span (3G), so that read gives what ipa gives.
     fn kept_sign(&self, x: &Span, n: usize, k: &str, w: String) -> Words {
         match w.strip_suffix(k) {
-            Some(w) if self.space.is_empty() && n == k.len() => (x.a, x.b, w.to_string()),
+            Some(w) if self.space().is_empty() && n == k.len() => (x.a, x.b, w.to_string()),
             _ => (x.a, x.b + n, w),
         }
     }
@@ -1253,7 +1173,7 @@ impl Numbers {
     fn scale_text(&self, x: &Span) -> Option<(usize, String)> {
         let (k, w, j) = x.scale?;
         let said = j.strip_prefix('=').map_or_else(|| format!("{w}{j}"), str::to_string);
-        Some((k, format!("{}{said}", if self.space.is_empty() { "" } else { " " })))
+        Some((k, format!("{}{said}", if self.space().is_empty() { "" } else { " " })))
     }
 
     /// The template of a sign to take: 1, that for one, after a word of one_after (a $50 bill), else 0.
@@ -1337,40 +1257,40 @@ impl Numbers {
             }
             return Some((a - n, b, form(y)?));
         }
-        Some((a, b, self.rbnf.spell(self.choose(&v, x), v.int, v.frac.as_deref())?))
+        Some((a, b, self.spell(self.choose(&v, x), v.int, v.frac.as_deref())?))
     }
 
     /// The words of the digits t by rule set set.
-    fn int(&self, set: usize, t: &str) -> Option<String> {
-        self.rbnf.spell(set, t.parse().ok()?, None)
+    fn int(&self, set: &str, t: &str) -> Option<String> {
+        self.spell(set, t.parse().ok()?, None)
     }
 
     /// The digits of t one by one, by their names.
     fn names(&self, t: &str) -> Option<String> {
         let names = t.bytes().filter(u8::is_ascii_digit).map(|d| match self.digits.get(usize::from(d - b'0')) {
             Some(x) => Some(x.clone()),
-            None => self.rbnf.spell(self.cardinal, u64::from(d - b'0'), None),
+            None => self.spell(&self.cardinal, u64::from(d - b'0'), None),
         });
-        Some(names.collect::<Option<Vec<String>>>()?.join(&self.space))
+        Some(names.collect::<Option<Vec<String>>>()?.join(self.space()))
     }
 
     /// The rule set of a plain number v: cardinal with a fraction, else year (in the year range, with a cue where the
     /// section needs one, no amount cue), else counted before a counter, else cardinal.
-    fn choose(&self, v: &Value, x: &Span) -> usize {
+    fn choose(&self, v: &Value, x: &Span) -> &str {
         if v.frac.is_some() {
-            return self.cardinal;
+            return &self.cardinal;
         }
         // A word right before the number that gives its rule set (아이오닉 5: 파이브), not before a scale word.
         if let Some((_, set)) = self.set_before.iter().find(|(w, _)| x.letters.ends(x.before, &[w]).is_some())
             && x.scale.is_none()
         {
-            return *set;
+            return set;
         }
         let amount = x.cue(&self.cues.amount_before, &self.cues.amount_after);
         // A year of bare_years needs no year cue where no counter follows (as in Chang 2002, but 1025米).
         let bare =
             || self.bare_years.is_some_and(|[lo, hi]| (lo..=hi).contains(&v.int)) && !x.cue(&[], &self.cues.counters);
-        if let (Some(y), Some([lo, hi])) = (self.year, self.years)
+        if let (Some(y), Some([lo, hi])) = (&self.year, self.years)
             && (lo..=hi).contains(&v.int)
             && !v.grouped
             && !amount
@@ -1378,7 +1298,7 @@ impl Numbers {
         {
             return y;
         }
-        if let Some(c) = self.counted
+        if let Some(c) = &self.counted
             && x.cue(&[], &self.cues.counters)
         {
             return c;
@@ -1395,14 +1315,14 @@ impl Numbers {
             }
             let ending = w.char_indices().find_map(|(k, _)| self.agree.get(&format!("-{}", &w[k..])));
             match self.agree.get(w).or(ending).or_else(|| self.agree.get("*")) {
-                Some(Some(set)) => return *set,
-                Some(None) => (rest, passed) = (&r[w.len()..], true),
+                Some(set) if set.is_empty() => (rest, passed) = (&r[w.len()..], true),
+                Some(set) => return set,
                 None => break,
             }
         }
         match self.agree.get("+") {
-            Some(Some(set)) if passed => *set,
-            _ => self.cardinal,
+            Some(set) if passed => set,
+            _ => &self.cardinal,
         }
     }
 
@@ -1421,33 +1341,33 @@ impl Numbers {
     }
 
     /// The ordinal rule set by the word before the number and the one after it (der Oktober), else by the one before.
-    fn ordinal_cue(&self, before: &str, after: &str) -> Option<usize> {
+    fn ordinal_cue(&self, before: &str, after: &str) -> Option<&str> {
         let (head, next) = (before.trim_end(), first_word(after.trim_start()));
         let word = &head[head.trim_end_matches(is_letter).len()..];
-        self.ordinal_before.get(&format!("{word} {next}")).or_else(|| self.ordinal_before.get(word)).copied()
+        self.ordinal_before.get(&format!("{word} {next}")).or_else(|| self.ordinal_before.get(word)).map(|x| &x[..])
     }
 
     /// The number t of digits, group signs and a decimal sign, None if the groups after the first are not of 3 digits.
     fn value(&self, t: &str) -> Option<Value> {
         // A decimal sign used twice, or LOOSE_GROUP once before 000 (loose_three: any three digits), groups digits
         // where no group sign does (1,300,000, 10,000 personas), but not in a number under one (0,125).
-        let loose = t.chars().find(|c| self.decimal.contains(c)).filter(|&c| {
+        let loose = t.chars().find(|&c| self.decimal.contains(c)).filter(|&c| {
             let three = |(p, q): (&str, &str)| q == "000" || self.loose_three && q.len() == 3 && p != "0";
-            !t.contains(|x| self.group.contains(&x))
+            !t.contains(|x| self.group.contains(x))
                 && (t.matches(c).count() > 1 || c == LOOSE_GROUP && t.split_once(c).is_some_and(three))
         });
-        let (int, frac) = match t.find(|c| self.decimal.contains(&c)).filter(|_| loose.is_none()) {
+        let (int, frac) = match t.find(|c| self.decimal.contains(c)).filter(|_| loose.is_none()) {
             Some(k) => (&t[..k], Some(&t[k + t[k..].chars().next()?.len_utf8()..])),
             None => t
                 .split_once(LOOSE_DECIMAL)
-                .filter(|(_, f)| self.group.contains(&LOOSE_DECIMAL) && !f.contains(LOOSE_DECIMAL) && f.len() != 3)
+                .filter(|(_, f)| self.group.contains(LOOSE_DECIMAL) && !f.contains(LOOSE_DECIMAL) && f.len() != 3)
                 .map_or((t, None), |(i, f)| (i, Some(f))),
         };
         let digits = |x: &str| !x.is_empty() && x.bytes().all(|b| b.is_ascii_digit());
         if !frac.is_none_or(digits) {
             return None;
         }
-        let groups: Vec<&str> = int.split(|c| loose == Some(c) || self.group.contains(&c)).collect();
+        let groups: Vec<&str> = int.split(|c| loose == Some(c) || self.group.contains(c)).collect();
         let ok = groups.iter().all(|g| digits(g))
             && (groups.len() == 1 || groups[0].len() <= 3 && groups[1..].iter().all(|g| g.len() == 3));
         let int = ok.then(|| groups.concat())?.parse().ok()?;
@@ -1460,7 +1380,7 @@ impl Numbers {
         for (k, (text, slot)) in tpl.iter().enumerate() {
             out.push_str(text);
             if k + 1 < tpl.len() {
-                out.push_str(&self.rbnf.spell(slot.unwrap_or(self.cardinal), *nums.get(k)?, None)?);
+                out.push_str(&self.spell(slot.as_ref().unwrap_or(&self.cardinal), *nums.get(k)?, None)?);
             }
         }
         Some(out.trim().to_string())
@@ -1473,7 +1393,7 @@ impl Numbers {
             return Some(text.trim().to_string());
         }
         let [(head, slot), (tail, _)] = &tpl[..] else { return None };
-        let n = self.rbnf.spell(slot.unwrap_or(self.cardinal), v.int, v.frac.as_deref())?;
+        let n = self.spell(slot.as_ref().unwrap_or(&self.cardinal), v.int, v.frac.as_deref())?;
         Some(format!("{head}{n}{scale}{tail}").trim().to_string())
     }
 }

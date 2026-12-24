@@ -4,9 +4,10 @@
 //! reading before it through a map. The joins follow the path (ロッ ヒャク to ロッ ピャク). decode reads the compound rows of the
 //! unit table.
 
-use crate::dist::argmax;
+use crate::dist::{argmax, logaddexp, softmax};
 use crate::model::load::{finite, refuse, text};
 use crate::model::runs::READING;
+use crate::stages::run::Run;
 use rustc_hash::FxHashMap;
 use serde::Deserialize;
 
@@ -308,8 +309,31 @@ impl Chain {
         (i == code.len()).then_some(out)
     }
 
-    /// The base readings of chars at places by the Viterbi. "" keeps the unit's reading, None marks the repeat mark.
-    fn path<'a>(&'a self, chars: &[char], places: &[usize]) -> Vec<Option<&'a str>> {
+    /// Per character of lat the probability of each entry: sums forward and backward over the paths of path.
+    fn marginals(&self, lat: &[Vec<Entry>]) -> Vec<Vec<f64>> {
+        let step = |p: &Entry, e: &Entry| {
+            if p.repeat || e.repeat { 0.0 } else { self.transitions[p.class * self.classes + e.class] }
+        };
+        let sum = |x: Vec<f64>| x[1..].iter().fold(x[0], |s, &y| logaddexp(s, y));
+        let mut out: Vec<Vec<f64>> = vec![lat[0].iter().map(|e| e.score).collect()];
+        for i in 1..lat.len() {
+            let at =
+                |e: &Entry| e.score + sum(lat[i - 1].iter().zip(&out[i - 1]).map(|(p, s)| s + step(p, e)).collect());
+            out.push(lat[i].iter().map(at).collect());
+        }
+        let mut back = vec![0.0; lat[lat.len() - 1].len()];
+        for i in (0..lat.len()).rev() {
+            if let Some(next) = lat.get(i + 1) {
+                let at = |p: &Entry| sum(next.iter().zip(&back).map(|(e, s)| s + e.score + step(p, e)).collect());
+                back = lat[i].iter().map(at).collect();
+            }
+            out[i].iter_mut().zip(&back).for_each(|(x, y)| *x += y);
+        }
+        out.iter().map(|x| softmax(x)).collect()
+    }
+
+    /// The lattice of chars at places and the entry of each by the Viterbi. The base "" keeps the unit's reading.
+    fn path<'a>(&'a self, chars: &[char], places: &[usize]) -> (Vec<Vec<Entry<'a>>>, Vec<usize>) {
         let lat: Vec<Vec<Entry>> = chars
             .iter()
             .zip(places)
@@ -351,11 +375,12 @@ impl Chain {
             path.push(j);
         }
         path.reverse();
-        path.iter().enumerate().map(|(i, &j)| (!lat[i][j].repeat).then_some(lat[i][j].base)).collect()
+        (lat, path)
     }
 
-    /// Read the chain path of a run: units are the character ranges of chars, rd their readings so far.
-    pub fn apply(&self, chars: &[char], units: &[(usize, usize)], rd: &mut [String]) {
+    /// Read the chain path of a run.
+    pub fn apply(&self, run: &mut Run) {
+        let (chars, units) = (run.cs.clone(), run.units.clone());
         let n = units.len();
         let in_chain = |c: &char| self.chars.iter().any(|&(x, y)| (x..=y).contains(c));
         let chain: Vec<bool> = units.iter().map(|&(a, b)| chars[a..b].iter().all(in_chain)).collect();
@@ -371,8 +396,17 @@ impl Chain {
         for group in on.chunk_by(|a, b| a + 1 == *b) {
             let cs: Vec<char> = group.iter().map(|&k| chars[units[k].0]).collect();
             let pl: Vec<usize> = group.iter().map(|&k| place(k)).collect();
-            for (&k, b) in group.iter().zip(self.path(&cs, &pl)) {
-                let b = match b {
+            let (lat, path) = self.path(&cs, &pl);
+            let mut probs = if run.trace.as_ref().is_some_and(|t| t.force.is_none()) {
+                self.marginals(&lat)
+            } else {
+                vec![vec![]; lat.len()]
+            };
+            for (i, (&k, j)) in group.iter().zip(path).enumerate() {
+                let one = lat[i].len() == 1;
+                let j = if one { j } else { run.choose(units[k].0, j, None, || std::mem::take(&mut probs[i])) };
+                let rd = &mut run.rd;
+                let b = match (!lat[i][j].repeat).then_some(lat[i][j].base) {
                     Some(b) => b.to_string(),
                     // The repeat mark reads the character before it through the repeat map, only after a unit of one.
                     None if k > 0 && units[k - 1].1 - units[k - 1].0 == 1 => {
@@ -385,6 +419,7 @@ impl Chain {
                 }
             }
         }
+        let rd = &mut run.rd;
         for k in 1..n {
             for (mark, m) in &self.joins {
                 if chain[k - 1] && rd[k - 1].ends_with(*mark) {

@@ -63,12 +63,12 @@ fn big_text_keeps_its_comments() {
 #[test]
 fn heteronyms_read_as_in_pieces() {
     let g = Reader::language("en-US").unwrap();
-    for (before, after) in [("They", "Record sales."), ("He had", "Read this."), ("It is my", "Use it.")] {
+    for (before, after) in [("They", "Record sales."), ("He had", "Read this."), ("They have no", "Use it.")] {
         assert!(!g.ipa(&format!("{before} {after}")).ends_with(&g.ipa(after)), "{before} {after}");
         let unit = format!("{before}\n\n{after}\n\n");
         assert!(g.ipa(&unit).ends_with(&g.ipa(&format!("{after}\n\n"))), "{unit}");
     }
-    // Mostly lines without words: the network is slow without optimization, and other tests measure time meanwhile.
+    // Mostly lines without words: the heteronyms are slow without optimization, and other tests measure time meanwhile.
     let unit = format!("They\n\nRecord sales.\n\n{}", "----------\n\n".repeat(400));
     let n = (1 << 20) / unit.len() + 2;
     assert_eq!(g.ipa(&unit.repeat(n)), g.ipa(&unit).repeat(n));
@@ -267,25 +267,30 @@ fn changed(change: impl FnOnce(&mut serde_json::Value)) -> Result<Reader, String
     Reader::new(&[serde_json::to_vec(&v).unwrap(), binary].concat()).map_err(|e| e.to_string())
 }
 
-/// A heteronyms section whose words or sizes do not fit the weights is an error, not a panic at the first such word.
+/// A heteronyms section whose templates, features or weights do not fit together is an error, not a panic at the first
+/// such word.
 #[test]
 fn malformed_heteronyms_are_errors() {
     use serde_json::json;
-    assert!(changed(|v| v["heteronyms"]["side"] = json!(1_000_000_000_000u64)).unwrap_err().contains("out of range"));
-    assert!(changed(|v| v["heteronyms"]["sizes"][1] = json!(0)).unwrap_err().contains("out of range"));
-    assert!(changed(|v| v["heteronyms"]["sizes"][0] = json!(1)).is_err());
-    let cut = |v: &mut serde_json::Value| v["heteronyms"]["sizes"][3] = json!(4000);
-    assert!(changed(cut).unwrap_err().contains("cut off"));
-    let twice = |v: &mut serde_json::Value| {
-        let near = v["heteronyms"]["near"].as_str().unwrap();
-        let (first, rest) = near.split_once(' ').unwrap();
-        let (_, rest) = rest.split_once(' ').unwrap();
-        v["heteronyms"]["near"] = json!(format!("{first} {first} {rest}"));
-    };
-    assert!(changed(twice).unwrap_err().contains("twice"));
+    for (key, value, why) in [
+        ("templates", json!([["A", [["word", 129, 0]], 1]]), "beyond"),
+        ("templates", json!([["A", [["word", i32::MIN, 0]], 1]]), "beyond"),
+        ("templates", json!([["A", [["word", 1, 0]], u32::MAX]]), "beyond"),
+        ("templates", json!([["A", [["word", 0, 0]], 1]]), "a template at offset 0"),
+        ("text", json!(""), "a header"),
+        ("text", json!("#\t- -\t0\t0.1\t0\n#record\t0\t\t0.1\t0"), "a header"),
+        ("text", json!("#\t-\t\t0.1\t0\n#record\t4\t\t0.1\t0"), "line"),
+        ("text", json!("#\t-\t\t0.1\t0\nB1"), "weights left over"),
+        ("text", json!("#\t-\t\t0.1\t0"), "weights left over"),
+    ] {
+        let e = changed(|v| v["heteronyms"][key] = value.clone()).unwrap_err();
+        assert!(e.contains(why), "{key} {value}: {e}");
+    }
+    let more = |v: &mut serde_json::Value| v["heteronyms"]["words"]["zzz"] = json!(["z", "s"]);
+    assert!(changed(more).unwrap_err().contains("no header of zzz"));
 }
 
-/// The probabilities of a heteronym are those of the network: they sum to 1 and the likeliest reading comes first.
+/// The probabilities of a heteronym are those of its model: they sum to 1 and the likeliest reading comes first.
 #[test]
 fn heteronyms_have_probabilities() {
     let g = Reader::language("en-US").unwrap();
@@ -295,6 +300,29 @@ fn heteronyms_have_probabilities() {
         let all: Vec<f64> = std::iter::once(&w.reading).chain(&w.alternatives).map(|r| r.p).collect();
         assert!(all.len() > 1 && all[0] > 0.9 && all[0] < 1.0, "{text} {all:?}");
         assert!((all.iter().sum::<f64>() - 1.0).abs() < 1e-9, "{text} {all:?}");
+    }
+}
+
+/// p means the same however a word is written, and hardly depends on k.
+#[test]
+fn p_is_how_likely_the_reading_is_right() {
+    let mut g = Readers(HashMap::new());
+    let mut p = |lang: &str, s: &str, at: usize, k: usize| g.get(lang).read(s, k).unwrap()[at].reading.p;
+    // A guessed part keeps its p beside letter names, digits and in the text of another script.
+    assert_eq!(p("ko-KR", "LG에서", 0, 1), p("ko-KR", "엘지에서", 0, 1));
+    assert!(p("en-US", "Grzybowski", 0, 1) < 0.9);
+    assert_eq!(p("zh-CN", "我叫Grzybowski", 2, 1), p("en-US", "Grzybowski", 0, 1));
+    assert!(p("en-US", "3D-Grzybowski", 0, 1) < 1.0);
+    // A heteronym too.
+    assert_eq!(p("zh-CN", "我说bow", 2, 1), p("en-US", "bow", 0, 1));
+    // The CRF gives a known word less than 0.999.
+    assert_eq!(p("de-DE", "Genie", 0, 1), 0.999);
+    // Nothing is guessed in a number, in letter names and in an ending written apart.
+    for (lang, s, at) in [("en-US", "$3.50", 0), ("en-US", "USA", 0), ("en-US", "Bush 's", 1), ("zh-CN", "3.5", 0)] {
+        assert_eq!(p(lang, s, at, 3), 1.0, "{s}");
+    }
+    for (lang, s) in [("fr-FR", "dix enfants"), ("zh-CN", "行"), ("en-US", "Klein"), ("ja-JP", "行")] {
+        assert!((p(lang, s, 0, 1) - p(lang, s, 0, 5)).abs() < 0.02, "{s}");
     }
 }
 

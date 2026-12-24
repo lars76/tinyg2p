@@ -104,11 +104,10 @@ impl Language {
                 Some(Action::Keep) | None => {}
             }
             // The host keeps the vowel of its last vowel letter as the CRF reads it with the enclitic (join.rs).
-            if let Some(h) = self.kept_before_ending(key, &x[0], &host, form, &normal[i..], &clitic) {
+            if let Some(h) = self.kept_vowel(key, &x[0], &host, form, &normal[i..], &clitic) {
                 return Some(self.join(&[h, clitic]));
             }
-            let kept = self.kept_vowel(key, &host, &normal[i..], &clitic);
-            Some(self.join(&[host, kept, clitic]))
+            Some(self.join(&[host, clitic]))
         })
     }
 }

@@ -126,11 +126,11 @@ fn symbol_model() -> Value {
             "rows": packed("你好\t1\t\n点儿\t1\t. r\n长大\t1\t|zhang3 ."),
             "row_cost": 1,
             "blocks": [
-                {"target": "char", "decision": "softmax", "templates": [["A", "char", -1, 0], ["B", "char", 1, 0]],
+                {"target": "char", "decision": "softmax", "templates": [["A", [["char", -1, 0]], 1], ["B", [["char", 1, 0]], 1]],
                  "text": "#长\tchang2 zhang3\t1.0\t0.1\t0.6\nA<LATIN\nB>END"},
-                {"decision": "softmax", "templates": [["A", "char", 1, 0]], "text": "#好\t- hao1\t0\t1\t0\nA>DIGIT"},
-                {"decision": "softmax", "templates": [["A", "stone", 1, 0]], "text": "#不\t- bu2\t0\t1\t0\nA4"},
-                {"target": "unit", "decision": "softmax", "templates": [["A", "char", -1, 0]],
+                {"decision": "softmax", "templates": [["A", [["char", 1, 0]], 1]], "text": "#好\t- hao1\t0\t1\t0\nA>DIGIT"},
+                {"decision": "softmax", "templates": [["A", [["stone", 1, 0]], 1]], "text": "#不\t- bu2\t0\t1\t0\nA4"},
+                {"target": "unit", "decision": "softmax", "templates": [["A", [["char", -1, 0]], 1]],
                  "text": "#长大\t0 1\t1\t1\t0\nA<START"},
                 {"decision": "feet", "feet": {"where": ["3", "3"], "to": "2", "pair": "", "number": ""}}
             ],
@@ -186,7 +186,7 @@ fn text_model() -> Value {
             "rows": packed(TEXT_ROWS),
             "row_cost": 1,
             "blocks": [
-                {"target": "unit", "decision": "softmax", "templates": [["A", "char", 1, 0]],
+                {"target": "unit", "decision": "softmax", "templates": [["A", [["char", 1, 0]], 1]],
                  "text": "#日\t0 1\t0\t1\t0\nA>DIGIT"},
                 {"decision": "chain"}
             ],
@@ -282,15 +282,16 @@ fn unit_decision_picks_a_row_reading() {
     assert_eq!(z.ipa("a长大"), "a ʈʂaŋ˨˩˦ta˥˩");
 }
 
-/// The set atoms bag and wbag give one feature per distinct value, from offset a to the run edge, at most b units. In
+/// A template over b offsets gives one feature per distinct value, from offset a to the run edge. In
 /// block 1 好 reads hao1 when the units after it hold both 不 and 是, and a value seen twice counts once.
 #[test]
-fn set_atoms_give_one_feature_per_value() {
+fn a_template_over_offsets_gives_one_feature_per_value() {
     let block = |tpl: Value, text: &'static str| {
         move |v: &mut Value| v["runs"]["blocks"][1] = json!({"decision": "softmax", "templates": [tpl], "text": text})
     };
     let w = [236, 248, 1, 1, 1, 255];
-    let bag = |a: i32, b: i32| symbol_with(block(json!(["A", "bag", a, b]), "#好\t- hao1\t-1.5\t1\t0\nA不\nA是"), &w);
+    let bag =
+        |a: i32, b: i32| symbol_with(block(json!(["A", [["unit", a, 0]], b]), "#好\t- hao1\t-1.5\t1\t0\nA不\nA是"), &w);
     let z = bag(1, 8).unwrap();
     assert_eq!(z.ipa("好不是"), "xaʊ˥ pu˧˥ ʂɨ˥˩");
     assert_eq!(z.ipa("好是不"), "xaʊ˥ ʂɨ˥˩ pu˥˩");
@@ -300,30 +301,30 @@ fn set_atoms_give_one_feature_per_value() {
     assert_eq!(bag(1, 1).unwrap().ipa("好不是"), "xaʊ˨˩˦ pu˧˥ ʂɨ˥˩");
     assert!(z.ipa("好不,是").starts_with("xaʊ˨˩˦"));
     assert_eq!(bag(-1, 8).unwrap().ipa("不是好"), "pu˧˥ ʂɨ˥˩ xaʊ˥");
-    // wbag: 长 has class 2, a wide class (codec wide 1) that wclass gives as 1. A unit without a class gives none.
-    let wide = |v: &mut Value| {
-        block(json!(["A", "wbag", 1, 8]), "#好\t- hao1\t-0.5\t1\t0\nA1\nA-")(v);
-        v["runs"]["codec"]["wide"] = json!(1);
-    };
-    let z = symbol_with(wide, &w).unwrap();
+    // Classes: 长 has class 2. A unit without a class gives -.
+    let class = block(json!(["A", [["class", 1, 0]], 8]), "#好\t- hao1\t-0.5\t1\t0\nA2");
+    let z = symbol_with(class, &WEIGHTS).unwrap();
     assert_eq!(z.ipa("好长"), "xaʊ˥ ʈʂʰaŋ˧˥");
     assert_eq!(z.ipa("好不"), "xaʊ˨˩˦ pu˥˩");
-    // Refused: cat or pair over a set, a set at offset 0, a negative cap.
+    // Refused: too many offsets, and none.
     let tpls = |t: Value| move |v: &mut Value| v["runs"]["blocks"][1]["templates"] = t;
-    let cat = json!([["A", "bag", 1, 8], ["B", "char", 1, 0], ["C", "cat", 0, 1]]);
-    assert!(symbol_err(tpls(cat)).contains("not sets"));
-    assert!(symbol_err(tpls(json!([["A", "bag", 0, 8]]))).contains("a set starts"));
-    assert!(symbol_err(tpls(json!([["A", "wbag", 1, -1]]))).contains("negative cap"));
+    let far = json!([["A", [["unit", 1, 0]], 1000]]);
+    assert!(symbol_err(tpls(far)).contains("beyond"));
+    assert!(symbol_err(tpls(json!([["A", [["unit", 1, 0]], 0]]))).contains("below 0"));
 }
 
-/// read gives one word per unit. A foreign word (3a) has no reading, so read leaves it out.
+/// read gives one word per unit, with the other readings where a block or the shares chose. A foreign word (3a) has no
+/// reading, so read leaves it out.
 #[test]
 fn read_gives_units() {
     let words = symbols().read("你好不是3a长大", 3).unwrap();
     let got: Vec<(usize, usize, &str)> = words.iter().map(|w| (w.start, w.end, w.reading.ipa())).collect();
     let want = [(0, 6, "ni˧˥xaʊ˨˩˦"), (6, 9, "pu˧˥"), (9, 12, "ʂɨ˥˩"), (14, 20, "ʈʂaŋ˨˩˦ta˥˩")];
     assert_eq!(got, want);
-    assert!(words.iter().all(|w| w.alternatives.is_empty() && w.reading.p == 1.0));
+    let p: Vec<(f64, usize)> = words.iter().map(|w| (w.reading.p, w.alternatives.len())).collect();
+    let block = 1.0 / (1.0 + (-1.0_f64).exp());
+    let want = [(0.5, 1), (block, 1), (1.0, 0), (block, 1)];
+    assert!(p.iter().zip(want).all(|(x, y)| (x.0 - y.0).abs() < 1e-12 && x.1 == y.1), "{p:?}");
     let words = text_reader().read("東京の学校", 1).unwrap();
     let got: Vec<(usize, usize, &str)> = words.iter().map(|w| (w.start, w.end, w.reading.ipa())).collect();
     assert_eq!(got, [(0, 6, "toːkʲoː"), (6, 9, "no"), (9, 15, "ɡakkoː")]);
@@ -467,11 +468,11 @@ fn text_err(change: impl FnOnce(&mut Value)) -> String {
 #[test]
 fn malformed_models_are_errors() {
     let block = |i: usize, key: &'static str, x: Value| move |v: &mut Value| v["runs"]["blocks"][i][key] = x;
-    assert!(symbol_err(block(0, "templates", json!([["A", "nope", 0, 0]]))).contains("unknown variant"));
-    assert!(symbol_err(block(0, "templates", json!([["AB", "char", 0, 0]]))).contains("a character"));
-    assert!(symbol_err(block(0, "templates", json!([["A", "pair", 0, 1]]))).contains("template"));
-    assert!(symbol_err(block(0, "templates", json!([["A", "chars", -2000000000, 2000000000]]))).contains("beyond"));
-    assert!(symbol_err(block(0, "templates", json!([["A", "len", 0, -1]]))).contains("negative cap"));
+    assert!(symbol_err(block(0, "templates", json!([["A", [["nope", 0, 0]], 1]]))).contains("unknown variant"));
+    assert!(symbol_err(block(0, "templates", json!([["AB", [["char", 0, 0]], 1]]))).contains("a character"));
+    assert!(symbol_err(block(0, "templates", json!([["A", [["char", 0, 0]], 129]]))).contains("template"));
+    assert!(symbol_err(block(0, "templates", json!([["A", [["char", -2000000000, 0]], 1]]))).contains("beyond"));
+    assert!(symbol_err(block(0, "templates", json!([["A", [["len", 0, -1]], 1]]))).contains("below 0"));
     assert!(symbol_err(|v| v["runs"]["blocks"][4]["feet"]["where"] = json!(["x", "3"])).contains("tone digits"));
     // A softmax block of target char needs symbols.
     let char_block = |v: &mut Value| v["runs"]["blocks"][1] = json!({"target": "char", "decision": "softmax"});
@@ -479,9 +480,9 @@ fn malformed_models_are_errors() {
     assert!(symbol_err(block(1, "text", json!("#好\t- nope\t0\t1\t0\nA>DIGIT"))).contains("block line"));
     assert!(symbol_err(block(1, "text", json!("#好\t- hao1\t0\t1\nA>DIGIT"))).contains("block line"));
     assert!(symbol_err(block(1, "text", json!("A>DIGIT"))).contains("block line"));
-    // One bias per label or one less.
+    // One bias less than labels.
     assert!(symbol_err(block(1, "text", json!("#好\t- hao1\t\t1\t0"))).contains("block line"));
-    assert!(symbol_err(block(1, "text", json!("#好\t- hao1\t0 0 0\t1\t0"))).contains("block line"));
+    assert!(symbol_err(block(1, "text", json!("#好\t- hao1\t0 0\t1\t0"))).contains("block line"));
     assert!(symbol_err(block(3, "text", json!("#长大\t0 2\t1\t1\t0\nA<START"))).contains("block line"));
     assert!(symbol_err(block(1, "target", json!("word"))).contains("unknown variant"));
     assert!(symbol_err(block(1, "decision", json!("vote"))).contains("unknown variant"));
@@ -500,7 +501,7 @@ fn malformed_models_are_errors() {
     assert!(
         symbol_err(|v| {
             feet("2")(v);
-            v["runs"]["blocks"][4]["templates"] = json!([["A", "char", 1, 0]]);
+            v["runs"]["blocks"][4]["templates"] = json!([["A", [["char", 1, 0]], 1]]);
         })
         .contains("feet block")
     );
@@ -612,7 +613,7 @@ fn malformed_models_are_errors() {
     // An unknown key, atom or row column is named.
     let key = symbol_err(|v| v["runs"]["nope"] = json!(1));
     assert!(key.starts_with("model key `nope`: unknown to this reader"), "{key}");
-    let atom = symbol_err(|v| v["runs"]["blocks"][0]["templates"] = json!([["A", "nope", 0, 0]]));
+    let atom = symbol_err(|v| v["runs"]["blocks"][0]["templates"] = json!([["A", [["nope", 0, 0]], 1]]));
     assert!(atom.starts_with("model name `nope`: unknown to this reader"), "{atom}");
     let column = text_err(|v| v["runs"]["rows"] = json!(packed("東\t1\tトー\t@x")));
     assert!(column.contains("the column \"@x\": unknown to this reader"), "{column}");

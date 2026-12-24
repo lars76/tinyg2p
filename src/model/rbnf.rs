@@ -3,7 +3,7 @@
 //! 1100/100), or x.x for a number with a fraction. Other keys (-x, Inf, NaN, 0.x) are skipped. In a text:
 //! - << writes the quotient by the divisor, >> the remainder, == the number, by the rule's own set or a named one
 //!   (<%name<). >>> writes the remainder by the rule before this one.
-//! - In an x.x rule << writes the integer part, >> the fraction digits one by one (see Rbnf::whole), >>> without
+//! - In an x.x rule << writes the integer part, >> the fraction digits one by one (see Rbnf::spell), >>> without
 //!   spaces.
 //! - [text|other] writes other where the remainder (in an x.x rule the part it holds) is 0, [text] nothing.
 //! - $(cardinal,one{a}other{b})$ writes a where the quotient is 1, else b.
@@ -12,6 +12,7 @@
 //!   before is taken (the rollback of ICU). A decimal format (=0=) has no spelling.
 
 use rustc_hash::FxHashMap;
+use serde::Deserialize;
 
 /// The part of the number a substitution writes.
 #[derive(Clone, Copy, PartialEq)]
@@ -51,12 +52,11 @@ struct Set {
 }
 
 /// The rule sets of a rule text, by name (with its % or %%).
+#[derive(Deserialize, Default)]
+#[serde(try_from = "String")]
 pub struct Rbnf {
     sets: Vec<Set>,
     pub names: FxHashMap<String, usize>,
-    /// The most fraction digits that >> of an x.x rule writes as one number after their leading zeros (3,14 trois
-    /// virgule quatorze, 0,05 zéro virgule zéro cinq). 0: every digit by itself.
-    pub whole: usize,
 }
 
 /// The deepest nesting of rule sets: a deeper spelling (a loop of == rules) has none.
@@ -70,9 +70,10 @@ fn takes(parts: &[Part], t: Take) -> bool {
     })
 }
 
-impl Rbnf {
-    /// The rule sets of text. The error names what is malformed: an unknown rule set, a key or a bracket.
-    pub fn new(text: &str) -> Result<Rbnf, String> {
+impl TryFrom<String> for Rbnf {
+    type Error = String;
+    /// The error names what is malformed: an unknown rule set, a key or a bracket.
+    fn try_from(text: String) -> Result<Rbnf, String> {
         let bad = |what: &str, x: &str| format!("model numbers rules: {what} {x:?}");
         let mut raw: Vec<(String, Vec<(&str, &str)>)> = vec![];
         for chunk in text.split(';') {
@@ -116,18 +117,21 @@ impl Rbnf {
             }
             sets.push(set);
         }
-        Ok(Rbnf { sets, names, whole: 0 })
+        Ok(Rbnf { sets, names })
     }
+}
 
-    /// The words of n by rule set set, with the fraction digits frac (None for an integer), None where the rules give
-    /// none (a decimal format, no rule, a loop).
-    pub fn spell(&self, set: usize, n: u64, frac: Option<&str>) -> Option<String> {
+impl Rbnf {
+    /// The words of n by rule set set, None where the rules give none (a decimal format, no rule, a loop). frac: the
+    /// fraction digits (None for an integer), and the most of them that >> of an x.x rule writes as one number after
+    /// their leading zeros (3,14 trois virgule quatorze, 0,05 zéro virgule zéro cinq). 0: every digit by itself.
+    pub fn spell(&self, set: usize, n: u64, frac: Option<(&str, usize)>) -> Option<String> {
         let mut out = String::new();
         self.write(set, n, frac, 0, &mut out)?;
         Some(out)
     }
 
-    fn write(&self, set: usize, n: u64, frac: Option<&str>, depth: usize, out: &mut String) -> Option<()> {
+    fn write(&self, set: usize, n: u64, frac: Option<(&str, usize)>, depth: usize, out: &mut String) -> Option<()> {
         if depth > DEPTH {
             return None;
         }
@@ -156,7 +160,7 @@ impl Rbnf {
                 Part::Plural(one, other) => out.push_str(if hi == 1 { one } else { other }),
                 Part::Opt(a, b) => {
                     let drop = match frac {
-                        Some(f) => takes(a, Take::Quotient) && n == 0 || takes(a, Take::Remainder) && f.is_empty(),
+                        Some((f, _)) => takes(a, Take::Quotient) && n == 0 || takes(a, Take::Remainder) && f.is_empty(),
                         None => lo == 0,
                     };
                     self.parts(at, if drop { b } else { a }, out)?;
@@ -170,10 +174,10 @@ impl Rbnf {
                     match (take, frac) {
                         (Take::Whole, _) => self.write(own, n, frac, depth, out)?,
                         (Take::Quotient, Some(_)) => self.write(own, n, None, depth, out)?,
-                        (_, Some(f)) => {
+                        (_, Some((f, whole))) => {
                             // Up to whole digits: the leading zeros one by one, then the rest as one number.
                             let rest = f.trim_start_matches('0');
-                            let one = take == Take::Remainder && (1..=self.whole).contains(&f.len());
+                            let one = take == Take::Remainder && (1..=whole).contains(&f.len());
                             let (zeros, last) = if one { (&f[..f.len() - rest.len()], rest) } else { (f, "") };
                             let numbers = zeros.bytes().map(|d| u64::from(d - b'0')).chain(last.parse().ok());
                             for (k, d) in numbers.enumerate() {
@@ -204,7 +208,7 @@ struct At<'a> {
     i: Option<usize>,
     r: &'a Rule,
     n: u64,
-    frac: Option<&'a str>,
+    frac: Option<(&'a str, usize)>,
     depth: usize,
 }
 
@@ -292,8 +296,8 @@ mod tests {
 
     #[test]
     fn each_part_of_the_notation() {
-        let mut r = Rbnf::new(RULES).unwrap();
-        let spell = |r: &Rbnf, set: &str, n: u64, frac: Option<&str>| r.spell(r.names[set], n, frac);
+        let r = Rbnf::try_from(RULES.to_string()).unwrap();
+        let spell = |r: &Rbnf, set: &str, n: u64, frac: Option<(&str, usize)>| r.spell(r.names[set], n, frac);
         for (set, n, want) in [
             ("%n", 0, "zero"),
             ("%n", 21, "twenty-one"),
@@ -321,22 +325,21 @@ mod tests {
             assert_eq!(spell(&r, set, n, None).as_deref(), Some(want), "{set} {n}");
         }
         // The digits of a fraction one by one, with and without spaces, or as one number up to whole digits.
-        assert_eq!(spell(&r, "%n", 3, Some("14")).as_deref(), Some("three point one four"));
-        assert_eq!(spell(&r, "%digits", 3, Some("14")).as_deref(), Some("three.onefour"));
-        r.whole = 2;
-        assert_eq!(spell(&r, "%n", 3, Some("012")).as_deref(), Some("three point zero one two"));
-        assert_eq!(spell(&r, "%n", 3, Some("05")).as_deref(), Some("three point zero five"));
-        assert_eq!(spell(&r, "%n", 3, Some("12")).as_deref(), Some("three point twelve"));
+        assert_eq!(spell(&r, "%n", 3, Some(("14", 0))).as_deref(), Some("three point one four"));
+        assert_eq!(spell(&r, "%digits", 3, Some(("14", 0))).as_deref(), Some("three.onefour"));
+        assert_eq!(spell(&r, "%n", 3, Some(("012", 2))).as_deref(), Some("three point zero one two"));
+        assert_eq!(spell(&r, "%n", 3, Some(("05", 2))).as_deref(), Some("three point zero five"));
+        assert_eq!(spell(&r, "%n", 3, Some(("12", 2))).as_deref(), Some("three point twelve"));
     }
 
     /// A decimal format (=#,##0=) gives no words, nor does a loop. A malformed text does not load.
     #[test]
     fn no_words() {
-        let r = Rbnf::new("%a:\n0: =#,##0=;\n10: x=%a=;\n").unwrap();
+        let r = Rbnf::try_from("%a:\n0: =#,##0=;\n10: x=%a=;\n".to_string()).unwrap();
         assert_eq!(r.spell(0, 5, None), None);
         assert_eq!(r.spell(0, 12, None), None);
         for bad in ["%a:\n0: <%b<;", "%a:\n0: [x;", "%a:\n10: x;\n5: y;"] {
-            assert!(Rbnf::new(bad).is_err(), "{bad}");
+            assert!(Rbnf::try_from(bad.to_string()).is_err(), "{bad}");
         }
     }
 }

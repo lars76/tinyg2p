@@ -3,13 +3,14 @@
 //! 意味着). Other letters and digits form a foreign word, read by another model (Foreign) or left as written. All other
 //! text stays as written. stages/run.rs reads a run, stages/output.rs holds the IPA table.
 
+use crate::dist::Dist;
 use crate::model::Language;
 use crate::model::classes::{APOSTROPHE, Classes, RUN};
 use crate::model::load::{PHONES, bounded, finite, refuse, section, text, unknown, varint};
 use crate::packed::{MAX, Packed};
 use crate::stages::decide::chain::{Chain, ChainFile};
 use crate::stages::decide::{Block, BlockFile};
-use crate::stages::output::{Ctx, Table, table_rows};
+use crate::stages::output::{Table, table_rows};
 use crate::stages::rewritten;
 use crate::stages::run::Run;
 use crate::stages::scan::{LONG, NUMBER, Scan, is_letter, zero_width};
@@ -43,8 +44,10 @@ const _: () = assert!((READING + 1) * LONG * PHONES < MAX);
 pub(crate) type Items = Box<[Box<str>]>;
 /// A word of a run read: its character range, phone items and whether it is bare (stages/run.rs Run::read).
 pub type Unit<'a> = (usize, usize, Vec<Cow<'a, str>>, bool);
-/// The words of a run read, bare ones left out: letter range in the run and reading (Runs::read_units).
-pub type RunUnits = Arc<[(usize, usize, Packed)]>;
+/// A word of a run with its probability and its other readings with theirs (stages/run.rs Run::spread).
+pub type Spread<'a> = (Unit<'a>, f64, Vec<(Vec<Cow<'a, str>>, f64)>);
+/// The words of a run read, bare ones left out: letter range in the run and readings (Runs::read_units).
+pub type RunUnits = Arc<[(usize, usize, Dist)]>;
 
 /// The runs section of the model file. The run characters and the edge and script kinds are in the classes section.
 #[derive(Deserialize)]
@@ -122,8 +125,6 @@ enum CodecFile {
         /// The neutral mark. A tone row sets it on any symbol, and any mark on a symbol that has it. Absent: a tone row
         /// does nothing.
         neutral: Option<char>,
-        /// The first class code of the wide units, which only the atom wclass sees, less wide. Absent: none.
-        wide: Option<u16>,
     },
     Text {
         /// The fold table, [first, last, first target] of equal distance. A unit that is no row reads through it.
@@ -164,6 +165,8 @@ pub struct Symbols {
 pub struct Row {
     pub cost: f64,
     pub readings: Readings,
+    /// The share of each reading in the training text, where the file has it.
+    pub shares: Box<[f64]>,
     pub link: Link,
 }
 
@@ -227,7 +230,7 @@ pub(crate) fn default_symbol(chars: &FxHashMap<char, Char>, c: char) -> u16 {
     chars.get(&c).map_or(NONE, |x| x.default)
 }
 
-/// No word class. A class code at or above codec wide is a wide class (CodecFile wide).
+/// No word class.
 pub const NO_CLASS: u16 = u16::MAX;
 
 pub struct Runs {
@@ -256,8 +259,6 @@ pub enum Codec {
 pub struct SymbolCodec {
     pub syms: Symbols,
     pub chars: FxHashMap<char, Char>,
-    /// The first wide class code (CodecFile wide), NO_CLASS for none.
-    pub wide: u16,
 }
 
 pub struct TextCodec {
@@ -290,7 +291,7 @@ impl Symbols {
             None => 0,
         };
         let rows = table_rows(table)?;
-        refuse(rows.iter().any(|r| r.1 != Ctx::Any), || "model ipa: a context in a symbol table".into())?;
+        refuse(rows.iter().any(|r| !r.1.is_empty()), || "model ipa: a context in a symbol table".into())?;
         let digit = |k: &str| k.ends_with(|c: char| c.is_ascii_digit());
         let marks: Vec<(&str, &Items)> =
             rows.iter().filter(|r| r.0.len() == 1 && digit(r.0)).map(|r| (r.0, &r.2)).collect();
@@ -360,7 +361,7 @@ impl Runs {
         let table = row_columns(text(&f.rows, binary)?, f.row_cost, scale)?;
         let ipa = text(&f.ipa.table, binary)?;
         let codec = match f.codec {
-            CodecFile::Symbols { chars: at, char_symbols, join, neutral, wide } => {
+            CodecFile::Symbols { chars: at, char_symbols, join, neutral } => {
                 let syms = Symbols::new(ipa, join.as_deref(), neutral)?;
                 let chars = char_table(section(&at, "runs: chars", binary)?, &char_symbols, &syms, scale)?;
                 letters.extend(chars.iter().filter(|x| x.1.default != NONE).map(|x| *x.0));
@@ -370,7 +371,7 @@ impl Runs {
                         format!("model row {w:?}: the unit twice")
                     })?;
                 }
-                Codec::Symbols(SymbolCodec { syms, chars, wide: wide.unwrap_or(NO_CLASS) })
+                Codec::Symbols(SymbolCodec { syms, chars })
             }
             CodecFile::Text { fold, conjugation, chain } => {
                 let chain = chain.map(|f| Chain::new(*f, binary).map(Box::new)).transpose()?;
@@ -596,7 +597,7 @@ impl Runs {
     }
 
     /// The words of the run between the marks l and r (stages/run.rs Run::read). nums are the number marks of the key.
-    fn units(&self, l: char, run: &str, r: char, nums: &str) -> Vec<Unit<'_>> {
+    fn units(&self, l: char, run: &str, r: char, nums: &str, n: usize) -> Vec<Spread<'_>> {
         let kind = |c: char| self.scan.kind(c).unwrap_or(0);
         let (cs, at, forms) = self.mapped(run);
         let cs = match &forms {
@@ -610,9 +611,13 @@ impl Runs {
         };
         let marks: Vec<char> = nums.chars().collect();
         let ranges: Vec<(usize, usize)> = marks.as_chunks::<2>().0.iter().map(|&[a, b]| (off(a), off(b))).collect();
-        let mut units = Run::new(self, cs, kind(l), kind(r), &ranges).read();
+        let run = Run::new(self, cs, kind(l), kind(r), &ranges);
+        let mut units = match n {
+            0 => run.read().into_iter().map(|u| (u, 1.0, vec![])).collect(),
+            _ => run.spread(),
+        };
         if let Some(at) = at {
-            units.iter_mut().for_each(|u| (u.0, u.1) = (at[u.0], at[u.1]));
+            units.iter_mut().for_each(|(u, ..)| (u.0, u.1) = (at[u.0], at[u.1]));
         }
         units
     }
@@ -712,7 +717,7 @@ impl Runs {
     /// Read the run of cache key key: the phones of its words joined by the gap. A bare word stands as written with no
     /// gap on either side. Each other word goes to unit too, as its letter range and phones. A foreign word is read by
     /// the first model of foreign that holds it. Without a reading it stands as written and goes to no unit.
-    fn read_with(&self, key: &str, mut unit: impl FnMut(usize, usize, &[Cow<str>])) -> Packed {
+    fn read_with(&self, key: &str, n: usize, mut unit: impl FnMut(usize, usize, Dist)) -> Packed {
         let (l, run, r, nums) = self.scan.parse_key(key);
         let mut gap = self.scan.joined(l);
         let mut phones: Vec<Cow<str>> = vec![];
@@ -721,25 +726,28 @@ impl Runs {
             // An address stays as written.
             let word = run.chars().all(|c| is_letter(c) || c == '-' || self.scan.classes.is(c, APOSTROPHE));
             let other = self.foreign.iter().find(|x| word && x.holds(run)).and_then(|x| x.reader.get());
-            match other.map(|x| x.foreign_word(run)).filter(|x| !x.is_empty()) {
-                Some(read) => {
-                    let start = phones.len();
+            match other.map(|x| x.foreign_word(run, n > 0)).filter(|x| !x.0.is_empty()) {
+                Some((read, p)) => {
                     phones.extend(read.phones().map(|p| Cow::Owned(p.to_string())));
-                    unit(0, run.chars().count(), &phones[start..]);
+                    if n > 0 {
+                        unit(0, run.chars().count(), Dist(vec![(read, p)]));
+                    }
                 }
                 None => phones.push(Cow::Borrowed(run)),
             }
             return Packed::new(&phones);
         }
-        for (a, b, items, bare) in self.units(l, run, r, nums) {
+        for ((a, b, items, bare), p, others) in self.units(l, run, r, nums, n) {
             if gap && !bare {
                 phones.push(Cow::Borrowed(&self.gap));
             }
             gap = !bare;
             let start = phones.len();
             phones.extend(items);
-            if !bare {
-                unit(a, b, &phones[start..]);
+            if !bare && n > 0 {
+                let pick = Packed::new(&phones[start..]);
+                let mix = others.into_iter().map(|(x, q)| (Packed::new(&x), q));
+                unit(a, b, Dist::new(pick.clone(), p, std::iter::once((pick, p)).chain(mix), n));
             }
         }
         Packed::new(&phones)
@@ -747,23 +755,29 @@ impl Runs {
 
     /// Read the run of cache key key (read_with).
     pub fn read(&self, key: &str) -> Packed {
-        self.read_with(key, |_, _, _| {})
+        self.read_with(key, 0, |_, _, _| {})
     }
 
     /// read, and the words that are not bare: their letter ranges in the run and readings.
-    pub fn read_units(&self, key: &str) -> (Packed, RunUnits) {
+    pub fn read_units(&self, key: &str, n: usize) -> (Packed, RunUnits) {
         let mut out = vec![];
-        let r = self.read_with(key, |a, b, phones| out.push((a, b, Packed::new(phones))));
+        let r = self.read_with(key, n, |a, b, d| out.push((a, b, d)));
         (r, out.into())
     }
 
     /// The units of a run at s[start..end]: their byte ranges in s and readings. A unit spans from its first letter to
     /// the next letter of the run, so a zero-width character is in the span of the unit before it and read drops it as
     /// ipa does.
-    pub fn unit_words(&self, s: &str, start: usize, end: usize, units: &RunUnits) -> Vec<(usize, usize, Packed)> {
+    pub fn unit_words<'a>(
+        &self,
+        s: &str,
+        start: usize,
+        end: usize,
+        units: &'a RunUnits,
+    ) -> Vec<(usize, usize, &'a Dist)> {
         let at: Vec<usize> =
             s[start..end].char_indices().filter(|x| !zero_width(x.1)).map(|x| start + x.0).chain([end]).collect();
-        units.iter().map(|(a, b, p)| (at[*a], at[*b], p.clone())).collect()
+        units.iter().map(|(a, b, p)| (at[*a], at[*b], p)).collect()
     }
 }
 
@@ -871,7 +885,7 @@ fn symbol_row(w: &str, cost: f64, rest: &str, chars: &FxHashMap<char, Char>, sym
             return Err(unknown(&format!("row {w:?}: the column {x:?}")));
         }
     }
-    Ok(Row { cost, readings: Readings::Symbols { sym, tones, class }, link: Link::Free })
+    Ok(Row { cost, readings: Readings::Symbols { sym, tones, class }, shares: [].into(), link: Link::Free })
 }
 
 /// The rows of the text codec and its word starts. A lemma row (column %k) is expanded into the forms of class k: per
@@ -889,7 +903,11 @@ fn text_rows(
     rows: &mut FxHashMap<Box<str>, Row>,
 ) -> Result<FxHashMap<Box<str>, Box<[usize]>>, String> {
     let folded = |w: &str| -> String { w.chars().map(|c| fold_char(fold, c).unwrap_or(c)).collect() };
-    let row = |cost: f64, text: Vec<Box<str>>, link: Link| Row { cost, readings: Readings::Text(text), link };
+    let row = |cost: f64, rs: Vec<(Box<str>, f64)>, link: Link| {
+        let sum: f64 = rs.iter().map(|x| x.1).sum();
+        let shares = if rs.len() > 1 { rs.iter().map(|x| x.1 / sum).collect() } else { [].into() };
+        Row { cost, readings: Readings::Text(rs.into_iter().map(|x| x.0).collect()), shares, link }
+    };
     let mut lemmas = vec![];
     let mut starts: FxHashMap<Box<str>, Box<[usize]>> = FxHashMap::default();
     for (w, cost, rest) in table {
@@ -939,7 +957,7 @@ fn text_rows(
             Some(_) if link != Link::Free => return Err(format!("model row {w:?}: a lemma row with a link")),
             Some(k) => lemmas.push((w, cost, rs, k)),
             None => {
-                let rd = rs.into_iter().map(|(r, _)| r.into()).collect();
+                let rd = rs.into_iter().map(|(r, s)| (r.into(), s)).collect();
                 if rows.insert(w.into(), row(cost * scale, rd, link)).is_some() {
                     return Err(format!("model row {w:?}: the unit twice"));
                 }
@@ -1009,12 +1027,13 @@ fn text_rows(
     for (w, mut g) in forms {
         let tot = g.iter().fold(0.0, |s, x| s + x.1);
         g.sort_by(|a, b| b.1.total_cmp(&a.1));
-        let rd: Vec<Box<str>> = g.into_iter().filter(|x| x.1 / tot >= 0.01).take(4).map(|x| x.0.into()).collect();
+        let rd: Vec<(Box<str>, f64)> =
+            g.into_iter().filter(|x| x.1 / tot >= 0.01).take(4).map(|x| (x.0.into(), x.1)).collect();
         if !(tot > 0.0 && tot.is_finite()) || rd.is_empty() {
             return Err(format!("model lemma rows: the form {w} has no reading with a probability"));
         }
         let n = starts.get(w.as_str()).map_or(0, |s| s.len());
-        if rd.iter().any(|r| r.matches(' ').count() != n) {
+        if rd.iter().any(|r| r.0.matches(' ').count() != n) {
             return Err(format!("model lemma rows: the form {w}, a reading without its word starts"));
         }
         // The cost rounded to 1 decimal as Python's float(f"{x:.1f}").
