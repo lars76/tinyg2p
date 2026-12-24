@@ -312,13 +312,12 @@ impl Letters<'_> {
     }
 
     /// The bytes of the longest item of items at the start of after, one whitespace character first at most. An item
-    /// matches as a whole word, unless it ends in a glue character or a sign (5%的). "*" matches any word, "*U" one that
-    /// starts with a capital, both with length 0.
+    /// matches as a whole word, unless it ends in a glue character or a sign (5%的). "*U" matches any word that starts
+    /// with a capital, with length 0.
     fn starts(&self, after: &str, items: &[impl AsRef<str>]) -> Option<usize> {
         let sp = after.chars().next().filter(|&c| space(c)).map_or(0, char::len_utf8);
         let r = &after[sp..];
         let fits = |w: &str| match w {
-            "*" => r.starts_with(is_letter),
             "*U" => r.starts_with(char::is_uppercase),
             _ => r.starts_with(w) && (!w.ends_with(|c| self.glued(c)) || !r[w.len()..].starts_with(|c| self.glued(c))),
         };

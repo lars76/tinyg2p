@@ -28,6 +28,9 @@ es-ES	Kovačević y Modrić	kobaˈtʃebitʃ i ˈmodɾitʃ
 es-ES	Mercè y Valencià, Pròsper	meɾˈθe i balenˈθja, ˈpɾospeɾ
 # Four or more equal letters, or three at the end of a word, become two if that word is held, else one.
 de-DE	sooo AMEEEEN #OlafScholz	ˈzoː ˈaːmən #ˈoːlafˈʃɔlts
+# A word after # in camel case is read by its parts, but whole if the exception list holds it.
+de-DE	#YouTube	#ˈjuːtjuːp
+en-US	#PayPal	#ˈpeɪpæl
 # One to three lower-case letters in brackets right after a word are not read.
 de-DE	Student(inn)en und Arbeits(un)recht	ʃtuˈdɛnt(inn)en ʊnt ˈaʁbaɪts(un)ˈʁɛçt
 # An English 's after a space takes the form of the ending for the word before it on the same line.
@@ -184,6 +187,12 @@ de-DE	Main-Taunus-Kreis	maɪnˈtaʊnʊskʁaɪs
 # Any other English hyphen word takes the sounds of its parts and one stress.
 en-US	face-to-face and to-do and land-use	feɪstuːˈfeɪs ənd tuːˈduː ənd lændˈjuːs
 en-US	wi-fi	ˈwaɪfaɪ
+# A part of several words that the model knows as a hyphen word is read as one.
+fr-FR	des U-17	dez ydisɛt
+de-DE	des Europacup-Play-offs	dɛs ɔʏˈʁoːpakapplɛɪɔfs
+# The model holds the hyphen words that it reads right only whole, also as words with capitals.
+de-DE	Magen-Darm-Trakt	ˈmaːɡəndaʁmtʁakt
+de-DE	Syntagma-Platz	zʏnˈtaɡmaplats
 # English 's and the plural s of an abbreviation read as z, s or ɪz.
 en-US	UK's CBS's LLMs Israel's it's	juːˈkeɪz siːbiːˈɛsɪz ɛlɛlˈɛmz ˈɪzɹiəlz ɪts
 en-US	LDAP and GUIs	ˈɛldæp ənd ˈɡuːiz
@@ -251,6 +260,8 @@ en-US	my cousin-in-law	maɪ ˈkəzənɪnlɔ
 # German acronyms spelled or read as a word, and their plurals
 de-DE	die OSZE und die StVO	diː oːɛstsɛtˈeː ʊnt diː ɛsteːfaʊˈoː
 de-DE	LED, LEDs, BIOS	ɛleːˈdeː, ɛleːˈdeːs, ˈbiːos
+# A plural after a sibilant takes its own syllable.
+de-DE	Offices	ˈɔfɪsɪs
 # English hyphen words with a letter or function words
 en-US	K-pop, state-of-the-art, up-to-date, by-product, 12-round	ˈkeɪpɑp, steɪtəvðɪˈɑɹt, əptəˈdeɪt, ˈbaɪpɹɑdəkt, ˈtwɛlvɹaʊnd
 # French elided acronyms
@@ -349,6 +360,9 @@ de-DE	Der Sponsor hat gesponsert.	deːɐ ˈspɔnzoːɐ hat ɡəˈspɔnzɐt.
 de-DE	D-Day und B-Jugend	ˈdiːdɛɪ ʊnt ˈbeːjuːɡənt
 # German compound seams: s+s, d+sch, t+sch, nk+m must not merge
 de-DE	Messergebnis, Handschuhe, Gutschein, Trinkmilch	ˈmɛsɛɐɡeːpnɪs, ˈhantʃuːə, ˈɡuːtʃaɪn, ˈtʁɪŋkmɪlç
+# A split wins only where its parts are clearly more probable than the whole word.
+de-DE	Dreiviertelmehrheit	dʁaɪˈfɪʁtəlmeːɐhaɪt
+de-DE	Hochplateaus	ˈhoːxplatoːs
 # English tear, close, produce, refuse
 en-US	She has a tear in her eye.	ʃi ˈhæz ə ˈtɪɹ ɪn həɹ ˈaɪ.
 en-US	local produce	ˈloʊkəl ˈpɹoʊduːs
@@ -841,6 +855,10 @@ en-US	from 9am-5pm	fɹəm ˈnaɪn eɪˈɛm tə ˈfaɪv piːˈɛm
 en-US	press F1-F6	ˈpɹɛs ˈɛf ˈwən tuː ˈɛf ˈsɪks
 es-ES	20%-30%	ˈbejnte poɾ ˈθjento a ˈtɾejnta poɾ ˈθjento
 zh-CN	10%-20%	paɪ˨˩˦fən˥ʈʂɨ˥ ʂɨ˧˥ ʈʂɨ˥˩ paɪ˨˩˦fən˥ʈʂɨ˥ ə˞˥˩ʂɨ˧˥
+# An ordinal sign after a number that stays as written stays too.
+pt-BR	Artigo 2.1.º	aʁˈtʃiɡu 2.1.º
+# A word that touches the number before it is no elided unit.
+fr-FR	en 2024D’après un bilan	ɑ̃ dø mil vɛ̃tkatʁə dapʁɛ ɛ̃ bilɑ̃
 # am and pm that touch the number, also after a time, and No. as a word or before a number.
 en-US	at 7:15pm (EST)	ət ˈsɛvən fɪfˈtiːn piːˈɛm (iːɛsˈtiː)
 en-US	No. 2 in the world	ˈnəmbəɹ ˈtuː ɪn ðə ˈwəɹld
@@ -1245,6 +1263,15 @@ it-IT	É vero, be', era il 15/03/1906.	ˈɛ ˈvero, ˈbɛ, ˈɛra il ˈkwinditʃ
 ko-KR	컴퓨터가 1대 있고 1만 원이 남았다.	kʰʌmpʰjutʰʌka hantɛ itk͈o man wʌni namatt͈a.
 
 # == Words in context: weak forms, liaison, homographs
+# A closing quote before a letter or digit is an apostrophe and does not end the sentence.
+en-US	the class of ’61	ðə ˈklæs əv ’sɪkstiˈwən
+en-US	one of ’em	ˈwən əv ’əm
+# A rule for one word goes before the rules for all words.
+de-DE	Du kommst jetzt mit.	duː ˈkɔmst ˈjɛtst ˈmɪt.
+fr-FR	La neutralité de ton est cruciale.	la nøtʁalite də tɔ̃ ɛ kʁysjal.
+ko-KR	열 살 때 기타 치는 법	jʌl s͈al t͈ɛ kitʰa tɕʰinɯn pʌp
+# A single capital at the start of a sentence is the same word to a rule.
+it-IT	A me lo puoi dire.	a ˈme lo ˈpwɔj ˈdire.
 # A line break after a stop and before a capital bounds the context, since a long text may be cut there (blessed).
 # No cut before a list number (present) or in a comment.
 en-US	He must. Www.x.com. blessed are the poor.	hi ˈməst. Www.x.com. ˈblɛsɪd əɹ ðə ˈpʊɹ.
@@ -1626,6 +1653,8 @@ ja-JP	二〇一一年	ɲiseɴdʑɯːitɕineɴ
 ja-JP	数千万円	sɯː seɴmaɴeɴ
 ja-JP	八千代市	jatɕijo ɕi
 ja-JP	十二分に	dʑɯːɲibɯɴ ɲi
+# A kanji numeral stays where the number pass reads only a part of it.
+ja-JP	One百二十億ドル	waɴ çakɯɲi dʑɯːokɯ doɾɯ
 # Latin words of the run models are read with en-US or en-GB. Other scripts stay as written.
 zh-CN	签署RCEP，GDP增长，A股和B站，Lyft表示	tɕʰjɛn˥ʂu˨˩˦ ɑɹsiːiːˈpiː，dʒiːdiːˈpiː tsəŋ˥ʈʂaŋ˨˩˦，ˈeɪ ku˨˩˦ xɤ˧˥ ˈbiː ʈʂan˥˩，ˈlɪft pjaʊ˨˩˦ʂɨ˥˩
 zh-CN	由穆雷（Jamal Murray）领军，莫斯科（Москва）	joʊ˧˥ mu˥˩ leɪ˧˥（dʒəˈmɑl ˈməɹi）liŋ˨˩˦tɕyn˥，mwo˥˩sɨ˥kʰɤ˥（Москва）
@@ -1974,6 +2003,8 @@ ja-JP	数キロ先	sɯː kiɾo saki
 ja-JP	何センチですか。	naɴseɴtɕi desɯ ka。
 ja-JP	漢字（かんじ）	kaɴdʑi
 ja-JP	沁（し）み入る月（ムーン）	ɕimiiɾɯ tsɯki（mɯːɴ）
+# A number in brackets is no reading of the character before them.
+ja-JP	午後（5）	ɡoɡo（ɡo）
 ja-JP	1人と2人	çitoɾi to ɸɯtaɾi
 ja-JP	20歳	hatatɕi
 ja-JP	一日三回	itɕiɲitɕi saɴkai

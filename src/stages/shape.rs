@@ -174,11 +174,10 @@ impl Language {
         let w = &k.text[k.lead.len()..];
         let bare = w.strip_suffix('.').unwrap_or(w);
         let written = self.straight(bare);
-        // Two or three letters without a vowel (250 ml) read by word if held (also dotless, 5 pm) or with a capital.
+        // One letter with an apostrophe or hyphen after it (20 m-) reads by word if held or with a capital.
         if written.chars().count() > 1 {
-            let held =
-                [self.straight(w), written].iter().any(|k| self.entry(k).is_some() || self.dotless.contains_key(k));
-            let symbol = !held && !bare.chars().any(char::is_uppercase) && !self.has_vowel_letter(bare);
+            let symbol =
+                self.entry(&written).is_none() && !bare.chars().any(char::is_uppercase) && !self.has_vowel_letter(bare);
             return Some(if symbol { Step::Done(m.sure(Packed::empty())) } else { Step::Again(w.to_string()) });
         }
         // One letter reads its entry, after whitespace first with its dot (1990 p. 45), else empty.
