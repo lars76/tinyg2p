@@ -1,5 +1,5 @@
-//! Stage 9, context rules: the reading a word takes before its next word (French les amis, English the apple), or the
-//! onset it gives its next word (Korean 할 수 hal s͈u). The rules are data (section context). Walk applies them.
+//! Stage 9, context rules: the reading a word takes before its next word (les amis, the apple), or the
+//! onset it gives its next word (할 수 hal s͈u). The rules are data (section context). Walk applies them.
 //! - Target: the word a rule tests. prev and next stand right before and after it.
 //! - Bound: what stands between two words. Chain: the words a rule may bridge, up to a Break or stronger bound.
 //! - Set: a named word list, or a phone class, a list of phones that holds next by its first phone and target and prev
@@ -134,7 +134,7 @@ pub type PairMap = FxHashMap<Box<str>, FxHashMap<Box<str>, (Packed, Packed)>>;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ContextFile {
-    /// Set name to its words, all lower case or a single capital (English I). A member -able is an ending, - alone
+    /// Set name to its words, all lower case or a single capital (I). A member -able is an ending, - alone
     /// holds every word with a reading. VOWEL, BREAK, PAUSE, STOP, START and NUMBER are built in and may not be
     /// defined.
     sets: FxHashMap<String, Vec<String>>,
@@ -559,7 +559,7 @@ impl<'a> Walk<'a> {
         (target, next): (Bits, Bits),
     ) -> (Option<(Held<'a>, Option<Packed>)>, bool) {
         // The held word sees the pushed word only across a clean gap, else its chain ends. The bits of a word follow
-        // the reading it takes (a one-phone Korean word with a new onset has a new last phone).
+        // the reading it takes (a one-phone word with a new onset has a new last phone).
         let cl = &*self.lang.classes;
         let (out, onset) = match self.held.take() {
             Some(h) => {

@@ -50,7 +50,7 @@ impl Language {
             return m.push(&[self.reading(m, &normal[i + 1..])], |x| {
                 let rest = &x[0];
                 let phones: Vec<&str> = rest.phones().collect();
-                // A mark at the start of the rest moves before the onset of the whole (Italian l'anima lˈanima).
+                // A mark at the start of the rest moves before the onset of the whole (l'anima lˈanima).
                 let Some(mark) = phones.first().filter(|p| self.marks.is(p)) else {
                     return (!rest.is_empty()).then(|| self.join(&[c.clone(), rest.clone()]));
                 };

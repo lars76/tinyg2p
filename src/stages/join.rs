@@ -51,7 +51,7 @@ pub(crate) fn onset(
 
 impl Language {
     /// The host before its enclitic with its last written vowel read, if that vowel and the letters after it are silent
-    /// and the host ends in two consonant phones and a consonant follows (French semble-t-il sɑ̃blətil, montre-le,
+    /// and the host ends in two consonant phones and a consonant follows (semble-t-il sɑ̃blətil, montre-le,
     /// semblent-ils sɑ̃blətil, restent-elles ʁɛstətɛl, but aime-t-il ɛmtil), else None. The consonant is the liaison
     /// phone if a form rule fired, else the first phone of the clitic.
     pub(crate) fn kept_vowel(

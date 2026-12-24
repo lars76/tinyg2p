@@ -12,7 +12,7 @@ use crate::packed::Packed;
 use crate::stages::BEAM;
 use crate::stages::context::{Bits, Walk, apart};
 use crate::stages::heteronym::Text;
-use crate::stages::scan::{NUMBER, Token, cut_at, is_letter, line_breaks, scan, space, zero_width};
+use crate::stages::scan::{LONG, NUMBER, Token, cut_at, is_letter, line_breaks, scan, space, zero_width};
 pub(crate) use cache::Cache;
 use cache::{Choices, Slot, trim};
 use pool::{map, pool};
@@ -173,18 +173,16 @@ impl<'a> Composed<'a> {
         // The letters of a Roman numeral that no rule read (XIV2) stay as written.
         let named = |w: &str| match &lang.runs {
             Some(r) => w.chars().all(|c| letter(c) || r.foreign.iter().any(|x| x.holds(c.encode_utf8(&mut [0; 4])))),
+            None if w.chars().nth(LONG).is_some() => false,
             None => w.chars().all(letter) && (w.chars().count() == 1 || !lang.word(w).is_empty()),
         };
         let romans = lang.numbers.as_ref().and_then(|x| x.romans(&self.text, &|w| lang.roman_value(w)));
         let n = self.replaced(romans, false);
         let numbers = lang.numbers.as_ref().and_then(|x| x.rewrite(&n.text, &run, &first, &named));
         let n = n.replaced(numbers, false);
-        let free = |n: &Composed, a: usize, b: usize| {
-            n.changed.get(n.changed.partition_point(|x| x[1] <= a)).is_none_or(|x| x[0] >= b)
-        };
-        let glosses = lang.runs.as_ref().and_then(|r| r.glosses(&n.text, |a, b| free(&n, a, b)));
+        let glosses = lang.runs.as_ref().and_then(|r| r.glosses(&n.text, |a, b| n.number(a, b).is_none()));
         let n = n.replaced(glosses, true);
-        let spelled = lang.spell.as_ref().and_then(|x| x.rewrite(&n.text, |a, b| free(&n, a, b)));
+        let spelled = lang.spell.as_ref().and_then(|x| x.rewrite(&n.text, |a, b| n.number(a, b).is_none()));
         n.replaced(spelled, true)
     }
 

@@ -7,7 +7,7 @@ use crate::model::{HyphenStress, Language, LetterName, respelled};
 use crate::packed::Packed;
 use crate::stages::context::Bound;
 use crate::stages::lookup::first_case;
-use crate::stages::scan::{Key, joiner, single_capital};
+use crate::stages::scan::{Key, single_capital};
 use std::cell::OnceCell;
 
 /// How often the stress of a hyphen word with two or more stressed parts is right (hyphen_parts).
@@ -56,9 +56,8 @@ struct Word {
     capitals: bool,
 }
 
-/// A key that shape reads, whole (raw) and in its parts. Its chain form and its word are made on first use.
+/// A key that shape reads, in its parts. Its chain form and its word are made on first use.
 struct Piece<'a> {
-    raw: &'a str,
     key: Key<'a>,
     chain: OnceCell<String>,
     word: OnceCell<Word>,
@@ -78,7 +77,7 @@ impl Piece<'_> {
 impl Language {
     /// Read one word in mode m (dist.rs): by the first rule that applies, else by the guesser.
     pub(crate) fn reading<M: Mode>(&self, m: &M, raw: &str) -> M::R {
-        let p = Piece { raw, key: Key::new(raw, &self.classes), chain: OnceCell::new(), word: OnceCell::new() };
+        let p = Piece { key: Key::new(raw, &self.classes), chain: OnceCell::new(), word: OnceCell::new() };
         for rule in Self::rules::<M>() {
             match rule(self, m, &p) {
                 Some(Step::Done(r)) => return r,
@@ -89,11 +88,10 @@ impl Language {
         self.guessed(m, &p)
     }
 
-    /// The rules of shape, in the order they are tried. The first six look at the key with its marks, the others at its
+    /// The rules of shape, in the order they are tried. The first five look at the key with its marks, the others at its
     /// word.
-    fn rules<M: Mode>() -> [Rule<M>; 22] {
+    fn rules<M: Mode>() -> [Rule<M>; 21] {
         [
-            Self::joined_mark,
             Self::chain_row,
             Self::capital_chain,
             Self::capitals_line,
@@ -136,15 +134,6 @@ impl Language {
             normal,
             lower,
         }
-    }
-
-    /// Drop joiners and the mark of a joined ending (joined). Another mark stays, and the CRF skips it (Haus:tür).
-    fn joined_mark<M: Mode>(&self, _: &M, p: &Piece<'_>) -> Option<Step<M::R>> {
-        let drop = |&(j, c): &(usize, char)| joiner(c) || self.joined(p.raw, j);
-        p.raw
-            .char_indices()
-            .any(|x| drop(&x))
-            .then(|| Step::Again(p.raw.char_indices().filter(|x| !drop(x)).map(|x| x.1).collect()))
     }
 
     /// A chain by its entry (z.B., e.g., E.g., on a line in capitals in any case, scan.rs chains).
@@ -488,7 +477,7 @@ impl Language {
     }
 
     /// Whether w, two capitals, is spelled although the exception list holds it in lower case: the list holds only
-    /// that, as an unstressed word (Italian AI, English IT), and w is no Roman numeral. scan.rs scan excepts it next to
+    /// that, as an unstressed word (AI, IT), and w is no Roman numeral. scan.rs scan excepts it next to
     /// another word in capitals (CAPO DI LEUCA).
     pub(crate) fn spelled_caps(&self, w: &str) -> bool {
         let mut cs = w.chars();
@@ -678,7 +667,7 @@ impl Language {
     }
 
     /// Whether w is a Roman numeral in standard form, in two or more letters (XIV, not V), or in one before an ending
-    /// of roman_endings (French Ier).
+    /// of roman_endings (Ier).
     fn roman(&self, w: &str) -> bool {
         let (base, suffix) = match self.roman_endings.iter().find(|e| w.len() > e.len() && w.ends_with(e.as_str())) {
             Some(e) => (&w[..w.len() - e.len()], true),

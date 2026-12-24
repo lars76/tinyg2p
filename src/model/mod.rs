@@ -123,7 +123,7 @@ impl Respell {
 }
 
 /// The forms of a letter's name in a spelled word: 1 for every place, 2 for an inner and the last letter, 4 for the
-/// same two, then the two after an open name (Italian PD p i d ˈ d i).
+/// same two, then the two after an open name (PD p i d ˈ d i).
 pub struct LetterName {
     pub forms: Vec<Box<[String]>>,
     pub open: bool,
@@ -169,18 +169,18 @@ pub struct Language {
     pub hyphen: Option<Hyphen>,
     /// Phone to the one it becomes where its part of a word loses the stress (ɔ to o, dopo-gara).
     pub unstressed: FxHashMap<String, String>,
-    /// Endings after a Roman numeral that keep it a numeral (French XIXe, Ier).
+    /// Endings after a Roman numeral that keep it a numeral (XIXe, Ier).
     pub roman_endings: Vec<String>,
     /// The letters of the Roman numerals and their values, the highest value first (I 1, V 5, X 10), empty for a
     /// language that reads none (shape.rs roman).
     pub roman_numerals: Vec<(char, u32)>,
-    /// Letter sequences that the guesser reads as another sequence, in file order (Spanish ff of Affleck as f).
+    /// Letter sequences that the guesser reads as another sequence, in file order (ff of Affleck as f).
     pub respell: Vec<Respell>,
-    /// Marks after which a run is an ending, not a word (French · of inclusive writing).
+    /// Marks after which a run is an ending, not a word (· of inclusive writing).
     pub ending_marks: Vec<char>,
-    /// A mark and the ending after it that join a word, the mark dropped (German Kolleg*innen, eine:n).
+    /// A mark and the ending after it that join a word, the mark dropped (Kolleg*innen, eine:n).
     pub joined_endings: Vec<String>,
-    /// The joined endings that also join before lower-case letters (German Täter*innenschutz).
+    /// The joined endings that also join before lower-case letters (Täter*innenschutz).
     pub joined_middles: Vec<String>,
     /// The Unicode scripts of the alphabet, whose letters the language reads (scan.rs scan).
     pub scripts: FxHashSet<Script>,

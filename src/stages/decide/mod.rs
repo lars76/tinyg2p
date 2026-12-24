@@ -1,12 +1,10 @@
-//! Stage 6, decide: the decisions inside a run. Blocks run in file order. A block has a target kind, templates,
-//! headers:
-//! - Targets: char (each character with a symbol, the default) or unit (each unit that is a row).
-//! - A softmax block has weighted features (weighted.rs). Beyond the run a value is < or > and the edge kind (class
-//!   and kinds give e). The best label (the first on a tie) is taken if its probability is at least min_p.
-//! - Labels: - keeps, r merges into the symbol before, a symbol sets it (through the unit's tone row), and for a unit
-//!   the index of a reading of its row. The targets of one header are decided on the run as it is, then changed
-//!   together.
-//! - Decision chain has no templates or headers. It runs the chain path (chain.rs).
+//! Stage 6, decide: the decisions inside a run. Blocks run in file order:
+//! - Decision softmax has weighted features (weighted.rs). Its targets are each character with a symbol (char, the
+//!   default) or each unit that is a row (unit). Beyond the run a value is < or > and the edge kind (class and kinds
+//!   give e). The best label (the first on a tie) is taken if its probability is at least min_p.
+//! - Labels: - keeps, r merges into the symbol before, a symbol sets it, and for a unit the index of a reading of its
+//!   row. The targets of one header are decided on the run as it is, then changed together.
+//! - Decision chain runs the chain path (chain.rs).
 //! - Decision feet (symbol codec, at most one block) is the 3-3 sandhi by feet. In a stretch without an edge a foot is
 //!   first a "pair" character unit with the unit after it, then the other one-character units two by two from the left.
 //!   A single one left joins the foot before it. Before tone where[1] a syllable of tone where[0] takes tone "to": in
@@ -24,19 +22,21 @@ use rustc_hash::FxHashMap;
 use serde::Deserialize;
 use std::fmt::Write;
 
+/// A block by its decision.
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct BlockFile {
-    #[serde(default)]
-    target: Target,
-    decision: Decision,
-    #[serde(default)]
-    templates: Vec<Template<Kind>>,
-    /// The headers and feature rows (weighted.rs).
-    #[serde(default)]
-    text: String,
-    #[serde(default)]
-    feet: Option<FeetFile>,
+#[serde(tag = "decision", rename_all = "lowercase", deny_unknown_fields)]
+pub enum BlockFile {
+    Softmax {
+        #[serde(default)]
+        target: Target,
+        templates: Vec<Template<Kind>>,
+        /// The headers and feature rows (weighted.rs).
+        text: String,
+    },
+    Chain {},
+    Feet {
+        feet: FeetFile,
+    },
 }
 
 /// The rule of a feet block: the two tones, the tone it sets, the pairing characters and the number characters.
@@ -50,7 +50,7 @@ pub struct FeetFile {
     number: String,
 }
 
-struct Feet {
+pub struct Feet {
     at: (u8, u8),
     to: u8,
     pair: Vec<char>,
@@ -59,23 +59,15 @@ struct Feet {
 
 #[derive(Clone, Copy, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "lowercase")]
-enum Target {
+pub enum Target {
     #[default]
     Char,
     Unit,
 }
 
-#[derive(PartialEq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum Decision {
-    Softmax,
-    Chain,
-    Feet,
-}
-
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "lowercase")]
-enum Kind {
+pub enum Kind {
     Char,
     /// The unit, with @offset at 0.
     Unit,
@@ -103,60 +95,54 @@ enum Kind {
 
 /// The label of a header (module docs): the index of a reading for a unit target, else a change of a symbol.
 #[derive(Clone, Copy, PartialEq)]
-enum Label {
+pub enum Label {
     Reading(usize),
     Keep,
-    Merge,
     Symbol(u16),
 }
 
-pub struct Block {
-    target: Target,
-    /// softmax, chain or feet (module docs).
-    decision: Decision,
-    model: Weighted<Kind, Label>,
-    feet: Option<Feet>,
+pub(crate) enum Block {
+    Softmax(Target, Weighted<Kind, Label>),
+    Chain,
+    Feet(Feet),
 }
 
 impl Block {
     /// Whether a template reads the written numbers (num), so a run needs its number marks (Runs::number_marks).
-    pub fn reads_numbers(&self) -> bool {
-        self.model.templates.iter().any(|t| t.1.iter().any(|x| matches!(x.0, Kind::Num)))
+    pub(crate) fn reads_numbers(&self) -> bool {
+        let num = |t: &Template<Kind>| t.1.iter().any(|x| matches!(x.0, Kind::Num));
+        matches!(self, Block::Softmax(_, model) if model.templates.iter().any(num))
     }
 
-    pub fn new(
+    /// The block of f, its weights cut off the front of weights.
+    pub(crate) fn new(
         f: BlockFile,
-        wb: &[u8],
-        at: &mut usize,
+        weights: &mut &[u8],
         binary: &FxHashMap<String, &[u8]>,
         m: &Runs,
     ) -> Result<Block, String> {
-        let (target, chain) = (f.target, f.decision == Decision::Chain);
-        let path = matches!(&m.codec, Codec::Text(TextCodec { chain: Some(_), .. }));
-        refuse(target == Target::Unit && f.decision != Decision::Softmax, || {
-            "model block: target unit needs decision softmax".into()
-        })?;
-        if chain && (!f.templates.is_empty() || !f.text.is_empty() || !path) {
-            return Err("model block: a chain block has no templates or headers, and a chain path".into());
-        }
-        refuse(f.decision == Decision::Softmax && target == Target::Char && m.symbols().is_none(), || {
-            "model block: a softmax block of target char needs the symbol codec".into()
-        })?;
-        let feet = match (f.feet, f.decision == Decision::Feet) {
-            (None, false) => None,
-            (Some(r), true) => {
+        let (target, templates, headers) = match f {
+            BlockFile::Softmax { target, templates, text } => (target, templates, text),
+            BlockFile::Chain {} => {
+                let path = matches!(&m.codec, Codec::Text(TextCodec { chain: Some(_), .. }));
+                refuse(!path, || "model block: a chain block needs a chain path".into())?;
+                return Ok(Block::Chain);
+            }
+            BlockFile::Feet { feet: r } => {
                 // A tone: one digit, else 0.
                 let tone = |s: &str| if s.len() == 1 { tone_digit(s) } else { 0 };
                 let (at, to) = ((tone(&r.at.0), tone(&r.at.1)), tone(&r.to));
-                let plain = f.templates.is_empty() && f.text.is_empty();
-                let one = m.blocks.iter().all(|b| b.feet.is_none());
-                let bad = "model block: a feet block has the symbol codec, no templates or headers, and is alone";
-                refuse(!plain || m.symbols().is_none() || !one, || bad.into())?;
+                refuse(m.symbols().is_none() || m.blocks.iter().any(|b| matches!(b, Block::Feet(_))), || {
+                    "model block: a feet block needs the symbol codec and is alone".into()
+                })?;
                 refuse(to == 0 || at.0 == 0 || at.1 == 0, || "model block: feet needs tone digits".into())?;
-                Some(Feet { at, to, pair: r.pair.chars().collect(), number: r.number.chars().collect() })
+                let (pair, number) = (r.pair.chars().collect(), r.number.chars().collect());
+                return Ok(Block::Feet(Feet { at, to, pair, number }));
             }
-            _ => return Err("model block: feet goes with decision feet".into()),
         };
+        refuse(target == Target::Char && m.symbols().is_none(), || {
+            "model block: a softmax block of target char needs the symbol codec".into()
+        })?;
         let label = |key: &str, x: &str| {
             if target == Target::Unit {
                 let row: &Row = m.rows.get(key)?;
@@ -164,12 +150,11 @@ impl Block {
             }
             Some(match x {
                 "-" => Label::Keep,
-                "r" => Label::Merge,
+                "r" => Label::Symbol(MERGED),
                 _ => Label::Symbol(m.symbols()?.syms.id(x)?),
             })
         };
-        let model = Weighted::new(f.templates, text(&f.text, binary)?, wb, at, label)?;
-        Ok(Block { target, decision: f.decision, model, feet })
+        Ok(Block::Softmax(target, Weighted::new(templates, text(&headers, binary)?, weights, label)?))
     }
 }
 
@@ -329,9 +314,9 @@ impl<'a> Run<'a> {
         v.push_str(self.m.scan.name(if left { self.le } else { self.re }, left));
     }
 
-    /// The targets of block blk, each with its key, given to out.
-    fn targets(&self, blk: &Block, mut out: impl FnMut(&str, Tg)) {
-        if blk.target == Target::Unit {
+    /// The targets of a kind, each with its key, given to out.
+    fn targets(&self, target: Target, mut out: impl FnMut(&str, Tg)) {
+        if target == Target::Unit {
             for (k, &(a, b)) in self.units.iter().enumerate() {
                 if self.rows[k].is_some() {
                     out(self.unit(k), Tg { pos: None, unit: k, first: a, last: b - 1 });
@@ -346,18 +331,11 @@ impl<'a> Run<'a> {
     }
 
     fn apply(&mut self, t: &Tg, label: Label) {
-        // Only the target char, which needs the symbol codec, has the labels of a symbol.
-        match (label, t.pos, self.m.symbols()) {
-            (Label::Reading(i), ..) => self.set_reading(t.unit, i),
-            (Label::Merge, Some(p), _) => self.x[p] = MERGED,
-            // A label with another syllable keeps its own tone (穿着: zhe5 must not become zhe2 by the tone row).
-            (Label::Symbol(s), Some(p), Some(c)) => {
-                let r = self.raw[p];
-                let t = c.syms.tone(r);
-                let same = t == 0 || c.syms.with_tone(s, t) == r;
-                self.x[p] = if same { self.toned(self.unit_of[p], p, s) } else { s };
-            }
-            _ => {}
+        match label {
+            Label::Reading(i) => self.set_reading(t.unit, i),
+            Label::Keep => {}
+            // Of a target char, whose first character is the target.
+            Label::Symbol(s) => self.x[t.first] = s,
         }
     }
 
@@ -413,9 +391,8 @@ impl<'a> Run<'a> {
             if edge[i + 1] || !(under(p, a) && under(q, b)) {
                 continue;
             }
-            let k = self.unit_of[p];
-            let ok = if k == self.unit_of[q] {
-                self.x[p] == self.toned(k, p, self.raw[p])
+            let ok = if self.unit_of[p] == self.unit_of[q] {
+                self.x[p] == self.raw[p]
             } else {
                 let last = i + 2 >= n || edge[i + 2] || !under(it[i + 2], b);
                 let num = f.number.contains(&self.cs[p]) && f.number.contains(&self.cs[q]);
@@ -435,30 +412,35 @@ impl<'a> Run<'a> {
     pub(crate) fn decide(&mut self) {
         let m: &'a Runs = self.m;
         for blk in &m.blocks {
-            if let Some(f) = &blk.feet {
-                self.feet(f);
-                continue;
-            }
-            if blk.decision == Decision::Chain {
-                if let Codec::Text(TextCodec { chain: Some(k), .. }) = &m.codec {
-                    k.apply(self);
+            let (target, model) = match blk {
+                Block::Softmax(target, model) => (*target, model),
+                Block::Chain => {
+                    if let Codec::Text(TextCodec { chain: Some(k), .. }) = &m.codec {
+                        k.apply(self);
+                    }
+                    continue;
                 }
-                continue;
-            }
+                Block::Feet(f) => {
+                    self.feet(f);
+                    continue;
+                }
+            };
             let mut todo: Vec<(u32, Tg)> = vec![];
-            self.targets(blk, |key, t| todo.extend(blk.model.by_key.get(key).into_iter().flatten().map(|&h| (h, t))));
+            self.targets(target, |key, t| todo.extend(model.by_key.get(key).into_iter().flatten().map(|&h| (h, t))));
             todo.sort_by_key(|x| x.0);
+            // Whether the symbols changed since set_items.
+            let mut changed = target != Target::Unit;
             for group in todo.chunk_by(|a, b| a.0 == b.0) {
-                if blk.target != Target::Unit {
+                if std::mem::take(&mut changed) {
                     self.set_items();
                 }
-                let h = &blk.model.heads[group[0].0 as usize];
+                let h = &model.heads[group[0].0 as usize];
                 let mut picks = vec![];
                 for (_, t) in group {
                     if t.pos.is_some_and(|p| !self.real(p)) {
                         continue;
                     }
-                    let z = blk.model.score(&[h], &Site(self, t));
+                    let z = model.score(&[h], &Site(self, t));
                     let j = argmax(&z);
                     if h.min_p == 0.0 || softmax(&z)[j] >= h.min_p {
                         let keep = h.labels.iter().position(|l| *l == Label::Keep);
@@ -467,6 +449,7 @@ impl<'a> Run<'a> {
                     }
                 }
                 for (t, l) in picks {
+                    changed |= t.pos.is_some() && l != Label::Keep;
                     self.apply(&t, l);
                 }
             }

@@ -59,7 +59,7 @@ impl<'a> Run<'a> {
     /// The run cs between the edge kinds le and re, split into units, with the written numbers nums (the num atom).
     pub fn new(m: &'a Runs, cs: Vec<char>, le: usize, re: usize, nums: &[(usize, usize)]) -> Run<'a> {
         let (text, offs) = text_of(&cs);
-        let units = m.split(&cs, &text, &offs);
+        let units = m.split(&text, &offs);
         let mut unit_of = vec![0; cs.len()];
         for (k, &(a, b)) in units.iter().enumerate() {
             unit_of[a..b].fill(k);
@@ -210,37 +210,15 @@ impl<'a> Run<'a> {
         }
     }
 
-    /// Unit k takes reading i of its row, with the symbol codec under its tone row, or the default symbol without a
-    /// row.
+    /// Unit k takes reading i of its row, or with the symbol codec the default symbol without a row.
     pub(crate) fn set_reading(&mut self, k: usize, i: usize) {
         let (a, b) = self.units[k];
         match self.rows[k].map(|r| &r.readings) {
-            Some(Readings::Text(t)) => self.rd[k] = t[i].to_string(),
-            Some(Readings::Symbols { sym, .. }) => {
-                self.raw[a..b].copy_from_slice(&sym[i]);
-                for p in a..b {
-                    self.x[p] = self.toned(k, p, self.raw[p]);
-                }
-            }
-            None => {
-                self.raw[a] = self.m.symbols().map_or(NONE, |c| default_symbol(&c.chars, self.cs[a]));
-                self.x[a] = self.raw[a];
-            }
+            Some(Readings::Text(t)) => self.rd[k] = t.split('\n').nth(i).unwrap_or_default().to_string(),
+            Some(Readings::Symbols { sym, .. }) => self.raw[a..b].copy_from_slice(&sym[i * (b - a)..][..b - a]),
+            None => self.raw[a] = self.m.symbols().map_or(NONE, |c| default_symbol(&c.chars, self.cs[a])),
         }
-    }
-
-    /// s at character p of unit k through the unit's tone row (codec neutral).
-    pub(crate) fn toned(&self, k: usize, p: usize, s: u16) -> u16 {
-        let (Some(c), Some(Readings::Symbols { tones: Some(t), .. })) =
-            (self.m.symbols(), self.rows[k].map(|r| &r.readings))
-        else {
-            return s;
-        };
-        let (t, n) = (t[p - self.units[k].0], c.syms.neutral);
-        if t == 0 || n == 0 || matches!(s, NONE | MERGED) || t != n && c.syms.tone(s) != n {
-            return s;
-        }
-        c.syms.with_tone(s, t)
+        self.x[a..b].copy_from_slice(&self.raw[a..b]);
     }
 
     /// Join: a merged character turns the symbol before it into its merged form. Where it cannot (after 嗯, or a 儿 that

@@ -13,12 +13,16 @@ use crate::model::load::{bounded, none, refuse};
 use crate::stages::guess::features::{self, KeyCode, KeySymbols, KeyTable, Spelling, Syllables, name_code};
 use rustc_hash::FxHashMap;
 use serde::Deserialize;
-use std::collections::BTreeMap;
 use std::hash::{BuildHasherDefault, Hasher};
 
 /// A map from key code. FxHash hashes a u128 in 32-bit steps on wasm32 and its values cluster. This hash folds the code
 /// to 64 bits and mixes it on every target.
-pub type KeyMap<V> = std::collections::HashMap<u128, V, BuildHasherDefault<KeyHash>>;
+type KeyMap = std::collections::HashMap<Code, u32, BuildHasherDefault<KeyHash>>;
+
+/// A key code at the alignment of u32, so that an entry of a KeyMap takes 20 bytes in place of 32.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[repr(Rust, packed(4))]
+struct Code(u128);
 
 #[derive(Default)]
 pub struct KeyHash(u64);
@@ -44,8 +48,9 @@ pub struct Letter {
     pub(crate) labels: Vec<Vec<Box<str>>>,
     /// Whether each label holds a vowel phone.
     is_vowel: Vec<bool>,
-    /// Key code (features::KeyCode) to its row, a range of w.
-    rows: KeyMap<(usize, usize)>,
+    /// Key code (features::KeyCode) to its row r, the range from ends[r] to ends[r + 1] of w. Row 0 is empty.
+    rows: KeyMap,
+    ends: Vec<u32>,
     /// The rows, each the (label, weight) pairs the model file lists for it.
     w: Vec<(usize, f64)>,
 }
@@ -69,8 +74,10 @@ pub struct Crf {
     pub(crate) index: FxHashMap<char, usize>,
     /// Transition matrices, at previous letter * letters.len() + letter.
     transitions: Vec<Transition>,
-    /// Stress key code to (stored order, weight). The stored order fixes the order of summation.
-    stress: KeyMap<(usize, f64)>,
+    /// Stress key code to the place of its weight. The weights are in stored order, which fixes the order of summation,
+    /// after a 0 for the keys without one.
+    stress: KeyMap,
+    stress_weights: Vec<f64>,
     symbols: KeySymbols,
     pub(crate) spelling: Spelling,
 }
@@ -82,7 +89,7 @@ pub(crate) struct LetterFile {
     /// The labels this letter may take, each its phones joined by dots, "" for silent. The first has no weights.
     labels: Vec<String>,
     /// Key name to {label: weight}. A label without an entry has weight 0 in that row.
-    rows: FxHashMap<String, BTreeMap<String, f64>>,
+    rows: FxHashMap<Box<str>, FxHashMap<Box<str>, f64>>,
 }
 
 /// The most labels of all letters together. The transitions of 2,048 labels take 64 MiB.
@@ -101,15 +108,15 @@ fn key_code(symbols: &mut KeySymbols, k: &str) -> Result<u128, String> {
     })
 }
 
-/// Give m the value none at every key that is narrower than one of its keys (features.rs narrower), so the key functions
+/// Give m the value 0 at every key that is narrower than one of its keys (features.rs narrower), so the key functions
 /// can stop where m has no key.
-fn add_narrower<V: Copy>(symbols: &KeySymbols, m: &mut KeyMap<V>, none: V) {
-    let mut todo: Vec<u128> = m.keys().copied().collect();
+fn add_narrower(symbols: &KeySymbols, m: &mut KeyMap) {
+    let mut todo: Vec<Code> = m.keys().copied().collect();
     while let Some(c) = todo.pop() {
-        for k in features::narrower(symbols, c).into_iter().flatten() {
+        for k in features::narrower(symbols, c.0).into_iter().flatten().map(Code) {
             m.entry(k).or_insert_with(|| {
                 todo.push(k);
-                none
+                0
             });
         }
     }
@@ -153,7 +160,7 @@ impl Crf {
     ) -> Result<Crf, String> {
         let (names, files): (Vec<char>, Vec<LetterFile>) = letters.into_iter().unzip();
         let index: FxHashMap<char, usize> = names.iter().enumerate().map(|(i, &c)| (c, i)).collect();
-        let rows = files.iter().flat_map(|l| l.rows.values().flat_map(BTreeMap::values));
+        let rows = files.iter().flat_map(|l| l.rows.values().flat_map(FxHashMap::values));
         let mut all = rows.chain(transition_rows.iter().map(|x| &x.3)).chain(stress_weights.iter().map(|x| &x.1));
         none(all.find(|v| v.abs() > WEIGHT), |v| format!("model weight {v:e}: beyond {WEIGHT}"))?;
         let (mut letters, mut raw, mut symbols) = (vec![], vec![], KeySymbols::default());
@@ -161,20 +168,20 @@ impl Crf {
             // The CRF takes the first label of a letter where no weight speaks for another one.
             refuse(l.labels.is_empty(), || format!("model letter {c}: no labels"))?;
             l.labels.iter().try_for_each(|x| bounded(x, &format!("letter {c} label")))?;
-            let (mut rows, mut w) = (KeyMap::default(), vec![]);
+            let (mut rows, mut ends, mut w) = (KeyMap::default(), vec![0, 0], vec![]);
             for (k, r) in &l.rows {
-                let from = w.len();
                 for (a, &v) in r {
                     let bad = || format!("model letter {c} key {k}: {a:?} is not one of its labels");
-                    w.push((l.labels.iter().position(|x| x == a).ok_or_else(bad)?, v));
+                    w.push((l.labels.iter().position(|x| **x == **a).ok_or_else(bad)?, v));
                 }
-                rows.insert(key_code(&mut symbols, k)?, (from, w.len()));
+                rows.insert(Code(key_code(&mut symbols, k)?), ends.len() as u32 - 1);
+                ends.push(w.len() as u32);
             }
-            add_narrower(&symbols, &mut rows, (0, 0));
+            add_narrower(&symbols, &mut rows);
             let labels: Vec<Vec<Box<str>>> =
                 l.labels.iter().map(|x| x.split_terminator('.').map(Box::from).collect()).collect();
             let is_vowel = labels.iter().map(|y| y.iter().any(|p| spelling.vowel(p))).collect();
-            letters.push(Letter { labels, is_vowel, rows, w });
+            letters.push(Letter { labels, is_vowel, rows, ends, w });
             raw.push(l.labels);
         }
         if let Some(c) = names
@@ -208,12 +215,13 @@ impl Crf {
             }
         }
         let mut stress = KeyMap::default();
-        for (i, (k, v)) in stress_weights.iter().enumerate() {
-            let twice = stress.insert(key_code(&mut symbols, k)?, (i, *v)).is_some();
+        for (i, (k, _)) in stress_weights.iter().enumerate() {
+            let twice = stress.insert(Code(key_code(&mut symbols, k)?), i as u32 + 1).is_some();
             refuse(twice, || format!("model stress_weights key {k}: twice"))?;
         }
-        add_narrower(&symbols, &mut stress, (0, 0.0));
-        Ok(Crf { letters, index, transitions, stress, symbols, spelling })
+        add_narrower(&symbols, &mut stress);
+        let stress_weights = [0.0].into_iter().chain(stress_weights.into_iter().map(|x| x.1)).collect();
+        Ok(Crf { letters, index, transitions, stress, stress_weights, symbols, spelling })
     }
 
     /// Whether every letter of w is a letter of the alphabet, so the CRF can read w.
@@ -223,27 +231,29 @@ impl Crf {
 
     /// Add to scores (one per label) the row of key k. Whether the letter has one.
     fn add_row(l: &Letter, scores: &mut [f64], k: KeyCode) -> bool {
-        let row = k.code().and_then(|c| l.rows.get(&c));
-        for &(k, v) in row.map_or(&[][..], |&(a, b)| &l.w[a..b]) {
-            scores[k] += v;
+        let row = k.code().and_then(|c| l.rows.get(&Code(c)));
+        if let Some(&r) = row.filter(|r| **r > 0) {
+            for &(k, v) in &l.w[l.ends[r as usize] as usize..l.ends[r as usize + 1] as usize] {
+                scores[k] += v;
+            }
         }
         row.is_some()
     }
 
     /// σ(w, q) for every candidate q. The weights are summed in stored order, whatever the order of the keys.
     fn stress_scores(&self, w: &[char], syl: &Syllables, table: &KeyTable<u8>) -> Vec<(Option<usize>, f64)> {
-        let mut hit: Vec<(usize, f64)> = vec![];
+        let mut hit: Vec<u32> = vec![];
         features::candidates(&syl.groups, self.spelling.stress)
             .iter()
             .map(|&(q, gi)| {
                 hit.clear();
                 features::stress_keys(w, syl, table, q, gi, &self.spelling, &mut |k: KeyCode| {
-                    let weight = k.code().and_then(|c| self.stress.get(&c));
-                    hit.extend(weight);
-                    weight.is_some()
+                    let place = k.code().and_then(|c| self.stress.get(&Code(c)));
+                    hit.extend(place);
+                    place.is_some()
                 });
-                hit.sort_by_key(|x| x.0);
-                (q, hit.iter().fold(0.0, |x, y| x + y.1))
+                hit.sort_unstable();
+                (q, hit.iter().fold(0.0, |x, &i| x + self.stress_weights[i as usize]))
             })
             .collect()
     }

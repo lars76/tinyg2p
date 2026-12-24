@@ -1,5 +1,5 @@
 //! Run models: the reader of unspaced scripts (the runs section). A run is a stretch of letters that the model can read
-//! (scan.rs scan_runs). The map of the section reads a variant as a letter of the model (half-width ｶﾞ, zh 意味著 as
+//! (scan.rs scan_runs). The map of the section reads a variant as a letter of the model (half-width ｶﾞ, 意味著 as
 //! 意味着). Other letters and digits form a foreign word, read by another model (Foreign) or left as written. All other
 //! text stays as written. stages/run.rs reads a run, stages/output.rs holds the IPA table.
 
@@ -13,11 +13,12 @@ use crate::stages::decide::{Block, BlockFile};
 use crate::stages::output::{Table, table_rows};
 use crate::stages::rewritten;
 use crate::stages::run::Run;
-use crate::stages::scan::{LONG, NUMBER, Scan, is_letter, zero_width};
+use crate::stages::scan::{LONG, Letters, NUMBER, Scan, is_letter, zero_width};
 use crate::stages::segment::lattice::{Edges, best_path};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 use std::borrow::Cow;
+use std::collections::hash_map::Entry;
 use std::sync::{Arc, OnceLock};
 
 /// No reading.
@@ -62,7 +63,7 @@ pub struct RunsFile {
     codec: CodecFile,
     /// The unit table, a row per unit: unit, cost, then the readings joined by | and more columns after a TAB.
     /// - Symbols: a reading has one code per character: "." the default, "r" merged, a tone digit, or a symbol. Empty
-    ///   is all defaults. Columns: ~TONES the tone row ("." for none), kN the class.
+    ///   is all defaults. Column: kN the class.
     /// - Text: a reading is a string, "=" the unit through the fold table, or "!code" (decide/chain.rs decode).
     ///   Columns: %k a lemma row, whose readings may have a share after a colon, ^a,b word starts inside the unit as
     ///   character offsets (a reading has a space per start), < a follower, > a lead (Link). The text holds three
@@ -77,7 +78,7 @@ pub struct RunsFile {
     weights: String,
     ipa: IpaFile,
     /// The variants: one or two letters to the forms that a run may read in their place. Alone a letter reads as its
-    /// first form (髙 as 高, ｶﾞ as ガ), inside a row as any (zh 著 has the forms 著着: 著名 stays, 意味著 reads as 意味着).
+    /// first form (髙 as 高, ｶﾞ as ガ), inside a row as any (著 has the forms 著着: 著名 stays, 意味著 reads as 意味着).
     #[serde(default)]
     map: FxHashMap<String, String>,
     /// The other models that read foreign words, in order: the first whose ranges hold every character of a word reads
@@ -119,12 +120,9 @@ enum CodecFile {
         chars: String,
         #[serde(default)]
         char_symbols: String,
-        /// The letters a joined character (code r) adds to the stem of the symbol before it: with "r" in zh hua4 and 儿
+        /// The letters a joined character (code r) adds to the stem of the symbol before it: with "r" hua4 and 儿
         /// give huar4. Where that form is missing the joined character reads alone (stages/run.rs merge).
         join: Option<String>,
-        /// The neutral mark. A tone row sets it on any symbol, and any mark on a symbol that has it. Absent: a tone row
-        /// does nothing.
-        neutral: Option<char>,
     },
     Text {
         /// The fold table, [first, last, first target] of equal distance. A unit that is no row reads through it.
@@ -133,7 +131,7 @@ enum CodecFile {
         /// Per class "#k TAB L TAB Lr TAB ...", then its forms "ending TAB reading ending TAB cost".
         #[serde(default)]
         conjugation: String,
-        /// The chain path (decide/chain.rs). ja: the kanji.
+        /// The chain path (decide/chain.rs).
         chain: Option<Box<ChainFile>>,
     },
 }
@@ -157,8 +155,6 @@ pub struct Symbols {
     tones: Vec<[u16; 10]>,
     /// Per symbol its stem + join + tone (the merged form), NONE if there is none.
     pub merged: Vec<u16>,
-    /// The neutral mark (codec neutral), 0 for none.
-    pub neutral: u8,
 }
 
 /// A row of the unit table: its cost, readings and link.
@@ -192,21 +188,18 @@ impl Link {
 
 /// The readings of a row, by codec.
 pub enum Readings {
-    /// Per reading a symbol per character, the tone row (per character a tone digit or 0) and the class.
-    Symbols {
-        sym: Vec<Box<[u16]>>,
-        tones: Option<Box<[u8]>>,
-        class: u16,
-    },
-    Text(Vec<Box<str>>),
+    /// Per reading a symbol per character, and the class.
+    Symbols { sym: Box<[u16]>, count: u32, class: u16 },
+    /// The readings, joined by line breaks.
+    Text(Box<str>),
 }
 
 impl Readings {
     /// The number of readings.
     pub fn count(&self) -> usize {
         match self {
-            Readings::Symbols { sym, .. } => sym.len(),
-            Readings::Text(t) => t.len(),
+            Readings::Symbols { count, .. } => *count as usize,
+            Readings::Text(t) => t.split('\n').count(),
         }
     }
 
@@ -237,7 +230,7 @@ pub struct Runs {
     pub scan: Scan,
     pub rows: FxHashMap<Box<str>, Row>,
     pub codec: Codec,
-    pub blocks: Vec<Block>,
+    pub(crate) blocks: Vec<Block>,
     unknown: f64,
     longest: usize,
     pub(crate) gap: String,
@@ -250,7 +243,7 @@ pub struct Runs {
     pub foreign: Box<[Foreign]>,
 }
 
-/// How a run is read: a symbol per character (zh, yue), or a string per unit through the IPA table (ja).
+/// How a run is read: a symbol per character, or a string per unit through the IPA table.
 pub enum Codec {
     Symbols(SymbolCodec),
     Text(TextCodec),
@@ -284,12 +277,7 @@ pub fn fold_char(fold: &[(char, char, char)], c: char) -> Option<char> {
 impl Symbols {
     /// The symbols of an IPA table. A key of one ASCII digit is a mark. A key that ends in a digit is a symbol, and so
     /// is every key when there are no marks. Any other key is a stem and gives one symbol per mark.
-    fn new(table: &str, join: Option<&str>, neutral: Option<char>) -> Result<Symbols, String> {
-        let neutral = match neutral {
-            Some(c) if c.is_ascii_digit() => c as u8,
-            Some(_) => return Err("model codec: neutral must be one digit".into()),
-            None => 0,
-        };
+    fn new(table: &str, join: Option<&str>) -> Result<Symbols, String> {
         let rows = table_rows(table)?;
         refuse(rows.iter().any(|r| !r.1.is_empty()), || "model ipa: a context in a symbol table".into())?;
         let digit = |k: &str| k.ends_with(|c: char| c.is_ascii_digit());
@@ -327,7 +315,7 @@ impl Symbols {
                 }
             }
         }
-        Ok(Symbols { names, index, phones, tones, merged, neutral })
+        Ok(Symbols { names, index, phones, tones, merged })
     }
 
     pub fn id(&self, name: &str) -> Option<u16> {
@@ -357,41 +345,40 @@ impl Runs {
         let scale = Some(f.cost_scale).filter(|x| x.is_finite() && *x > 0.0).ok_or("model runs: bad cost_scale")?;
         bounded(&f.gap, "runs gap")?;
         let mut rows: FxHashMap<Box<str>, Row> = FxHashMap::default();
-        let mut letters: FxHashSet<char> = FxHashSet::default();
+        let mut letters = Letters::default();
         let table = row_columns(text(&f.rows, binary)?, f.row_cost, scale)?;
         rows.reserve(table.len());
         let ipa = text(&f.ipa.table, binary)?;
         let codec = match f.codec {
-            CodecFile::Symbols { chars: at, char_symbols, join, neutral } => {
-                let syms = Symbols::new(ipa, join.as_deref(), neutral)?;
+            CodecFile::Symbols { chars: at, char_symbols, join } => {
+                let syms = Symbols::new(ipa, join.as_deref())?;
                 let chars = char_table(section(&at, "runs: chars", binary)?, &char_symbols, &syms, scale)?;
-                letters.extend(chars.iter().filter(|x| x.1.default != NONE).map(|x| *x.0));
-                for (w, cost, rest) in &table {
-                    let row = symbol_row(w, cost * scale, rest, &chars, &syms)?;
-                    refuse(rows.insert(w.as_str().into(), row).is_some(), || {
-                        format!("model row {w:?}: the unit twice")
-                    })?;
+                chars.iter().filter(|x| x.1.default != NONE).for_each(|x| letters.insert(*x.0));
+                for (w, cost, rest) in table {
+                    let row = symbol_row(&w, cost * scale, rest, &chars, &syms)?;
+                    insert_row(&mut rows, w, row)?;
                 }
                 Codec::Symbols(SymbolCodec { syms, chars })
             }
             CodecFile::Text { fold, conjugation, chain } => {
                 let chain = chain.map(|f| Chain::new(*f, binary).map(Box::new)).transpose()?;
                 let in_runs = |ch: char| cl.is(ch, RUN);
-                let starts = text_rows(&table, &conjugation, &fold, chain.as_deref(), in_runs, scale, &mut rows)?;
-                letters.extend(fold.iter().flat_map(|&(a, b, _)| a..=b));
-                letters.extend(chain.iter().flat_map(|c| c.letters()));
+                let starts = text_rows(table, &conjugation, &fold, chain.as_deref(), in_runs, scale, &mut rows)?;
+                fold.iter().flat_map(|&(a, b, _)| a..=b).for_each(|c| letters.insert(c));
+                chain.iter().flat_map(|c| c.letters()).for_each(|c| letters.insert(c));
                 let table = Table::new(ipa, &f.ipa.cross)?;
                 Codec::Text(TextCodec { fold, table, chain, starts })
             }
         };
-        let later: FxHashSet<char> = f.map.values().flat_map(|v| v.chars().skip(1)).collect();
+        let mut later = Letters::default();
+        f.map.values().flat_map(|v| v.chars().skip(1)).for_each(|c| later.insert(c));
         // longest is at most MAX_UNIT, as every row is (row_columns, text_rows).
         let (mut heads, mut longest) = (FxHashSet::default(), 1);
         for w in rows.keys() {
             let (mut n, mut split) = (0, false);
             for c in w.chars() {
                 letters.insert(c);
-                split |= later.contains(&c);
+                split |= later.contains(c);
                 n += 1;
             }
             longest = longest.max(n);
@@ -403,7 +390,7 @@ impl Runs {
         for (k, v) in f.map {
             let forms: Box<[char]> = v.chars().collect();
             let Some(&first) = forms.first() else { return Err(format!("model runs map: the key {k:?} has no form")) };
-            if letters.contains(&first) {
+            if letters.contains(first) {
                 keys.push(k.clone());
             }
             let mut cs = k.chars();
@@ -413,7 +400,7 @@ impl Runs {
                 _ => return Err(format!("model runs map: the key {k:?} is not one or two characters")),
             };
         }
-        letters.extend(keys.iter().flat_map(|k| k.chars()));
+        keys.iter().flat_map(|k| k.chars()).for_each(|c| letters.insert(c));
         let mut foreign = vec![];
         for x in f.foreign {
             refuse(x.tag.is_empty() || foreign.iter().any(|y: &Foreign| *y.tag == x.tag), || {
@@ -439,13 +426,12 @@ impl Runs {
             heads,
             foreign: foreign.into(),
         };
-        let wb = section(&f.weights, "runs: weights", binary)?;
-        let mut at = 0;
+        let mut weights = section(&f.weights, "runs: weights", binary)?;
         for b in f.blocks {
-            let blk = Block::new(b, wb, &mut at, binary, &runs)?;
+            let blk = Block::new(b, &mut weights, binary, &runs)?;
             runs.blocks.push(blk);
         }
-        refuse(at != wb.len(), || "model runs: more weights than feature rows".into())?;
+        refuse(!weights.is_empty(), || "model runs: more weights than feature rows".into())?;
         Ok(runs)
     }
 
@@ -457,17 +443,17 @@ impl Runs {
         }
     }
 
-    /// The cheapest split of the run cs (lattice.rs best_path over Rows), as character ranges. Every character can be a
-    /// unit. offs are the byte offsets of cs and of its end in text.
-    pub fn split(&self, cs: &[char], text: &str, offs: &[usize]) -> Vec<(usize, usize)> {
-        best_path(&mut Rows { runs: self, cs, text, offs }).map_or_else(Vec::new, |x| x.1)
+    /// The cheapest split of a run (lattice.rs best_path over Rows), as character ranges. Every character can be a
+    /// unit. offs are the byte offsets of the characters of the run and of its end in text.
+    pub fn split(&self, text: &str, offs: &[usize]) -> Vec<(usize, usize)> {
+        best_path(&mut Rows { runs: self, text, offs }).map_or_else(Vec::new, |x| x.1)
     }
 
     /// The bytes of the first unit of the letters that t starts with, 0 where it starts with none.
     pub fn first_unit(&self, t: &str) -> usize {
         let cs: Vec<char> = t.chars().take(LONG).take_while(|&c| self.scan.is_letter(c)).collect();
         let (text, offs) = text_of(&cs);
-        self.split(&cs, &text, &offs).first().map_or(0, |x| offs[x.1])
+        self.split(&text, &offs).first().map_or(0, |x| offs[x.1])
     }
 
     /// Whether a run key carries the number marks of its written numbers (scan.rs NUMBER), for a block that reads
@@ -531,7 +517,7 @@ impl Runs {
                 runs.insert(0, (run_before(x - 1), x - 1));
             }
             let (text, offs) = text_of(&cs);
-            let starts = self.split(&cs, &text, &offs);
+            let starts = self.split(&text, &offs);
             // the gloss as it is for a lone character, before the gloss readings: 沁（し）み入る keeps しみ入る
             let own = gl.chars().count() == g.len() && gl.chars().zip(&g).all(|(c, f)| c != *f);
             let lone = cs.len() == 1 && g.len() <= GLOSS_LONE && own;
@@ -559,7 +545,7 @@ impl Runs {
             let hit = chars.or_else(|| {
                 (0..cs.len()).find_map(|x| {
                     let Readings::Text(all) = &self.rows.get(&text[offs[x]..])?.readings else { return None };
-                    let r = all.iter().map(|r| r.replace(' ', "")).find(|r| {
+                    let r = all.split('\n').map(|r| r.replace(' ', "")).find(|r| {
                         r.chars().count() == g.len() && r.chars().zip(&g).all(|(r, &g)| r == g || same(r, g))
                     })?;
                     Some((pre[b + x].0, r))
@@ -582,7 +568,7 @@ impl Runs {
         let mut out = vec![0];
         let mut a = 0;
         while cs.len() - a > LONG {
-            let spans = self.split(&cs[a..a + LONG], &text, &offs[a..=a + LONG]);
+            let spans = self.split(&text, &offs[a..=a + LONG]);
             let limit = LONG - self.longest;
             let cut = spans
                 .iter()
@@ -658,69 +644,22 @@ impl Runs {
     /// cheapest row with one form of each, a lone letter its first form, or its cheapest where another letter of the
     /// run reads as another (Forms other). The first form wins a tie.
     fn respell(&self, t: &[char], forms: &Forms) -> Vec<char> {
-        let n = t.len();
-        let fs = |p: usize| forms.forms[p].unwrap_or(std::slice::from_ref(&t[p]));
-        let mut best = vec![f64::INFINITY; n + 1];
-        // per letter where the unit that ends before it starts, and its letters if not those of t
-        let mut back: Vec<(usize, Option<Vec<char>>)> = vec![(0, None); n + 1];
         let (text, offs) = text_of(t);
-        best[0] = 0.0;
-        for i in 0..n {
-            let b = best[i];
-            if b == f64::INFINITY {
-                continue;
-            }
-            // the strings with a form of each letter from i on that may start a row with a later form (heads)
-            let mut heads = vec![String::new()];
-            for j in i + 1..=n.min(i + self.longest) {
-                let with = |h: &String, f: char| [h.as_str(), f.encode_utf8(&mut [0; 4])].concat();
-                let ext: Vec<String> = heads.iter().flat_map(|h| fs(j - 1).iter().map(move |&f| with(h, f))).collect();
-                let (u, c) = if j == i + 1 {
-                    let mut u = t[i];
-                    if forms.other {
-                        for &f in fs(i) {
-                            if self.letter_cost(f) < self.letter_cost(u) {
-                                u = f;
-                            }
-                        }
-                    }
-                    (Some(vec![u]), Some(self.letter_cost(u)))
-                } else {
-                    let (mut u, mut c) = (None, self.rows.get(&text[offs[i]..offs[j]]).map(|r| r.cost));
-                    for w in &ext {
-                        if let Some(r) = self.rows.get(w.as_str())
-                            && c.is_none_or(|c| r.cost < c)
-                        {
-                            (u, c) = (Some(w), Some(r.cost));
-                        }
-                    }
-                    (u.map(|w| w.chars().collect()), c)
-                };
-                if let Some(c) = c
-                    && b + c < best[j]
-                {
-                    best[j] = b + c;
-                    back[j] = (i, u);
-                }
-                heads = ext.into_iter().filter(|w| self.heads.contains(w.as_str())).collect();
-            }
-        }
-        let (mut parts, mut j) = (vec![], n);
-        while j > 0 {
-            let (i, u) = &back[j];
-            parts.push(u.as_deref().unwrap_or(&t[*i..j]));
-            j = *i;
-        }
-        parts.into_iter().rev().flatten().copied().collect()
+        let rows = Rows { runs: self, text: &text, offs: &offs };
+        let mut edges = Respelled { rows, t, forms, heads: vec![], best: FxHashMap::default() };
+        let path = best_path(&mut edges).map_or_else(Vec::new, |x| x.1);
+        path.iter().flat_map(|x| edges.best.get(x).map_or(&text[offs[x.0]..offs[x.1]], |w| w).chars()).collect()
     }
 
-    /// The cost of the letter c as a unit: its row, else its cost in the character table, else the unknown cost.
-    fn letter_cost(&self, c: char) -> f64 {
-        let mut b = [0; 4];
-        if let Some(r) = self.rows.get(&*c.encode_utf8(&mut b)) {
-            return r.cost;
+    /// The cost of w as a unit and its moves (Rows): a row, else one character at its cost in the character table or
+    /// the unknown cost.
+    fn unit(&self, w: &str) -> Option<(f64, &'static [(usize, usize)])> {
+        if let Some(r) = self.rows.get(w) {
+            return Some((r.cost, r.link.moves()));
         }
-        self.symbols().and_then(|s| s.chars.get(&c)?.cost).unwrap_or(self.unknown)
+        let mut cs = w.chars();
+        let (Some(c), None) = (cs.next(), cs.next()) else { return None };
+        Some((self.symbols().and_then(|s| s.chars.get(&c)?.cost).unwrap_or(self.unknown), Link::Free.moves()))
     }
 
     /// Read the run of cache key key: the phones of its words joined by the gap. A bare word stands as written with no
@@ -822,8 +761,11 @@ fn char_table(b: &[u8], char_symbols: &str, syms: &Symbols, scale: f64) -> Resul
     Ok(chars)
 }
 
-/// The rows of the rows text (RunsFile rows): per row its unit, its cost times scale and its rest.
-fn row_columns(text: &str, row_cost: f64, scale: f64) -> Result<Vec<(String, f64, &str)>, String> {
+/// A row of the rows text (RunsFile rows): its unit, its cost and its rest.
+type Columns<'a> = (Box<str>, f64, &'a str);
+
+/// The rows of the rows text. Their costs times scale are finite.
+fn row_columns(text: &str, row_cost: f64, scale: f64) -> Result<Vec<Columns<'_>>, String> {
     let lines: Vec<&str> = if text.is_empty() { vec![] } else { text.split('\n').collect() };
     refuse(!lines.len().is_multiple_of(3), || "model rows: not three columns of the same length".into())?;
     let n = lines.len() / 3;
@@ -842,9 +784,18 @@ fn row_columns(text: &str, row_cost: f64, scale: f64) -> Result<Vec<(String, f64
             c => finite(c).ok_or_else(|| format!("model row {unit:?}: the cost {c:?}"))?,
         };
         refuse(!(cost * scale).is_finite(), || format!("model row {unit:?}: the cost {cost} times cost_scale"))?;
-        out.push((unit.clone(), cost, lines[2 * n + k]));
+        out.push((unit.as_str().into(), cost, lines[2 * n + k]));
     }
     Ok(out)
+}
+
+/// Add the row of unit w to rows.
+fn insert_row(rows: &mut FxHashMap<Box<str>, Row>, w: Box<str>, row: Row) -> Result<(), String> {
+    match rows.entry(w) {
+        Entry::Occupied(e) => return Err(format!("model row {:?}: the unit twice", e.key())),
+        Entry::Vacant(e) => e.insert(row),
+    };
+    Ok(())
 }
 
 /// A row of the symbol codec: unit w at cost, rest its rest (RunsFile rows).
@@ -853,18 +804,17 @@ fn symbol_row(w: &str, cost: f64, rest: &str, chars: &FxHashMap<char, Char>, sym
     let mut cols = rest.split('\t');
     let wc: Vec<char> = w.chars().collect();
     let default = |c: &char| default_symbol(chars, *c);
-    let mut sym = vec![];
+    let (mut sym, mut count) = (Vec::with_capacity(wc.len()), 0);
     for code in cols.next().unwrap_or("").split('|') {
+        count += 1;
         if code.is_empty() {
-            sym.push(wc.iter().map(default).collect());
+            sym.extend(wc.iter().map(default));
             continue;
         }
-        let parts: Vec<&str> = code.split(' ').collect();
-        refuse(parts.len() != wc.len(), bad)?;
-        let mut out = vec![];
-        for (c, p) in wc.iter().zip(parts) {
-            let d = default(c);
-            out.push(match p {
+        let mut parts = code.split(' ');
+        for c in &wc {
+            let (d, p) = (default(c), parts.next().ok_or_else(bad)?);
+            sym.push(match p {
                 "." => d,
                 "r" => MERGED,
                 _ if p.len() == 1 && p.as_bytes()[0].is_ascii_digit() && d != NONE => {
@@ -875,26 +825,15 @@ fn symbol_row(w: &str, cost: f64, rest: &str, chars: &FxHashMap<char, Char>, sym
                 _ => syms.id(p).ok_or_else(bad)?,
             });
         }
-        sym.push(out.into());
+        refuse(parts.next().is_some(), bad)?;
     }
-    let (mut tones, mut class) = (None, NO_CLASS);
+    let mut class = NO_CLASS;
     for x in cols {
-        if let Some(t) = x.strip_prefix('~') {
-            let digit = |y: &str| match y.as_bytes() {
-                b"." => Some(0),
-                &[d] if d.is_ascii_digit() => Some(d),
-                _ => None,
-            };
-            let row: Vec<u8> = t.split(' ').map(digit).collect::<Option<_>>().ok_or_else(bad)?;
-            refuse(row.len() != wc.len(), bad)?;
-            tones = Some(row.into());
-        } else if let Some(k) = x.strip_prefix('k') {
-            class = k.parse().ok().filter(|&k| k != NO_CLASS).ok_or_else(bad)?;
-        } else {
-            return Err(unknown(&format!("row {w:?}: the column {x:?}")));
-        }
+        let k = x.strip_prefix('k').ok_or_else(|| unknown(&format!("row {w:?}: the column {x:?}")))?;
+        class = k.parse().ok().filter(|&k| k != NO_CLASS).ok_or_else(bad)?;
     }
-    Ok(Row { cost, readings: Readings::Symbols { sym, tones, class }, shares: [].into(), link: Link::Free })
+    let readings = Readings::Symbols { sym: sym.into(), count, class };
+    Ok(Row { cost, readings, shares: [].into(), link: Link::Free })
 }
 
 /// The rows of the text codec and its word starts. A lemma row (column %k) is expanded into the forms of class k: per
@@ -903,7 +842,7 @@ fn symbol_row(w: &str, cost: f64, rest: &str, chars: &FxHashMap<char, Char>, sym
 /// character outside the runs is not made. Its cost is -ln of the sum, rounded to 1 decimal. It keeps at most 4
 /// readings, each of 1% or more.
 fn text_rows(
-    table: &[(String, f64, &str)],
+    table: Vec<Columns>,
     conjugation: &str,
     fold: &[(char, char, char)],
     chain: Option<&Chain>,
@@ -912,45 +851,46 @@ fn text_rows(
     rows: &mut FxHashMap<Box<str>, Row>,
 ) -> Result<FxHashMap<Box<str>, Box<[usize]>>, String> {
     let folded = |w: &str| -> String { w.chars().map(|c| fold_char(fold, c).unwrap_or(c)).collect() };
-    let row = |cost: f64, rs: Vec<(Box<str>, f64)>, link: Link| {
+    let row = |cost: f64, rs: Vec<(String, f64)>, link: Link| {
         let sum: f64 = rs.iter().map(|x| x.1).sum();
         let shares = if rs.len() > 1 { rs.iter().map(|x| x.1 / sum).collect() } else { [].into() };
-        Row { cost, readings: Readings::Text(rs.into_iter().map(|x| x.0).collect()), shares, link }
+        let readings = rs.into_iter().map(|x| x.0).reduce(|a, b| a + "\n" + &b).unwrap_or_default();
+        Row { cost, readings: Readings::Text(readings.into()), shares, link }
     };
     let mut lemmas = vec![];
     let mut starts: FxHashMap<Box<str>, Box<[usize]>> = FxHashMap::default();
     for (w, cost, rest) in table {
-        let (w, cost) = (w.as_str(), *cost);
         let bad = || format!("model row {w:?}");
-        let cols: Vec<&str> = rest.split('\t').collect();
+        let mut cols = rest.split('\t');
+        let readings = cols.next().unwrap_or("");
         let num = |x: &str| finite(x).filter(|x| *x >= 0.0).ok_or_else(bad);
-        refuse(w.is_empty() || cols.len() > 3 || cost < 0.0, bad)?;
+        refuse(w.is_empty() || cost < 0.0, bad)?;
         let (mut class, mut st, mut link) = (None, vec![], Link::Free);
-        for c in &cols[1..] {
+        for c in cols {
             match (c.strip_prefix('%'), c.strip_prefix('^')) {
-                _ if *c == "<" && link == Link::Free => link = Link::Follower,
-                _ if *c == ">" && link == Link::Free => link = Link::Lead,
+                _ if c == "<" && link == Link::Free => link = Link::Follower,
+                _ if c == ">" && link == Link::Free => link = Link::Lead,
                 (Some(k), _) if class.is_none() => class = Some(k.parse::<usize>().map_err(|_| bad())?),
                 (_, Some(s)) if st.is_empty() => {
                     st = s.split(',').map(|x| x.parse::<usize>().ok()).collect::<Option<_>>().ok_or_else(bad)?;
                     let n = w.chars().count();
                     refuse(st[0] == 0 || st.windows(2).any(|x| x[0] >= x[1]) || st.last() >= Some(&n), bad)?;
                 }
-                _ if !(["<", ">"].contains(c) || c.starts_with(['%', '^'])) => {
+                _ if !(["<", ">"].contains(&c) || c.starts_with(['%', '^'])) => {
                     return Err(unknown(&format!("row {w:?}: the column {c:?}")));
                 }
                 _ => return Err(bad()),
             }
         }
-        let mut rs = vec![];
-        for x in cols[0].split('|') {
+        let mut rs = Vec::with_capacity(1);
+        for x in readings.split('|') {
             let (r, share) = match x.split_once(':') {
                 Some((r, s)) => (r, num(s)?),
                 None => (x, 1.0),
             };
             let r = match (r, r.strip_prefix('!')) {
-                ("=", _) => folded(w),
-                (_, Some(code)) => chain.and_then(|k| k.decode(w, code)).ok_or_else(bad)?,
+                ("=", _) => folded(&w),
+                (_, Some(code)) => chain.and_then(|k| k.decode(&w, code)).ok_or_else(bad)?,
                 _ => r.to_string(),
             };
             if r.chars().count() > READING * w.chars().count() {
@@ -960,21 +900,17 @@ fn text_rows(
             rs.push((r, share));
         }
         if !st.is_empty() {
-            starts.insert(w.into(), st.into());
+            starts.insert(w.clone(), st.into());
         }
         match class {
             Some(_) if link != Link::Free => return Err(format!("model row {w:?}: a lemma row with a link")),
             Some(k) => lemmas.push((w, cost, rs, k)),
-            None => {
-                let rd = rs.into_iter().map(|(r, s)| (r.into(), s)).collect();
-                if rows.insert(w.into(), row(cost * scale, rd, link)).is_some() {
-                    return Err(format!("model row {w:?}: the unit twice"));
-                }
-            }
+            None => insert_row(rows, w, row(cost * scale, rs, link))?,
         }
     }
-    // Per class the characters and reading characters the dictionary form loses, and the forms.
-    type Class<'a> = (usize, usize, Vec<(&'a str, &'a str, f64)>);
+    // Per class the characters and reading characters the dictionary form loses, and the forms, with whether the ending
+    // is in the runs.
+    type Class<'a> = (usize, usize, Vec<(&'a str, &'a str, f64, bool)>);
     let mut classes: Vec<Class> = vec![];
     for line in conjugation.lines() {
         let bad = || format!("model conjugation line {line:?}");
@@ -985,34 +921,38 @@ fn text_rows(
         } else {
             let c = classes.last_mut().filter(|_| cols.len() == 3).ok_or_else(bad)?;
             let cost = finite(cols[2]).ok_or_else(bad)?;
-            c.2.push((cols[0], cols[1], cost));
+            c.2.push((cols[0], cols[1], cost, cols[0].chars().all(&in_runs)));
         }
     }
-    let mut forms: FxHashMap<String, Vec<(String, f64)>> = FxHashMap::default();
+    let mut forms: FxHashMap<Box<str>, Vec<(String, f64)>> = FxHashMap::default();
     let mut made = 0;
     for (o, cost, rs, k) in &lemmas {
         let (cut, rcut, fs) = classes.get(*k).ok_or_else(|| format!("model lemma {o}: unknown class {k}"))?;
         let oc: Vec<char> = o.chars().collect();
-        let stem: String = oc[..oc.len().saturating_sub(*cut)].iter().collect();
-        let st = starts.get(*o).cloned();
+        let mut w: String = oc[..oc.len().saturating_sub(*cut)].iter().collect();
+        let (stem, run) = (w.len(), w.chars().all(&in_runs));
+        let st = starts.get(o).cloned();
         if st.as_ref().is_some_and(|s| s[s.len() - 1] >= oc.len().saturating_sub(*cut)) {
             return Err(format!("model lemma {o}: a word start its forms lose"));
         }
         for (r, share) in rs {
             let rc: Vec<char> = r.chars().collect();
-            let rstem: String = rc[..rc.len().saturating_sub(*rcut)].iter().collect();
+            let mut reading: String = rc[..rc.len().saturating_sub(*rcut)].iter().collect();
+            let rstem = reading.len();
             made += fs.len();
             refuse(made > FORMS, || format!("model lemma rows: over {FORMS} forms"))?;
-            for (e, re, fc) in fs {
-                let w = format!("{stem}{e}");
-                if w.is_empty() || rows.contains_key(w.as_str()) || !w.chars().all(&in_runs) {
+            for (e, re, fc, _) in fs.iter().filter(|x| run && x.3) {
+                w.truncate(stem);
+                w.push_str(e);
+                if w.is_empty() || rows.contains_key(w.as_str()) {
                     continue;
                 }
                 if w.chars().count() > MAX_UNIT {
                     return Err(format!("model lemma {o}: the form {w}, over {MAX_UNIT} characters"));
                 }
                 let p = share * libm::exp(-(cost + fc));
-                let reading = format!("{rstem}{re}");
+                reading.truncate(rstem);
+                reading.push_str(re);
                 if reading.chars().count() > READING * w.chars().count() {
                     return Err(format!("model lemma {o}: the form {w}, over {READING} characters per character"));
                 }
@@ -1021,10 +961,13 @@ fn text_rows(
                 {
                     return Err(format!("model lemma {o}: the form {w} with other word starts"));
                 }
-                let form = forms.entry(w).or_default();
+                let Some(form) = forms.get_mut(w.as_str()) else {
+                    forms.insert(w.as_str().into(), vec![(reading.clone(), p)]);
+                    continue;
+                };
                 match form.iter_mut().find(|x| x.0 == reading) {
                     Some(x) => x.1 += p,
-                    None => form.push((reading, p)),
+                    None => form.push((reading.clone(), p)),
                 }
             }
         }
@@ -1033,36 +976,37 @@ fn text_rows(
     for (w, mut g) in forms {
         let tot = g.iter().fold(0.0, |s, x| s + x.1);
         g.sort_by(|a, b| b.1.total_cmp(&a.1));
-        let rd: Vec<(Box<str>, f64)> =
-            g.into_iter().filter(|x| x.1 / tot >= 0.01).take(4).map(|x| (x.0.into(), x.1)).collect();
-        if !(tot > 0.0 && tot.is_finite()) || rd.is_empty() {
+        g.retain(|x| x.1 / tot >= 0.01);
+        g.truncate(4);
+        if !(tot > 0.0 && tot.is_finite()) || g.is_empty() {
             return Err(format!("model lemma rows: the form {w} has no reading with a probability"));
         }
-        let n = starts.get(w.as_str()).map_or(0, |s| s.len());
-        if rd.iter().any(|r| r.0.matches(' ').count() != n) {
+        let n = starts.get(&w).map_or(0, |s| s.len());
+        if g.iter().any(|r| r.0.matches(' ').count() != n) {
             return Err(format!("model lemma rows: the form {w}, a reading without its word starts"));
         }
-        // The cost rounded to 1 decimal as Python's float(f"{x:.1f}").
+        // The cost rounded to 1 decimal as Python's float(f"{x:.1f}"), which decides near a tie.
         let x = -libm::log(tot);
-        let cost = format!("{x:.1}").parse().unwrap_or(x) * scale;
+        let k = (x * 10.0).round();
+        let tie = (x * 10.0 - k).abs() > 0.499;
+        let cost = if tie { format!("{x:.1}").parse().unwrap_or(x) } else { k / 10.0 } * scale;
         refuse(!cost.is_finite(), || format!("model lemma rows: the form {w}, its cost times cost_scale"))?;
-        rows.insert(w.into(), row(cost, rd, Link::Free));
+        rows.insert(w, row(cost, g, Link::Free));
     }
     Ok(starts)
 }
 
-/// The edges of the split of a run cs (lattice.rs Edges): a row at its cost, else a single character at its cost. The
-/// states: any split (0), or one whose last unit is a lead row (1). Only from 1 a follower row is a unit.
+/// The edges of the split of a run (lattice.rs Edges): the units (Runs::unit). The states: any split (0), or one whose
+/// last unit is a lead row (1). Only from 1 a follower row is a unit.
 struct Rows<'a> {
     runs: &'a Runs,
-    cs: &'a [char],
     text: &'a str,
     offs: &'a [usize],
 }
 
 impl Edges for Rows<'_> {
     fn len(&self) -> usize {
-        self.cs.len()
+        self.offs.len() - 1
     }
 
     fn longest(&self) -> usize {
@@ -1072,14 +1016,52 @@ impl Edges for Rows<'_> {
     const END: usize = 0;
 
     fn edge(&mut self, i: usize, j: usize) -> Option<(f64, &'static [(usize, usize)])> {
-        let u = self.runs;
-        if let Some(r) = u.rows.get(&self.text[self.offs[i]..self.offs[j]]) {
-            return Some((r.cost, r.link.moves()));
+        self.runs.unit(&self.text[self.offs[i]..self.offs[j]])
+    }
+}
+
+/// The edges of Runs::respell: those of rows, or a cheaper unit with other forms of the letters t. A follower row counts
+/// anywhere, for it too shows the form of its letters (扇藏 as 扇蔵).
+struct Respelled<'a> {
+    rows: Rows<'a>,
+    t: &'a [char],
+    forms: &'a Forms<'a>,
+    /// The strings with a form of each letter of the last edge that may start a row with a later form (Runs heads). The
+    /// next edge, one letter longer, extends them.
+    heads: Vec<String>,
+    /// The letters of each unit that are not those of t.
+    best: FxHashMap<(usize, usize), String>,
+}
+
+impl Edges for Respelled<'_> {
+    fn len(&self) -> usize {
+        self.rows.len()
+    }
+
+    fn longest(&self) -> usize {
+        self.rows.longest()
+    }
+
+    const END: usize = Rows::END;
+
+    fn edge(&mut self, i: usize, j: usize) -> Option<(f64, &'static [(usize, usize)])> {
+        let (runs, one) = (self.rows.runs, j == i + 1);
+        if one {
+            self.heads = vec![String::new()];
         }
-        match self.cs[i..j] {
-            [c] => Some((u.letter_cost(c), Link::Free.moves())),
-            _ => None,
+        let forms = self.forms.forms[j - 1].unwrap_or(std::slice::from_ref(&self.t[j - 1]));
+        let mut heads: Vec<String> =
+            self.heads.iter().flat_map(|h| forms.iter().map(move |f| format!("{h}{f}"))).collect();
+        let mut best = self.rows.edge(i, j);
+        for w in heads.iter().filter(|_| !one || self.forms.other) {
+            if let Some(x) = runs.unit(w).filter(|x| best.is_none_or(|b| x.0 < b.0)) {
+                best = Some(x);
+                self.best.insert((i, j), w.clone());
+            }
         }
+        heads.retain(|w| runs.heads.contains(w.as_str()));
+        self.heads = heads;
+        best.map(|x| (x.0, Link::Free.moves()))
     }
 }
 

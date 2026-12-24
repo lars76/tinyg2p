@@ -18,7 +18,7 @@ pub struct Spelling {
     pub onset_letters: FxHashSet<String>,
     /// Letters that close the syllable of the vowel group they follow (x).
     pub closing_letters: Vec<String>,
-    /// Letters that make the syllable of the vowel group they follow long (German h, ß).
+    /// Letters that make the syllable of the vowel group they follow long (h, ß).
     pub lengthening_letters: Vec<String>,
     /// In the last syllable, a single final consonant letter leaves it open (letter keys).
     pub final_consonant_open: bool,
@@ -30,12 +30,11 @@ pub struct Spelling {
     pub stress: Stress,
     /// The vowel phones. A label holds a vowel when one of its phones is one of them.
     pub vowel_phones: FxHashSet<String>,
-    /// The Unicode normalization form of the letters, keys and words of the model (NFD for Korean jamo).
+    /// The Unicode normalization form of the letters, keys and words of the model (NFD for jamo).
     pub form: Form,
-    /// Whether the language writes apostrophes (l'air, don't). Where not (Korean), they and accents never join two
-    /// runs.
+    /// Whether the language writes apostrophes (l'air, don't). Where not, they and accents never join two runs.
     pub apostrophe: bool,
-    /// Letters that make a guessed word without a vowel read empty instead of spelled (en, de: h, as in hmm, Hz).
+    /// Letters that make a guessed word without a vowel read empty instead of spelled (h, as in hmm, Hz).
     pub symbol_letters: FxHashSet<char>,
     /// The longest word of one letter repeated that is spelled (3: www). A longer one reads as its letter once (kkkkk).
     pub spelled_repeats: usize,
@@ -59,7 +58,7 @@ impl Spelling {
 pub enum Stress {
     /// A reading has ˈ before its stressed syllable.
     Lexical,
-    /// Stress falls on the phrase (French): a reading has no ˈ, but q is still predicted and conditions the labels.
+    /// Stress falls on the phrase: a reading has no ˈ, but q is still predicted and conditions the labels.
     Phrase,
     /// No stress: every word has the one candidate None, so no stress keys and no q keys.
     #[default]
@@ -91,7 +90,7 @@ impl Form {
     }
 }
 
-/// The orthographic syllables of a word: each vowel group is one, also a silent one (French final e).
+/// The orthographic syllables of a word: each vowel group is one, also a silent one (a final e).
 pub struct Syllables {
     /// The vowel groups as letter ranges start..end. A vowel group is a run of vowel letters, cut between two
     /// letters listed as hiatus.

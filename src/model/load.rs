@@ -304,6 +304,8 @@ fn language(text: &str, tail: Option<&[u8]>) -> Result<Language, String> {
         "model numbers roman: without roman_numerals".into()
     })?;
     let mut numbers = f.numbers.take();
+    let mut signs = numbers.iter().flat_map(|n| n.before.iter().chain(&n.after[..]).chain(&n.after_digit[..]));
+    none(signs.find(|x| x.1.is_empty()), |(k, _)| format!("model numbers sign {k}: no template"))?;
     if let (Some(n), Some(r)) = (numbers.as_mut(), runs.as_deref())
         && matches!(r.codec, Codec::Text(_))
     {

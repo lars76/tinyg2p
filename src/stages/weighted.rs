@@ -12,6 +12,9 @@ use crate::model::load::{finite, refuse};
 use crate::stages::scan::LONG;
 use rustc_hash::FxHashMap;
 
+/// The largest number of a header, so that no score overflows.
+const LARGEST: f64 = 1e6;
+
 pub(crate) type Atom<A> = (A, i32, i32);
 pub(crate) type Template<A> = (char, Vec<Atom<A>>, u32);
 
@@ -26,10 +29,17 @@ pub(crate) trait Place<A> {
 pub(crate) struct Header<L> {
     pub(crate) labels: Vec<L>,
     bias: Vec<f64>,
-    scale: f64,
+    pub(crate) scale: f64,
     pub(crate) min_p: f64,
     /// Feature to the offset of its weights.
     rows: FxHashMap<Box<str>, u32>,
+    /// The letters of the features, a bit each (letter_bit).
+    letters: u128,
+}
+
+/// The bit of the letter of a feature. Letters beyond ASCII can share one.
+fn letter_bit(c: char) -> u128 {
+    1 << (c as u32 % 128)
 }
 
 pub(crate) struct Weighted<A, L> {
@@ -41,12 +51,11 @@ pub(crate) struct Weighted<A, L> {
 }
 
 impl<A: Copy, L> Weighted<A, L> {
-    /// The model of the headers and rows of text, with their weights from w[at] on. label reads a label of a key.
+    /// The model of the headers and rows of text, their weights cut off the front of w. label reads a label of a key.
     pub(crate) fn new(
         templates: Vec<Template<A>>,
         text: &str,
-        w: &[u8],
-        at: &mut usize,
+        w: &mut &[u8],
         label: impl Fn(&str, &str) -> Option<L>,
     ) -> Result<Self, String> {
         for (l, atoms, n) in &templates {
@@ -64,15 +73,16 @@ impl<A: Copy, L> Weighted<A, L> {
                     return Err(bad());
                 };
                 let labels: Vec<L> = labels.split(' ').map(|x| label(key, x)).collect::<Option<_>>().ok_or_else(bad)?;
-                let bias: Vec<f64> = bias.split_terminator(' ').map(finite).collect::<Option<_>>().ok_or_else(bad)?;
+                let number = |x| finite(x).filter(|x| x.abs() <= LARGEST);
+                let bias: Vec<f64> = bias.split_terminator(' ').map(number).collect::<Option<_>>().ok_or_else(bad)?;
                 refuse(bias.len() + 1 != labels.len(), bad)?;
-                let (scale, min_p) = finite(scale).zip(finite(min_p)).ok_or_else(bad)?;
+                let (scale, min_p) = number(scale).zip(number(min_p)).ok_or_else(bad)?;
                 m.by_key.entry(key.into()).or_default().push(m.heads.len() as u32);
-                m.heads.push(Header { labels, bias, scale, min_p, rows: FxHashMap::default() });
+                m.heads.push(Header { labels, bias, scale, min_p, rows: FxHashMap::default(), letters: 0 });
             } else {
                 let h = m.heads.last_mut().ok_or_else(bad)?;
-                let row = w.get(*at..*at + h.bias.len()).ok_or("model block weights: truncated")?;
-                *at += row.len();
+                h.letters |= line.chars().next().map_or(0, letter_bit);
+                let row = w.split_off(..h.bias.len()).ok_or("model block weights: truncated")?;
                 refuse(h.rows.insert(line.into(), m.weights.len() as u32).is_some(), || bad() + ": the feature twice")?;
                 m.weights.extend(row.iter().map(|&x| x as i8));
             }
@@ -84,8 +94,9 @@ impl<A: Copy, L> Weighted<A, L> {
     /// scale.
     pub(crate) fn score(&self, heads: &[&Header<L>], place: &impl Place<A>) -> Vec<f64> {
         let mut z = vec![0.0; heads[0].labels.len()];
-        let (mut key, mut found) = (String::new(), vec![]);
-        for (letter, atoms, n) in &self.templates {
+        let (mut key, mut found) = (String::with_capacity(64), vec![]);
+        let letters = heads.iter().fold(0, |x, h| x | h.letters);
+        for (letter, atoms, n) in self.templates.iter().filter(|t| letters & letter_bit(t.0) != 0) {
             for i in 0..*n as i32 {
                 let on = |a: i32| a + i * a.signum();
                 if *n > 1 && atoms.iter().any(|x| on(x.1).unsigned_abs() as usize > place.side(x.1 < 0)) {

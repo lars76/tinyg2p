@@ -1,6 +1,6 @@
 //! The chain path of the text codec (a block of decision chain). In a stretch of units that are all chain characters
-//! (ja: kanji), each unit of one character is read by a Viterbi over its listed readings: log p(reading | character,
-//! place) plus a weight per class of a reading after the class before (ja: on or kun). The repeat mark 々 takes the
+//! (kanji), each unit of one character is read by a Viterbi over its listed readings: log p(reading | character,
+//! place) plus a weight per class of a reading after the class before (on or kun). The repeat mark 々 takes the
 //! reading before it through a map. The joins follow the path (ロッ ヒャク to ロッ ピャク). decode reads the compound rows of the
 //! unit table.
 
@@ -10,6 +10,7 @@ use crate::model::runs::READING;
 use crate::stages::run::Run;
 use rustc_hash::FxHashMap;
 use serde::Deserialize;
+use std::borrow::Cow;
 
 /// The chain section of the text codec.
 #[derive(Deserialize)]
@@ -20,19 +21,20 @@ pub struct ChainFile {
     /// Per character "character TAB readings joined by |", a reading "base:flags:first,middle,last" with its counts
     /// at the three places of a stretch (first, between, last) and flag letters.
     readings: String,
-    /// The flag letters that name a class: a reading is of class 1 + the place of its first such flag, else 0. ja: "k",
-    /// kun.
+    /// The flag letters that name a class: a reading is of class 1 + the place of its first such flag, else 0 (k:
+    /// kun).
     classes: String,
-    /// The transition weights, (classes + 1) squared, the class before major. ja: on on, on kun, kun on, kun kun.
+    /// The transition weights, (classes + 1) squared, the class before major (on on, on kun, kun on, kun kun).
     transitions: Vec<f64>,
     /// Named maps as pairs of characters, from and to. A from of * maps any character.
     maps: FxHashMap<String, String>,
     /// The edit letters of a compound code in the order applied: [letter, place, map], place "first" or "last" for the
-    /// character that goes through the map. ja: v voices the first kana, p gives it handakuten, g geminates the last.
+    /// character that goes through the map (v voices the first kana, p gives it handakuten, g geminates
+    /// the last).
     edits: Vec<(char, String, String)>,
     /// The repeat mark and the map that it reads the reading before it through.
     repeat: (char, String),
-    /// [mark, map]: after a reading that ends in mark, the next one takes its first character through the map (ja: 六 ロッ
+    /// [mark, map]: after a reading that ends in mark, the next one takes its first character through the map (六 ロッ
     /// then 百人 ヒャクニン read ロッピャクニン).
     #[serde(default)]
     joins: Vec<(char, String)>,
@@ -41,8 +43,7 @@ pub struct ChainFile {
     smoothing: (f64, f64),
     /// The readings of a character in its lattice, most counted first. At least 1.
     candidates: usize,
-    /// Per character more readings, tried only for a bracketed reading that the listed ones do not spell. ja:
-    /// KANJIDIC2.
+    /// Per character more readings, tried only for a bracketed reading that the listed ones do not spell.
     #[serde(default)]
     gloss: String,
     /// The letters between the parts of a bracketed reading and between the runs it reads (池江 璃花子（いけえ・りかこ）).
@@ -289,7 +290,7 @@ impl Chain {
     /// The reading of a compound row w of code "!code": per character the index of a candidate, then its edit letters.
     pub fn decode(&self, w: &str, code: &str) -> Option<String> {
         let code: Vec<char> = code.chars().collect();
-        let mut out = String::new();
+        let mut out = String::with_capacity(3 * w.len());
         let mut i = 0;
         for c in w.chars() {
             let row = self.rows.get(&c)?;
@@ -298,10 +299,10 @@ impl Chain {
             while j < code.len() && !code[j].is_ascii_digit() {
                 j += 1;
             }
-            let mut r = row.iter().take(self.candidates).nth(k)?.base.to_string();
+            let mut r = Cow::Borrowed(&*row.iter().take(self.candidates).nth(k)?.base);
             let marks = &code[i + 1..j];
             for (_, last, m) in self.edits.iter().filter(|e| marks.contains(&e.0)) {
-                r = edit(m, &r, *last)?;
+                r = Cow::Owned(edit(m, &r, *last)?);
             }
             out.push_str(&r);
             i = j;
@@ -309,27 +310,30 @@ impl Chain {
         (i == code.len()).then_some(out)
     }
 
-    /// Per character of lat the probability of each entry: sums forward and backward over the paths of path.
-    fn marginals(&self, lat: &[Vec<Entry>]) -> Vec<Vec<f64>> {
-        let step = |p: &Entry, e: &Entry| {
-            if p.repeat || e.repeat { 0.0 } else { self.transitions[p.class * self.classes + e.class] }
-        };
-        let sum = |x: Vec<f64>| x[1..].iter().fold(x[0], |s, &y| logaddexp(s, y));
+    /// The transition weight from entry p to the next one e.
+    fn step(&self, p: &Entry, e: &Entry) -> f64 {
+        if p.repeat || e.repeat { 0.0 } else { self.transitions[p.class * self.classes + e.class] }
+    }
+
+    /// Per character of lat the score of each entry: the scores of the paths through it, joined by both. With f64::max
+    /// the score of the best path, with logaddexp that of all paths.
+    fn through(&self, lat: &[Vec<Entry>], both: fn(f64, f64) -> f64) -> Vec<Vec<f64>> {
+        let join = |x: &mut dyn Iterator<Item = f64>| x.reduce(both).unwrap_or(f64::NEG_INFINITY);
         let mut out: Vec<Vec<f64>> = vec![lat[0].iter().map(|e| e.score).collect()];
         for i in 1..lat.len() {
-            let at =
-                |e: &Entry| e.score + sum(lat[i - 1].iter().zip(&out[i - 1]).map(|(p, s)| s + step(p, e)).collect());
+            let before = || lat[i - 1].iter().zip(&out[i - 1]);
+            let at = |e: &Entry| e.score + join(&mut before().map(|(p, s)| s + self.step(p, e)));
             out.push(lat[i].iter().map(at).collect());
         }
         let mut back = vec![0.0; lat[lat.len() - 1].len()];
         for i in (0..lat.len()).rev() {
             if let Some(next) = lat.get(i + 1) {
-                let at = |p: &Entry| sum(next.iter().zip(&back).map(|(e, s)| s + e.score + step(p, e)).collect());
+                let at = |p: &Entry| join(&mut next.iter().zip(&back).map(|(e, s)| s + e.score + self.step(p, e)));
                 back = lat[i].iter().map(at).collect();
             }
             out[i].iter_mut().zip(&back).for_each(|(x, y)| *x += y);
         }
-        out.iter().map(|x| softmax(x)).collect()
+        out
     }
 
     /// The lattice of chars at places and the entry of each by the Viterbi. The base "" keeps the unit's reading.
@@ -349,32 +353,7 @@ impl Chain {
                 row.iter().take(self.candidates).map(entry).collect()
             })
             .collect();
-        let mut best: Vec<f64> = lat[0].iter().map(|e| e.score).collect();
-        let mut backs: Vec<Vec<usize>> = vec![];
-        for i in 1..lat.len() {
-            let (mut nb, mut bk) = (vec![], vec![]);
-            for e in &lat[i] {
-                let sc: Vec<f64> = lat[i - 1]
-                    .iter()
-                    .zip(&best)
-                    .map(|(p, &s)| {
-                        s + if p.repeat || e.repeat { 0.0 } else { self.transitions[p.class * self.classes + e.class] }
-                    })
-                    .collect();
-                let j = argmax(&sc);
-                nb.push(sc[j] + e.score);
-                bk.push(j);
-            }
-            backs.push(bk);
-            best = nb;
-        }
-        let mut j = argmax(&best);
-        let mut path = vec![j];
-        for i in (1..lat.len()).rev() {
-            j = backs[i - 1][j];
-            path.push(j);
-        }
-        path.reverse();
+        let path = self.through(&lat, f64::max).iter().map(|x| argmax(x)).collect();
         (lat, path)
     }
 
@@ -398,7 +377,7 @@ impl Chain {
             let pl: Vec<usize> = group.iter().map(|&k| place(k)).collect();
             let (lat, path) = self.path(&cs, &pl);
             let mut probs = if run.trace.as_ref().is_some_and(|t| t.force.is_none()) {
-                self.marginals(&lat)
+                self.through(&lat, logaddexp).iter().map(|x| softmax(x)).collect()
             } else {
                 vec![vec![]; lat.len()]
             };

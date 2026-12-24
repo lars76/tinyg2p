@@ -88,17 +88,21 @@ impl Heteronyms {
             "-" => Some(None),
             _ => x.parse().ok().filter(|&i| f.words.get(w).is_some_and(|list| i < list.len())).map(Some),
         };
-        let (w, mut at) = (section(&f.weights, "heteronyms weights", binary)?, 0);
-        let model = Weighted::new(f.templates, text(&f.text, binary)?, w, &mut at, label)?;
+        let mut weights = section(&f.weights, "heteronyms weights", binary)?;
+        let model = Weighted::new(f.templates, text(&f.text, binary)?, &mut weights, label)?;
         let mut side = 0;
         for (a, n) in model.templates.iter().flat_map(|(_, atoms, n)| atoms.iter().map(|x| (x.1.unsigned_abs(), *n))) {
             refuse(a == 0, || bad("a template at offset 0"))?;
             side = side.max((a + n - 1) as usize);
         }
-        let n = model.heads.first().map_or(0, |h| h.labels.len());
-        let odd = |(i, h): (usize, &Header<_>)| h.labels.len() != n || h.labels.iter().all(Option::is_none) != (i == 0);
-        refuse(n == 0 || model.heads.iter().enumerate().any(odd), || bad("a header"))?;
-        refuse(at != w.len(), || bad("weights left over"))?;
+        let first = model.by_key.get("").filter(|heads| heads[..] == [0]).map(|_| &model.heads[0]);
+        let first = first.ok_or_else(|| bad("a header"))?;
+        let odd = |(i, h): (usize, &Header<_>)| {
+            (h.labels.len(), h.scale) != (first.labels.len(), first.scale)
+                || h.labels.iter().all(Option::is_none) != (i == 0)
+        };
+        refuse(model.heads.iter().enumerate().any(odd), || bad("a header"))?;
+        refuse(!weights.is_empty(), || bad("weights left over"))?;
         let mut readings = vec![vec![]; model.heads.len()];
         for (w, list) in &f.words {
             let heads = model.by_key.get(&**w).ok_or_else(|| bad(&format!("no header of {w}")))?;

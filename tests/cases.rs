@@ -119,7 +119,7 @@ fn decomposed_text_reads_as_composed() {
         same(g.get(lang), text);
     }
     let ja = Reader::language("ja-JP").unwrap();
-    for text in ["ぱ\u{3099}", "が\u{3099}", "がっこうのぱん"] {
+    for text in ["ぱ\u{3099}", "が\u{3099}", "がっこうのぱん", "学校（がっこう）へ"] {
         same(&ja, text);
     }
 }
@@ -175,6 +175,8 @@ fn long_texts_read_in_linear_time() {
         }
     }
     reads_in_linear_time(&readers[1], 5_000, |n| format!("你{}", "\u{200b}".repeat(n)));
+    // Letters that touch a number, more than a word holds.
+    reads_in_linear_time(&readers[0], 500, |n| format!("{}2024", "Ab".repeat(n)));
     // Distinct text of one run, whose units and labels are no repeats.
     let pool: Vec<char> = "很我你好小老总有也想走买米水马".chars().collect();
     let mut x: u64 = 88172645463325252;
@@ -279,6 +281,9 @@ fn malformed_heteronyms_are_errors() {
         ("templates", json!([["A", [["word", 0, 0]], 1]]), "a template at offset 0"),
         ("text", json!(""), "a header"),
         ("text", json!("#\t- -\t0\t0.1\t0\n#record\t0\t\t0.1\t0"), "a header"),
+        ("text", json!("#the\t-\t\t0.1\t0"), "a header"),
+        ("text", json!("#\t-\t\t0.1\t0\n#record\t0\t\t0.2\t0"), "a header"),
+        ("text", json!("#\t-\t\t1e308\t0"), "line"),
         ("text", json!("#\t-\t\t0.1\t0\n#record\t4\t\t0.1\t0"), "line"),
         ("text", json!("#\t-\t\t0.1\t0\nB1"), "weights left over"),
         ("text", json!("#\t-\t\t0.1\t0"), "weights left over"),

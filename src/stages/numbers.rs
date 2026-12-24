@@ -180,8 +180,8 @@ pub struct Numbers {
     glue: String,
     pub cues: Cues,
     /// Sign after or before a number to its templates (other, then one).
-    after: Longest<Vec<Template>>,
-    before: Longest<Vec<Template>>,
+    pub after: Longest<Vec<Template>>,
+    pub before: Longest<Vec<Template>>,
     time: Vec<Template>,
     /// The template of a time with seconds.
     seconds: Option<Template>,
@@ -214,7 +214,7 @@ pub struct Numbers {
     /// The words of a slash after an amount of money and of the unit after it (€/kg).
     per: Longest<String>,
     /// After signs that a digit follows, to their templates (1日3回: per day).
-    after_digit: Longest<Vec<Template>>,
+    pub after_digit: Longest<Vec<Template>>,
     /// The numeral letters and their values (十五分, 二〇一一年).
     numerals: FxHashMap<char, u64>,
     /// Written numbers with a reading of their own, to its text (5·18).
@@ -414,8 +414,8 @@ impl Numbers {
                 continue;
             };
             let (Some(ks), Readings::Text(rs)) = (text(k), &r.readings) else { continue };
-            let starts = |x: &str| ks.iter().find(|p| x.len() > p.len() && x.starts_with(&***p)).map(|p| p.len());
-            if let Some(t) = rs.iter().filter(|x| !x.contains(' ')).find_map(|x| Some(&x[starts(x)?..])) {
+            let starts = |x: &str| ks.split('\n').find(|p| x.len() > p.len() && x.starts_with(p)).map(str::len);
+            if let Some(t) = rs.split('\n').filter(|x| !x.contains(' ')).find_map(|x| Some(&x[starts(x)?..])) {
                 tails.insert(w.to_string(), (k.len(), t.to_string()));
             }
         }

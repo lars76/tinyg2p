@@ -7,7 +7,6 @@ use crate::model::classes::{
     ACCENT, APOSTROPHE, CURRENCY, Classes, HYPHEN, MODIFIER, ORDINAL, RUN, STOP, UNIT, UNIT_JOIN,
 };
 use crate::stages::guess::features::Form;
-use rustc_hash::FxHashSet;
 use std::borrow::Cow;
 use std::sync::Arc;
 use unicode_normalization::UnicodeNormalization;
@@ -355,25 +354,25 @@ fn scan_runs(s: &str, runs: &crate::model::runs::Runs) -> Vec<Token> {
                 i = e;
                 continue;
             }
+            let mut j = i;
             if c.is_ascii_alphanumeric()
                 && let Some(e) = own_address(s, i, |c| u.is_letter(c), &mut memo)
             {
                 // An address is a foreign word that no model reads. Tags and references have no gap around them.
-                if !s[..e].ends_with(['>', ';']) {
-                    let edge = Some([u.edge(before(i), joined), u.edge(after(e), false)]);
-                    out.push(Token { edge, ..Token::word(i, e, i, e) });
+                if s[..e].ends_with(['>', ';']) {
+                    i = e;
+                    continue;
                 }
-                i = e;
-                continue;
-            }
-            let mut j = i;
-            if c.is_alphanumeric() && !is_combining_mark(c) {
+                j = e;
+            } else if c.is_alphanumeric() && !is_combining_mark(c) {
                 let other = |x: char| is_letter(x) && !u.is_letter(x);
                 j = letters_end(s, i, other, |x| u.classes.is(x, APOSTROPHE));
                 // A hyphen joins two words of one foreign model (Wi-Fi).
-                while j > i && s[j..].starts_with('-') {
+                let mut models: Vec<_> = runs.foreign.iter().filter(|x| x.holds(&s[i..j])).collect();
+                while s[j..].starts_with('-') {
                     let end = letters_end(s, j + 1, other, |x| u.classes.is(x, APOSTROPHE));
-                    if end == j + 1 || !runs.foreign.iter().any(|x| x.holds(&s[i..end])) {
+                    models.retain(|x| x.holds(&s[j..end]));
+                    if end == j + 1 || models.is_empty() {
                         break;
                     }
                     j = end;
@@ -402,31 +401,44 @@ fn scan_runs(s: &str, runs: &crate::model::runs::Runs) -> Vec<Token> {
     out
 }
 
+/// A set of characters, a bit each by code point.
+#[derive(Default)]
+pub(crate) struct Letters(Vec<u64>);
+
+impl Letters {
+    pub(crate) fn insert(&mut self, c: char) {
+        let i = c as usize;
+        if self.0.len() <= i / 64 {
+            self.0.resize(i / 64 + 1, 0);
+        }
+        self.0[i / 64] |= 1 << (i % 64);
+    }
+
+    pub(crate) fn contains(&self, c: char) -> bool {
+        let i = c as usize;
+        self.0.get(i / 64).is_some_and(|w| w >> (i % 64) & 1 == 1)
+    }
+}
+
 /// The runs of a model and the kinds of the characters beyond them (scan_runs).
 pub struct Scan {
-    /// The letters as a bit set by code point.
-    letters: Vec<u64>,
+    letters: Letters,
     /// The character classes of the model, with the edge and script kinds.
     pub classes: Arc<Classes>,
 }
 
 impl Scan {
     /// The scanner of the letters of the model that have the role run. A zero-width character is no letter.
-    pub(crate) fn new(classes: Arc<Classes>, letters: FxHashSet<char>) -> Scan {
-        let mut bits = vec![];
-        for c in letters.into_iter().filter(|&c| classes.is(c, RUN) && !zero_width(c)) {
-            let i = c as usize;
-            if bits.len() <= i / 64 {
-                bits.resize(i / 64 + 1, 0);
-            }
-            bits[i / 64] |= 1 << (i % 64);
+    pub(crate) fn new(classes: Arc<Classes>, mut letters: Letters) -> Scan {
+        for (i, w) in letters.0.iter_mut().enumerate().filter(|x| *x.1 != 0) {
+            let run = |b: &u32| char::from_u32(i as u32 * 64 + b).is_some_and(|c| classes.is(c, RUN) && !zero_width(c));
+            *w &= (0..64).filter(run).fold(0, |x, b| x | 1 << b);
         }
-        Scan { letters: bits, classes }
+        Scan { letters, classes }
     }
 
     pub(crate) fn is_letter(&self, c: char) -> bool {
-        let i = c as usize;
-        self.letters.get(i / 64).is_some_and(|w| w >> (i % 64) & 1 == 1)
+        self.letters.contains(c)
     }
 
     /// The first character of rest and its byte length, if it is a letter. The text is in NFC.
@@ -757,22 +769,14 @@ pub(crate) fn scan(s: &str, lang: &Language, nums: &[(usize, usize)]) -> Vec<Tok
             }
             continue;
         }
-        // A unit symbol, one letter or two or three lower-case ones without a vowel, takes the mark before it into its
-        // key. In NFD a Hangul syllable (3 개) is two or three letters and stays a word.
+        // A unit symbol of one letter takes the mark before it into its key. In NFD a Hangul syllable (3 개) is two or
+        // three letters and stays a word.
         let sp = &lang.crf.spelling;
-        let unit = |cs: &mut dyn Iterator<Item = char>| {
-            let (mut n, mut plain) = (0, true);
-            for c in cs.take(4) {
-                n += 1;
-                plain &= c.is_lowercase() && !sp.vowel_letters.contains(&c);
-            }
-            n == 1 || n <= 3 && plain
-        };
         let ks = match key_start(s, start, apostrophe, cl) {
             k if k == start
                 && match sp.form {
-                    Form::Nfc => unit(&mut word.chars()),
-                    Form::Nfd => unit(&mut word.nfd()),
+                    Form::Nfc => word.chars().nth(1).is_none(),
+                    Form::Nfd => word.nfd().nth(1).is_none(),
                 } =>
             {
                 unit_start(s, start, cl)

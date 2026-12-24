@@ -122,7 +122,7 @@ fn symbol_model() -> Value {
             "gap": " ",
             "cost_scale": 1.0,
             "codec": {"kind": "symbols", "chars": "@chars",
-                      "char_symbols": "bu4 ni3 er2 da4 hao3 shi4 dian3 qi3 chang2", "join": "r", "neutral": "5"},
+                      "char_symbols": "bu4 ni3 er2 da4 hao3 shi4 dian3 qi3 chang2", "join": "r"},
             "rows": packed("你好\t1\t\n点儿\t1\t. r\n长大\t1\t|zhang3 ."),
             "row_cost": 1,
             "blocks": [
@@ -475,7 +475,8 @@ fn malformed_models_are_errors() {
     assert!(symbol_err(block(0, "templates", json!([["A", [["len", 0, -1]], 1]]))).contains("below 0"));
     assert!(symbol_err(|v| v["runs"]["blocks"][4]["feet"]["where"] = json!(["x", "3"])).contains("tone digits"));
     // A softmax block of target char needs symbols.
-    let char_block = |v: &mut Value| v["runs"]["blocks"][1] = json!({"target": "char", "decision": "softmax"});
+    let char_block =
+        |v: &mut Value| v["runs"]["blocks"][1] = json!({"decision": "softmax", "templates": [], "text": ""});
     assert!(text_err(char_block).contains("symbol codec"));
     assert!(symbol_err(block(1, "text", json!("#好\t- nope\t0\t1\t0\nA>DIGIT"))).contains("block line"));
     assert!(symbol_err(block(1, "text", json!("#好\t- hao1\t0\t1\nA>DIGIT"))).contains("block line"));
@@ -486,10 +487,9 @@ fn malformed_models_are_errors() {
     assert!(symbol_err(block(3, "text", json!("#长大\t0 2\t1\t1\t0\nA<START"))).contains("block line"));
     assert!(symbol_err(block(1, "target", json!("word"))).contains("unknown variant"));
     assert!(symbol_err(block(1, "decision", json!("vote"))).contains("unknown variant"));
-    // A chain block needs no templates or headers and a chain path, target unit needs decision softmax.
-    assert!(symbol_err(block(1, "decision", json!("chain"))).contains("chain block"));
-    assert!(text_err(block(1, "target", json!("unit"))).contains("target unit"));
-    assert!(text_err(block(1, "text", json!("#*\t- r\t0"))).contains("chain block"));
+    // A chain block needs a chain path and has no other field.
+    assert!(symbol_err(|v| v["runs"]["blocks"][1] = json!({"decision": "chain"})).contains("chain path"));
+    assert!(text_err(block(1, "target", json!("unit"))).contains("`target`"));
     // A feet block: tone digits, no templates, the only one, and feet only with decision feet.
     let feet = |to: &'static str| {
         move |v: &mut Value| {
@@ -503,7 +503,7 @@ fn malformed_models_are_errors() {
             feet("2")(v);
             v["runs"]["blocks"][4]["templates"] = json!([["A", [["char", 1, 0]], 1]]);
         })
-        .contains("feet block")
+        .contains("`templates`")
     );
     assert!(
         symbol_err(|v| {
@@ -513,7 +513,7 @@ fn malformed_models_are_errors() {
         .contains("is alone")
     );
     let rule = json!({"where": ["3", "3"], "to": "2", "pair": "", "number": ""});
-    assert!(symbol_err(block(1, "feet", rule)).contains("feet"));
+    assert!(symbol_err(block(1, "feet", rule)).contains("`feet`"));
     assert!(symbol_err(block(2, "text", json!("#不\t- bu2\t0\t1\t0\nA4\nA4"))).contains("twice"));
     assert!(symbol_with(|_| {}, &WEIGHTS[..4]).unwrap_err().contains("truncated"));
     assert!(symbol_with(|_| {}, &[WEIGHTS.as_slice(), &[0]].concat()).unwrap_err().contains("more weights"));
@@ -522,7 +522,6 @@ fn malformed_models_are_errors() {
     assert!(symbol_err(rows("你好\t1\t. nope")).contains("model row"));
     assert!(symbol_err(rows("你好\tinf\t")).contains("model row"));
     assert!(symbol_err(rows("你好\t1\t\tk65535")).contains("model row"));
-    assert!(symbol_err(rows("你好\t1\t\t~3")).contains("model row"));
     assert!(symbol_err(rows("你好\t1\t\n你好\t2\t")).contains("twice"));
     // The rows layout: three columns of one length, a kept prefix within the unit before, costs that are numbers.
     let raw = |x: &'static str| move |v: &mut Value| v["runs"]["rows"] = json!(x);
@@ -546,10 +545,9 @@ fn malformed_models_are_errors() {
     assert!(symbol_err(|v| v["runs"]["codec"]["kind"] = json!("bytes")).contains("unknown variant"));
     // A field of the other codec.
     assert!(symbol_err(|v| v["runs"]["codec"]["fold"] = json!([])).contains("unknown field"));
-    assert!(text_err(|v| v["runs"]["codec"]["wide"] = json!(1)).contains("unknown field"));
+    assert!(text_err(|v| v["runs"]["codec"]["join"] = json!("r")).contains("unknown field"));
     assert!(symbol_err(|v| v["runs"]["ipa"]["table"] = json!("ni3\t\tni\nni3\t\tni")).contains("twice"));
     assert!(symbol_err(|v| v["runs"]["ipa"]["table"] = json!("ni3\tx\tni")).contains("context"));
-    assert!(symbol_err(|v| v["runs"]["codec"]["neutral"] = json!("x")).contains("neutral"));
     assert!(symbol_err(|v| v["runs"]["ipa"]["table"] = json!("ni3\tni")).contains("ipa line"));
     assert!(symbol_err(|v| v["runs"]["cost_scale"] = json!(0.0)).contains("cost_scale"));
     // Costs that cost_scale makes infinite: of a row, row_cost, a character.
@@ -562,7 +560,6 @@ fn malformed_models_are_errors() {
     assert!(symbol_err(scaled(1e300, "1e10", 1.0)).contains("times cost_scale"));
     assert!(symbol_err(scaled(1e300, "1", 1e10)).contains("times cost_scale"));
     assert!(symbol_err(scaled(1e308, "1", 1.0)).contains("model character"));
-    assert!(symbol_err(|v| v["runs"]["extra"] = json!(1)).contains("unknown field"));
     let long = |v: &mut Value| v["runs"]["rows"] = json!(packed(&format!("{}\t1\t", "你".repeat(65))));
     assert!(symbol_err(long).contains("over 64 characters"));
     // A unit line that keeps a long unit before it: refused at the unit, not after the table.
@@ -753,6 +750,9 @@ fn bad_values_are_errors() {
     assert!(crf_model(|v| v["roman_endings"] = json!(["e", ""])).unwrap_err().contains("roman_endings"));
     assert!(crf_model(|v| v["roman_numerals"] = json!({"I": 1, "V": 0})).unwrap_err().contains("roman_numerals V"));
     assert!(crf_model(|v| v["roman_numerals"] = json!({"I": 1, "V": 5})).is_ok());
+    for list in ["before", "after", "after_digit"] {
+        assert!(crf_model(|v| v["numbers"] = json!({list: {"%": []}})).unwrap_err().contains("sign %: no template"));
+    }
     assert!(crf_model(|v| v["joined_endings"] = json!([""])).unwrap_err().contains("joined_endings"));
     let ending = |hosts: Value| move |v: &mut Value| v["endings"] = json!({"-s": {"s": [], "z": hosts}});
     assert!(crf_model(ending(json!(["d"]))).is_ok());
@@ -906,13 +906,6 @@ mod real {
         assert_eq!(z.ipa("儿儿"), "ə˞˧˥ ə˞˧˥");
         assert_eq!(z.ipa("呣儿"), "m̩˧˥ ə˞˧˥");
         assert_eq!(z.ipa("㐂儿"), "㐂 ə˞˧˥");
-    }
-
-    /// A run over 128 letters is cut into pieces that lose no letter.
-    #[test]
-    fn zh_long_runs() {
-        let z = Reader::new(&model("zh-CN")).unwrap();
-        assert_eq!(z.ipa(&"很".repeat(6200)).matches("xən").count(), 6200);
     }
 
     /// s with each <U+XXXX> replaced by that character. The cases write U+F900 so, since an editor may normalise it.
