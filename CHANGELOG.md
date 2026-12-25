@@ -9,12 +9,10 @@ Four new languages, numbers read as words, and readings chosen by the context. M
 
 ### Added
 - British English (`en-GB`), Mandarin (`zh-CN`), Cantonese (`yue-HK`) and Japanese (`ja-JP`).
-- Numbers are read as words: amounts, dates, times, money, units and phone numbers. `read`
-  gives a `Word` for each number, and its `phones` can hold a space.
+- Numbers are read as words: amounts, dates, times, money, units and phone numbers.
 - Roman numerals in the European languages (Louis XIV, World War II).
 - Words with several readings are read by their context (I read it, to read).
 - & is read in English and German (Salt & Pepper, R&D), and in Japanese in names of capitals.
-- In Rust, `Reader::foreign` and `Reader::read_foreign` give a model of your own the models of its foreign words.
 
 ### Changed
 - New models for all languages. The README has the accuracy.
@@ -22,14 +20,10 @@ Four new languages, numbers read as words, and readings chosen by the context. M
 - Names and foreign words are read better, and each part of a hyphen word is read as a word of
   its own (Covid-dix-neuf).
 - Function words are unstressed, as in speech (German können and gegen, Italian una and non).
-- In Brazilian Portuguese a final s is z before a vowel or a voiced consonant of the next word (os amigos), and a
-  final r is ɾ before a vowel (mar aberto).
+- Brazilian Portuguese links words as in speech: os amigos with z, mar aberto with ɾ.
 - Latin words in Korean text that have no Korean reading of their own are read as English.
 - Unit symbols and common abbreviations are read as words (km, kg).
 - `ipa` drops the dot of an abbreviation inside a sentence (Dr. Müller).
-- In Python, `Word` has no defaults for `p` and `alternatives`, so code that builds a `Word` must give them.
-- The model files are now `<tag>.model.gz` in a new format. Files of 0.2.0 do not load.
-- The models take 4.7 MB (was 0.8 MB): a wheel is about 6 MB, the npm package 5.4 MB.
 
 ### Fixed
 - Decomposed Unicode (A and U+0308 for Ä) reads like the composed form in capitals too (TRÄUME).

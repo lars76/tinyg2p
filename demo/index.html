@@ -502,7 +502,7 @@ for (const b of document.querySelectorAll(".copy")) b.addEventListener("click", 
 });
 
 // One option per shipped model, named by the browser: German (Germany), English (United States), ...
-const names = new Intl.DisplayNames(["en"], { type: "language", languageDisplay: "standard" });
+const names = new Intl.DisplayNames(["en"], { type: "language", languageDisplay: "standard", style: "short" });
 // The start language: from the URL, else the first browser language with a model, else en-US. MAIN gives the model of a
 // tag or language without one of its own (en, zh-HK, zh-TW).
 const state = new URLSearchParams(location.hash.slice(1)), base = (t) => t.split("-")[0].toLowerCase(), MAIN = new Map([["en", "en-US"], ["zh-HK", "yue-HK"], ["zh-TW", "zh-CN"]]);
