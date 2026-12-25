@@ -71,4 +71,7 @@ def read_sentence(text, tag):
         for a, b in KO:
             out = re.sub(a, b, out)
         out = out.translate(KO_LETTERS)
+    if tag == "pt-BR":
+        # The voice writes the release of ɾ before a consonant as a vowel (porta pˈɔɾətæ).
+        out = out.replace("ɾə", "ɾ")
     return out
