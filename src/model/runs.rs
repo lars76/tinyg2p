@@ -4,7 +4,7 @@
 //! text stays as written. stages/run.rs reads a run, stages/output.rs holds the IPA table.
 
 use crate::dist::Dist;
-use crate::model::Language;
+use crate::model::Foreign;
 use crate::model::classes::{APOSTROPHE, Classes, RUN};
 use crate::model::load::{PHONES, bounded, finite, refuse, section, text, unknown, varint};
 use crate::packed::{MAX, Packed};
@@ -19,7 +19,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 use std::borrow::Cow;
 use std::collections::hash_map::Entry;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 /// No reading.
 pub const NONE: u16 = u16::MAX;
@@ -43,11 +43,11 @@ const _: () = assert!((READING + 1) * LONG * PHONES < MAX);
 
 /// Phone items.
 pub(crate) type Items = Box<[Box<str>]>;
-/// A word of a run read: its character range, phone items and whether it is bare (stages/run.rs Run::read).
+/// A word of a run read: its character range, phone items and whether it is unread (stages/run.rs Run::read).
 pub type Unit<'a> = (usize, usize, Vec<Cow<'a, str>>, bool);
 /// A word of a run with its probability and its other readings with theirs (stages/run.rs Run::spread).
 pub type Spread<'a> = (Unit<'a>, f64, Vec<(Vec<Cow<'a, str>>, f64)>);
-/// The words of a run read, bare ones left out: letter range in the run and readings (Runs::read_units).
+/// The words of a run read, unread ones left out: letter range in the run and readings (Runs::read_units).
 pub type RunUnits = Arc<[(usize, usize, Dist)]>;
 
 /// The runs section of the model file. The run characters and the edge and script kinds are in the classes section.
@@ -81,32 +81,6 @@ pub struct RunsFile {
     /// first form (髙 as 高, ｶﾞ as ガ), inside a row as any (著 has the forms 著着: 著名 stays, 意味著 reads as 意味着).
     #[serde(default)]
     map: FxHashMap<String, String>,
-    /// The other models that read foreign words, in order: the first whose ranges hold every character of a word reads
-    /// it. Absent: every foreign word stays as written.
-    #[serde(default)]
-    foreign: Vec<ForeignFile>,
-}
-
-/// A model that reads the foreign words of its character ranges (Runs::foreign), by its tag.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ForeignFile {
-    tag: String,
-    ranges: Vec<(char, char)>,
-}
-
-/// A model that reads the foreign words whose characters all lie in ranges, once Reader::read_foreign gives it.
-pub struct Foreign {
-    pub tag: Box<str>,
-    ranges: Box<[(char, char)]>,
-    pub reader: OnceLock<Arc<Language>>,
-}
-
-impl Foreign {
-    /// Whether every character of w but its hyphens lies in the ranges.
-    pub fn holds(&self, w: &str) -> bool {
-        w.chars().filter(|&c| c != '-').all(|c| self.ranges.iter().any(|&(a, b)| (a..=b).contains(&c)))
-    }
 }
 
 /// The codec of the runs section, by its kind.
@@ -239,8 +213,8 @@ pub struct Runs {
     pairs: FxHashMap<(char, char), Box<[char]>>,
     /// The leading parts of the rows that hold a form after the first, on which Runs::respell tries the forms.
     heads: FxHashSet<Box<str>>,
-    /// The models that read foreign words (RunsFile foreign).
-    pub foreign: Box<[Foreign]>,
+    /// The models that read foreign words, shared with the Language.
+    pub foreign: Arc<[Foreign]>,
 }
 
 /// How a run is read: a symbol per character, or a string per unit through the IPA table.
@@ -340,7 +314,12 @@ impl Symbols {
 }
 
 impl Runs {
-    pub fn new(f: RunsFile, binary: &FxHashMap<String, &[u8]>, cl: Arc<Classes>) -> Result<Runs, String> {
+    pub fn new(
+        f: RunsFile,
+        binary: &FxHashMap<String, &[u8]>,
+        cl: Arc<Classes>,
+        foreign: Arc<[Foreign]>,
+    ) -> Result<Runs, String> {
         refuse(cl.edge_names.is_empty(), || "model runs: the classes section has no edges".into())?;
         let scale = Some(f.cost_scale).filter(|x| x.is_finite() && *x > 0.0).ok_or("model runs: bad cost_scale")?;
         bounded(&f.gap, "runs gap")?;
@@ -401,17 +380,6 @@ impl Runs {
             };
         }
         keys.iter().flat_map(|k| k.chars()).for_each(|c| letters.insert(c));
-        let mut foreign = vec![];
-        for x in f.foreign {
-            refuse(x.tag.is_empty() || foreign.iter().any(|y: &Foreign| *y.tag == x.tag), || {
-                format!("model runs foreign: the tag {:?} empty or twice", x.tag)
-            })?;
-            refuse(x.ranges.is_empty() || x.ranges.iter().any(|&(a, b)| a > b), || {
-                format!("model runs foreign {}: no ranges or a range whose first is after its last", x.tag)
-            })?;
-            let ranges = x.ranges.into();
-            foreign.push(Foreign { tag: x.tag.into(), ranges, reader: OnceLock::new() });
-        }
         let scan = Scan::new(cl, letters);
         let mut runs = Runs {
             scan,
@@ -424,7 +392,7 @@ impl Runs {
             map,
             pairs,
             heads,
-            foreign: foreign.into(),
+            foreign,
         };
         let mut weights = section(&f.weights, "runs: weights", binary)?;
         for b in f.blocks {
@@ -654,9 +622,9 @@ impl Runs {
         Some((self.symbols().and_then(|s| s.chars.get(&c)?.cost).unwrap_or(self.unknown), Link::Free.moves()))
     }
 
-    /// Read the run of cache key key: the phones of its words joined by the gap. A bare word stands as written with no
-    /// gap on either side. Each other word goes to unit too, as its letter range and phones. A foreign word is read by
-    /// the first model of foreign that holds it. Without a reading it stands as written and goes to no unit.
+    /// Read the run of cache key key: the phones of its words joined by the gap. A foreign word
+    /// is read by the first model of foreign that holds it. A word without a reading stands as written, one without a
+    /// letter (・) with no gap on either side. Each other word goes to unit too, as its letter range and phones.
     fn read_with(&self, key: &str, n: usize, mut unit: impl FnMut(usize, usize, Dist)) -> Packed {
         let (l, run, r, nums) = self.scan.parse_key(key);
         let mut gap = self.scan.joined(l);
@@ -665,7 +633,7 @@ impl Runs {
             phones.extend(gap.then_some(Cow::Borrowed(&*self.gap)));
             // An address stays as written.
             let word = run.chars().all(|c| is_letter(c) || c == '-' || self.scan.classes.is(c, APOSTROPHE));
-            let other = self.foreign.iter().find(|x| word && x.holds(run)).and_then(|x| x.reader.get());
+            let other = Foreign::reader(&self.foreign, run).filter(|_| word);
             match other.map(|x| x.foreign_word(run, n > 0)).filter(|x| !x.0.is_empty()) {
                 Some((read, p)) => {
                     phones.extend(read.phones().map(|p| Cow::Owned(p.to_string())));
@@ -677,14 +645,15 @@ impl Runs {
             }
             return Packed::new(&phones);
         }
-        for ((a, b, items, bare), p, others) in self.units(l, run, r, nums, n) {
+        for ((a, b, items, unread), p, others) in self.units(l, run, r, nums, n) {
+            let bare = unread && !items[0].chars().any(is_letter);
             if gap && !bare {
                 phones.push(Cow::Borrowed(&self.gap));
             }
             gap = !bare;
             let start = phones.len();
             phones.extend(items);
-            if !bare && n > 0 {
+            if !unread && n > 0 {
                 let pick = Packed::new(&phones[start..]);
                 let mix = others.into_iter().map(|(x, q)| (Packed::new(&x), q));
                 unit(a, b, Dist::new(pick.clone(), p, std::iter::once((pick, p)).chain(mix), n));
@@ -698,7 +667,7 @@ impl Runs {
         self.read_with(key, 0, |_, _, _| {})
     }
 
-    /// read, and the words that are not bare: their letter ranges in the run and readings.
+    /// read, and the words with a reading: their letter ranges in the run and readings.
     pub fn read_units(&self, key: &str, n: usize) -> (Packed, RunUnits) {
         let mut out = vec![];
         let r = self.read_with(key, n, |a, b, d| out.push((a, b, d)));

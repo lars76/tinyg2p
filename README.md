@@ -102,8 +102,8 @@ for a in &word.alternatives {
 Exception words are read from a list instead of the model. Mandarin, Cantonese and Japanese read every word from a list.
 Load is the time of the first `G2P(lang)` in a new Python process on an AMD Ryzen 9 8945HS.
 
-`zh-CN` and `yue-HK` read Latin words as English. `ja-JP` and `ko-KR` read common ones as their speakers do (iPhone is
-`aiɸoɴ` in `ja-JP`) and leave the others as written.
+`zh-CN`, `yue-HK`, `ja-JP` and `ko-KR` read Latin words as English. In `ja-JP` and `ko-KR` common words and letter names
+sound as their speakers say them (iPhone is `aiɸoɴ` in `ja-JP`).
 
 Numbers, dates, times and money are read as words: `$3.50` is `ˈθɹiː ˈdɑləɹz ənd ˈfɪfti ˈsɛnts`. Fractions (`1/2`) and
 powers (`x²`) stay as written.

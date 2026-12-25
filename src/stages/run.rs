@@ -10,7 +10,6 @@ use crate::model::classes::GROUP;
 use crate::model::runs::{
     Codec, MERGED, NONE, Readings, Row, Runs, Spread, SymbolCodec, TextCodec, Unit, default_symbol, fold_char, text_of,
 };
-use crate::stages::scan::is_letter;
 use std::borrow::Cow;
 
 /// The least probability of another reading that spread gives.
@@ -152,9 +151,10 @@ impl<'a> Run<'a> {
         self.m.symbols().map_or("", |c| &c.syms.names[s as usize])
     }
 
-    /// Read the run: (start, end, phone items, bare) per word. A word is a unit with phones and the units after it
+    /// Read the run: (start, end, phone items, unread) per word. A word is a unit with phones and the units after it
     /// without phones (a merged 儿, the ー of がー), and of role group also the next units of group letters (ラー メ ン is one
-    /// word). A bare word is no row and has no letter (・). It reads as written.
+    /// word). An unread word stands as written (・, a rare kanji, a ー with nothing to lengthen) and is no part of a read
+    /// one.
     pub fn read(self) -> Vec<Unit<'a>> {
         self.read_traced().0
     }
@@ -175,14 +175,14 @@ impl<'a> Run<'a> {
         let group = |a: usize, b: usize| self.cs[a..b].iter().all(|&c| self.m.scan.classes.is(c, GROUP));
         let mut out: Vec<Unit<'a>> = vec![];
         for (k, (&(a, b), mut p)) in self.units.iter().zip(per).enumerate() {
+            let unread = matches!(&p[..], [x] if x == self.unit(k));
             match out.last_mut() {
-                Some(u) if u.1 == a && (p.is_empty() || group(u.0, b)) => {
+                Some(u) if u.1 == a && (p.is_empty() || u.3 == unread && group(u.0, b)) => {
                     u.1 = b;
                     u.2.append(&mut p);
                 }
                 _ if !p.is_empty() => {
-                    let bare = self.rows[k].is_none() && !self.cs[a..b].iter().any(|&c| is_letter(c));
-                    out.push((a, b, p, bare));
+                    out.push((a, b, p, unread));
                 }
                 _ => {}
             }

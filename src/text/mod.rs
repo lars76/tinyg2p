@@ -6,7 +6,7 @@ mod pool;
 
 use crate::dist::Dist;
 use crate::model::Language;
-use crate::model::classes::{Classes, HYPHEN};
+use crate::model::classes::{Classes, GROUP, HYPHEN};
 use crate::model::runs::RunUnits;
 use crate::packed::Packed;
 use crate::stages::BEAM;
@@ -188,7 +188,8 @@ impl<'a> Composed<'a> {
         let n = n.replaced(numbers, false);
         let glosses = lang.runs.as_ref().and_then(|r| r.glosses(&n.text, |a, b| n.number(a, b).is_none()));
         let n = n.replaced(glosses, true);
-        let spelled = lang.spell.as_ref().and_then(|x| x.rewrite(&n.text, |a, b| n.number(a, b).is_none()));
+        let gap = |c| lang.runs.as_ref().filter(|r| r.scan.classes.is(c, GROUP)).map_or("", |r| &r.gap);
+        let spelled = lang.spell.as_ref().and_then(|x| x.rewrite(&n.text, |a, b| n.number(a, b).is_none(), gap));
         n.replaced(spelled, true)
     }
 

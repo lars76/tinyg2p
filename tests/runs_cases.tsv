@@ -43,7 +43,7 @@ ja-JP	人々	çitobito	0-2
 ja-JP	がっこう	ɡakkoː	0-4
 ja-JP	東京㐂です	toːkjoː 㐂 desɯ	0-2 3-5
 ja-JP	1ー20	itɕikaɾaɲidʑɯː	0-4
-ja-JP	жー生	ж ー seː	1-2 2-3
+ja-JP	жー生	ж ー seː	2-3
 ja-JP	がー	ɡaː	0-2
 ja-JP	NHKのニュース	enɯeitɕikeː no ɲɯːsɯ	0-3 3-4 4-8
 # ja: 〇, and the map of the model: half-width katakana, 髙 and 﨑.
@@ -85,9 +85,9 @@ ja-JP	大阪・11	oːsaka・dʑɯːitɕi	0-2 3-5
 ja-JP	・	・
 # ja: a run longer than 128 letters is cut, never inside a pair of the map (ｶﾞ). ー after ・ does not lengthen.
 ja-JP	ｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞｶﾞ	ɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡa ɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡa ɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡaɡa	0-104 104-208 208-280
-ja-JP	ーー	ーー	0-2
-ja-JP	ーーー中	ーーー tɕɯː	0-3 3-4
-ja-JP	カ・ー	ka・ー	0-1 2-3
+ja-JP	ーー	ーー	
+ja-JP	ーーー中	ーーー tɕɯː	3-4
+ja-JP	カ・ー	ka・ー	0-1
 ja-JP	カーー	kaː	0-3
 # zh: 一 in numbers, 一级, 一流, 一季度, 统一. A range with a sign (3-5%).
 zh-CN	有91000人	joʊ˧˥ tɕjoʊ˨˩˦ wan˥˩i˥˩ tɕʰjɛn˥ ʐən˧˥	0-1 1-7
@@ -196,3 +196,10 @@ zh-CN	<U+3000><U+FEFF>为高质量的友谊	<U+3000><U+FEFF>weɪ˥˩ kaʊ˥ʈʂ�
 zh-CN	我用Wi-Fi看e-mail。	wo˨˩˦ jʊŋ˥˩ ˈwaɪfaɪ kʰan˥˩ ˈiːmeɪl。	0-1 1-2 2-7 7-8 8-14
 yue-HK	用Wi-Fi同Type-C	juŋ˨ ˈwaɪfaɪ tʰuŋ˨˩ taɪpˈsiː	0-1 1-6 6-7 7-13
 ja-JP	今日（きょう）は大人（おとな）と舞妓（まいこ）を見た。	kjoː wa otona to maiko o mita。	0-7 7-8 8-15 15-16 16-23 23-24 24-26
+# A change between Latin letters and katakana parts two words, as it does beside kanji and hiragana. A digit does not.
+ja-JP	ディナーwithマーリン	dinaː widzɯ maːɾiɴ	0-4 4-8 8-12
+ja-JP	TシャツとサッカーJリーグ	tiː ɕatsɯ to sakkaː dʑeː ɾiːɡɯ	0-1 1-4 4-5 5-9 9-10 10-13
+ja-JP	アメXLと3Dプリンター	ame ekkɯsɯeɾɯ to sɯɾiːdiːpɯɾiɴtaː	0-2 2-4 4-5 5-12
+# A letter without a reading (a ー with nothing to lengthen, a rare kanji) stays as written, and read gives no word for it.
+ja-JP	ない ー分かって	nai ー wakat te	0-2 4-7 7-8
+ja-JP	楊潔篪さん	joːkijoɕi 篪 saɴ	0-2 3-5

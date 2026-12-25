@@ -20,8 +20,8 @@ pub(crate) mod spell;
 pub(crate) mod weighted;
 
 use crate::dist::{Dist, Fast, Mode, Spread};
-use crate::model::Language;
 use crate::model::runs::RunUnits;
+use crate::model::{Foreign, Language};
 use crate::packed::Packed;
 use crate::stages::heteronym::Text;
 
@@ -47,11 +47,14 @@ impl Language {
     pub fn word(&self, raw: &str) -> Packed {
         match &self.runs {
             Some(u) => u.read(raw),
-            None => self.reading(&Fast, raw),
+            None => match Foreign::reader(&self.foreign, raw) {
+                Some(x) => x.foreign_word(raw, false).0,
+                None => self.reading(&Fast, raw),
+            },
         }
     }
 
-    /// The reading of w, a foreign word of a run model, in NFKC (ＡＢＣ as ABC), as ipa reads it alone on a line. Empty if
+    /// The reading of w, a foreign word of another model, in NFKC (ＡＢＣ as ABC), as ipa reads it alone on a line. Empty if
     /// a part has none. A word of one letter reads by its name (A eɪ, not the article). With its probability if spread.
     pub fn foreign_word(&self, w: &str, spread: bool) -> (Packed, f64) {
         use unicode_normalization::UnicodeNormalization;
@@ -93,7 +96,10 @@ impl Language {
                 let (r, units) = u.read_units(raw, n);
                 (Spread(n).sure(r), Some(units))
             }
-            None => (self.reading(&Spread(n.max(BEAM)), raw), None),
+            None => match Foreign::reader(&self.foreign, raw) {
+                Some(x) => (Dist(vec![x.foreign_word(raw, true)]), None),
+                None => (self.reading(&Spread(n.max(BEAM)), raw), None),
+            },
         }
     }
 }

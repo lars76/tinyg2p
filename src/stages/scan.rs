@@ -571,7 +571,7 @@ fn mark_capitals(s: &str, lang: &Language, nums: &[(usize, usize)], tokens: &mut
                     && words().filter(|w| capitals(w)).all(|w| w.chars().count() <= 5);
                 for t in &mut tokens[i..j] {
                     let w = &s[t.start..t.end];
-                    (t.caps, t.line) = (capitals(w) && !(short && !lang.listed(w)), true);
+                    (t.caps, t.line) = (capitals(w) && !lang.foreign_holds(w) && !(short && !lang.listed(w)), true);
                 }
             }
         }
@@ -652,6 +652,14 @@ pub(crate) fn scan(s: &str, lang: &Language, nums: &[(usize, usize)]) -> Vec<Tok
             // An apostrophe (where the language writes them), hyphen or joiner joins two runs. An accent does so only
             // beside a run of one or two letters (l´air, don´t), because it also stands between two words by mistake. A
             // mark of joined_endings joins where Language::joined says so (eine:n).
+            // An apostrophe between two letters of a foreign model joins them (Children's in Korean text).
+            let inner = |j: usize, d: char| {
+                let (before, after) = (s[..j].chars().next_back(), s[j + d.len_utf8()..].chars().next());
+                cl.is(d, APOSTROPHE)
+                    && before
+                        .zip(after)
+                        .is_some_and(|(a, b)| lang.foreign_holds(&s[j - a.len_utf8()..j + d.len_utf8() + b.len_utf8()]))
+            };
             match it.peek() {
                 Some(&(j, d))
                     if apostrophe
@@ -660,6 +668,7 @@ pub(crate) fn scan(s: &str, lang: &Language, nums: &[(usize, usize)]) -> Vec<Tok
                                 && (clitic(j + d.len_utf8()) || s[piece..j].chars().nth(2).is_none()))
                         || cl.is(d, HYPHEN)
                         || joiner(d)
+                        || inner(j, d)
                         || lang.joined(s, j) =>
                 {
                     match s[j + d.len_utf8()..].chars().next() {
@@ -683,7 +692,8 @@ pub(crate) fn scan(s: &str, lang: &Language, nums: &[(usize, usize)]) -> Vec<Tok
         }
         // Of a word with a numeral or a foreign letter only the hyphen parts without one are kept, with the hyphen in
         // the key (26-Jährige gives -Jährige). A part is also cut where a numeral or foreign letter meets a letter
-        // without case (2022년 gives 년, LG전자 gives 전자). A cased one is part of a code or an ending (CO2, 20th).
+        // without case (2022년 gives 년, LG전자 gives 전자). A cased one is part of a code or an ending (CO2, 20th). A part
+        // that a foreign model holds is a word too (idea는).
         if unread {
             // The run from a: whether it holds a numeral or foreign letter (None while empty), and whether a hyphen is
             // right before it. The end of the word counts as a hyphen.
@@ -714,6 +724,8 @@ pub(crate) fn scan(s: &str, lang: &Language, nums: &[(usize, usize)]) -> Vec<Tok
                         key_end(s, j, apostrophe, cl)
                     };
                     out.push(Token::word(a, j, ks, ke));
+                } else if a < j && lang.foreign_holds(&s[a..j]) {
+                    out.push(Token::word(a, j, a, j));
                 }
                 (a, held, hyphen) =
                     if is_hyphen(d) { (j + d.len_utf8(), None, true) } else { (j, Some(unread), false) };

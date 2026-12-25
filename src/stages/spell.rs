@@ -10,6 +10,7 @@ use rustc_hash::FxHashMap;
 use serde::Deserialize;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
+use unicode_script::{Script, UnicodeScript};
 
 /// The spell section of the model file.
 #[derive(Deserialize)]
@@ -69,8 +70,14 @@ impl Spell {
     /// s with each word of table letters and each sign alone between two words of a line written in the model's script,
     /// a sign inside a name of capitals (R&D, AT&T) as its word with hyphens, and their spans [start, end, new start,
     /// new end] in bytes, None if none changes. A word may have inner apostrophes. It stays where a character beside it
-    /// blocks it (blocks) or free(start, end) is false (a number).
-    pub fn rewrite(&self, s: &str, free: impl Fn(usize, usize) -> bool) -> Option<(String, Vec<[usize; 4]>)> {
+    /// blocks it (blocks) or free(start, end) is false (a number). gap gives what parts a spelling from the letter
+    /// beside it, "" for nothing: ディナーwithマーリン as ディナー ウィズ マーリン.
+    pub fn rewrite<'a>(
+        &self,
+        s: &str,
+        free: impl Fn(usize, usize) -> bool,
+        gap: impl Fn(char) -> &'a str,
+    ) -> Option<(String, Vec<[usize; 4]>)> {
         let mut edits = vec![];
         // The end of the last address or tag (scan.rs), whose words stay as written.
         let (mut address, mut memo) = (0, (0, None));
@@ -124,6 +131,10 @@ impl Spell {
                 && free(a, b)
                 && let Some(v) = dotted.map(|v| v.to_string()).or_else(|| self.spelled(&s[a..b], &w))
             {
+                let gap = |x: Option<&(usize, char)>| x.filter(|x| free(x.0, x.0 + 1)).map_or("", |x| gap(x.1));
+                // A letter of no script goes on with the word before it (ー in Tーシャツ).
+                let after = cs.get(j).filter(|x| x.1.script() != Script::Common);
+                let v = [gap(cs[..i].last()), &v, gap(after)].concat();
                 edits.push((a, b + usize::from(dotted.is_some()), v));
             }
             i = j;
@@ -155,7 +166,7 @@ mod tests {
     }
 
     fn out(s: &Spell, text: &str) -> String {
-        s.rewrite(text, |_, _| true).map_or(text.to_string(), |x| x.0)
+        s.rewrite(text, |_, _| true, |_| "").map_or(text.to_string(), |x| x.0)
     }
 
     /// A word of the table in any case reads by it, one letter or a word in capitals by the letters, any other stays. A
@@ -166,8 +177,8 @@ mod tests {
         assert_eq!(out(&s, "x CAB, Cab, cab"), "x KAB, KAB, KAB");
         assert_eq!(out(&s, "AB&C ａ ＢＡ bc Bc"), "A_B_+C_ A_ B_A_ bc Bc");
         assert_eq!(out(&s, "AB2 3BA Bá & AⅠ AⅭ A\u{301}B"), "AB2 3BA Bá & A_Ⅰ AⅭ A\u{301}B");
-        assert_eq!(s.rewrite("AB", |a, b| (a, b) != (0, 2)), None);
-        assert_eq!(s.rewrite("xAB", |_, _| true), Some(("xA_B_".to_string(), vec![[1, 3, 1, 5]])));
+        assert_eq!(s.rewrite("AB", |a, b| (a, b) != (0, 2), |_| ""), None);
+        assert_eq!(s.rewrite("xAB", |_, _| true, |_| ""), Some(("xA_B_".to_string(), vec![[1, 3, 1, 5]])));
         assert_eq!(out(&spell(2), "AB ABC CAB"), "A_B_ ABC KAB");
     }
 
@@ -185,9 +196,19 @@ mod tests {
     fn abbreviations_and_written_numbers() {
         let s = spell(0);
         assert_eq!(out(&s, "Ab.2 ab. ab AB x"), "ABBR2 ABBR ab A_B_ x");
-        assert_eq!(s.rewrite("AB.", |_, _| true), Some(("ABBR".to_string(), vec![[0, 3, 0, 4]])));
+        assert_eq!(s.rewrite("AB.", |_, _| true, |_| ""), Some(("ABBR".to_string(), vec![[0, 3, 0, 4]])));
         let free = |a: usize, _: usize| a != 1;
-        assert_eq!(s.rewrite("B2B B3", free).map(|x| x.0), Some("B_2B_ B3".to_string()));
+        assert_eq!(s.rewrite("B2B B3", free, |_| "").map(|x| x.0), Some("B_2B_ B3".to_string()));
+    }
+
+    /// A spelling is parted from the letters beside it that gap parts, but not from a written number.
+    #[test]
+    fn gaps() {
+        let s = spell(0);
+        let gap = |c: char| if c == 'y' { "_ " } else { "" };
+        let out = |t: &str, free: &dyn Fn(usize, usize) -> bool| s.rewrite(t, free, gap).map(|x| x.0);
+        assert_eq!(out("yABx yCAB y", &|_, _| true), Some("y_ A_B_x y_ KAB y".to_string()));
+        assert_eq!(out("yABy", &|a, _| a > 0), Some("yA_B__ y".to_string()));
     }
 
     /// A sign reads as its word between two words of a line, with a space on both sides, and between capitals.
@@ -222,6 +243,6 @@ mod tests {
         ] {
             assert_eq!(out(&s, a), a);
         }
-        assert_eq!(s.rewrite("ä & b", |_, _| true), Some(("ä and b".to_string(), vec![[3, 4, 3, 6]])));
+        assert_eq!(s.rewrite("ä & b", |_, _| true, |_| ""), Some(("ä and b".to_string(), vec![[3, 4, 3, 6]])));
     }
 }

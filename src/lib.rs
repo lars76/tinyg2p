@@ -71,13 +71,13 @@ impl Reader {
     /// The tags of the models that read the foreign words of this model, such as Latin words in Mandarin text. Each
     /// reads them once given to read_foreign.
     pub fn foreign(&self) -> Vec<&str> {
-        self.lang.runs.as_ref().map_or(vec![], |r| r.foreign.iter().map(|x| &*x.tag).collect())
+        self.lang.foreign.iter().map(|x| &*x.tag).collect()
     }
 
     /// Read the foreign words of tag, one of foreign, with the model of other from now on. Empties the cache. An
     /// error if the model has no such tag or its model was given already.
     pub fn read_foreign(&self, tag: &str, other: &Reader) -> Result<(), Error> {
-        let x = self.lang.runs.as_ref().and_then(|r| r.foreign.iter().find(|x| &*x.tag == tag));
+        let x = self.lang.foreign.iter().find(|x| &*x.tag == tag);
         let x = x.ok_or_else(|| Error(format!("the model has no foreign tag {tag:?}")))?;
         x.reader.set(other.lang.clone()).map_err(|_| Error(format!("the model of {tag} was given already")))?;
         self.cache.clear();

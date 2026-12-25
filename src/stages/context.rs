@@ -9,7 +9,7 @@
 
 use crate::model::classes::{ACCENT, APOSTROPHE, CLOSE, CLOSE_QUOTE, Classes, OPENING, STOP};
 use crate::model::load::{bounded, formed, one_phone, packed, packed_map, refuse};
-use crate::model::{Ending, Language, Marks};
+use crate::model::{Ending, Foreign, Language, Marks};
 use crate::packed::Packed;
 use crate::stages::guess::features::Form;
 use crate::stages::scan::{Key, Token, breaks, cut_at, gap_after, joiner, number, number_gap, unjoined};
@@ -408,10 +408,11 @@ impl Language {
     }
 
     /// The set bits of the word with cache key key and reading r, as (target, next). The target bits have the phone
-    /// classes of its last phone, the next bits those of its first. A word without a reading has none.
+    /// classes of its last phone, the next bits those of its first. A word without a reading, or with one from another
+    /// model, has none: the rules hold for the words of this model.
     pub fn bits(&self, key: &str, r: &Packed) -> (Bits, Bits) {
         let c = &self.context;
-        if r.is_empty() {
+        if r.is_empty() || Foreign::reader(&self.foreign, key).is_some() {
             return (0, 0);
         }
         let w = self.lower_key(key);

@@ -24,6 +24,7 @@ Four new languages, numbers read as words, and readings chosen by the context. M
 - Function words are unstressed, as in speech (German können and gegen, Italian una and non).
 - In Brazilian Portuguese a final s is z before a vowel or a voiced consonant of the next word (os amigos), and a
   final r is ɾ before a vowel (mar aberto).
+- Latin words in Korean text that have no Korean reading of their own are read as English.
 - Unit symbols and common abbreviations are read as words (km, kg).
 - `ipa` drops the dot of an abbreviation inside a sentence (Dr. Müller).
 - In Python, `Word` has no defaults for `p` and `alternatives`, so code that builds a `Word` must give them.

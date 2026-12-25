@@ -1681,13 +1681,13 @@ yue-HK	白果喺開花時節，重可以用嚟做蜜源。	pak˨kʷɔ˧˥ hɐi˧
 ja-JP	ＪＲ東日本とＫＤＤＩ、AKB48のライブ	dʑeːaːɾɯ çiɡaɕiɲihoɴ to keːdiːdiːai、eːkeːbiːjoɴdʑɯːhatɕi no ɾaibɯ
 ja-JP	Ａ　ＢとSNSで	eː　biː to esɯenɯesɯ de
 ja-JP	ATMでNATOとiPhoneとFacebook、IPHONE、iphone	eːtiːemɯ de natoː to aiɸoɴ to ɸeisɯbɯkkɯ、aiɸoɴ、aiɸoɴ
-ja-JP	AさんとR&DとQ&A、caféとG7	eː saɴ to aːɾɯaɴdodiː to kjɯːaɴdoeː、café to dʑiːnana
-ja-JP	PouchとSHEINのWHO	Pouch to ɕiːiɴ no dabɯɾjɯːeitɕioː
+ja-JP	AさんとR&DとQ&A、caféとG7	eː saɴ to aːɾɯaɴdodiː to kjɯːaɴdoeː、kæˈfeɪ to dʑiːnana
+ja-JP	PouchとSHEINのWHO	ˈpaʊtʃ to ɕiːiɴ no dabɯɾjɯːeitɕioː
 ja-JP	そして俺らはまた帝都へ帰っていった。	soɕite oɾe ɾa wa mata teːto e kaet te it ta。
 ko-KR	A씨가 LG에서 TV를 봤다.	eis͈ika eltɕiesʌ tʰipilɯl pwatt͈a.
 ko-KR	NC가 KBO리그 R&D CCTV NATO 5G	ens͈ika kʰeipiolikɯ alɛnti s͈is͈itʰipi natʰo pʰaipɯtɕi
 # A Latin word with a letter outside the table stays whole, also with capitals beside it (spell.rs blocks).
-ja-JP	ATMéとÉA	ATMé to ÉA
+ja-JP	ATMéとÉA	ætˈmeɪ to ˈeɪə
 # Mandarin digits: phone number one by one, 2 before a measure word
 zh-CN	13800138000	jaʊ˥ san˥pa˥ liŋ˧˥ liŋ˧˥ jaʊ˥ san˥pa˥ liŋ˧˥ liŋ˧˥ liŋ˧˥
 # Mandarin emoji does not disturb the neighbours
@@ -2042,7 +2042,7 @@ ja-JP	電話1	deɴwa itɕi
 ja-JP	電話1/2	deɴwa itɕiɲi
 ja-JP	10－12年	dʑɯːneɴkaɾadʑɯːɲineɴ
 ja-JP	1~2	itɕikaɾaɲi
-ja-JP	xTEL 2:1	xTEL ɲitaiitɕi
+ja-JP	xTEL 2:1	ɛkstiːiːˈɛl ɲitaiitɕi
 ja-JP	電話9:30	deɴwa kɯdʑisaɴdʑɯppɯɴ
 ja-JP	女神様はもちろん嬉しい。	meɡamisama wa motɕiɾoɴ ɯɾeɕi i。
 ja-JP	ちなみに、こうした本。	tɕinamiɲi、koːɕita hoɴ。
@@ -2081,3 +2081,13 @@ ja-JP	3人	saɴɲiɴ
 ja-JP	会社を譲渡した。今何時か分かる？	kaiɕa o dʑoːto ɕi ta。ima naɴdʑi ka wakaɾɯ？
 ja-JP	7月27日 （土）の外の空気	ɕitɕiɡatsɯɲidʑɯːɕitɕiɲitɕi dojoːbi no sotonokɯːki
 ja-JP	予想外の結果	josoː ɡai no kekka
+# Korean reads a Latin word as English if it has no Korean reading of its own. The sound rules between two Korean words do
+# not cross it (사건 keeps s after Creek), and other scripts stay as written.
+ko-KR	이 idea는 iPhone처럼 새롭다.	i aɪˈdiːənɯn aipʰontɕʰʌlʌm sɛlopt͈a.
+ko-KR	Emily가 편지를 쓰고 있다.	ˈɛməlika pʰjʌntɕilɯl s͈ɯko itt͈a.
+ko-KR	Black Lives Matter 운동	pɯllɛk ˈlaɪvz ˈmætəɹ untoŋ
+ko-KR	Crystal Creek 사건과 Привет	ˈkɹɪstəl ˈkɹiːk sak͈ʌnkwa Привет
+ko-KR	Children's Day	ˈtʃɪldɹənz tei
+ko-KR	BEYONCÉ ÉMILE 콘서트	biˈjɑnseɪ eɪˈmiːl kʰonsʌtʰɯ
+ko-KR	'idea'는 ‘Emily’와	'aɪˈdiːə'nɯn ‘ˈɛməli’wa
+ja-JP	Tーシャツ、コーヒーwithミルク	tiːɕatsɯ、koːçiː widzɯ miɾɯkɯ

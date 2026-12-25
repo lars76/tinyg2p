@@ -5,7 +5,7 @@
 
 use crate::model::classes::{Classes, ClassesFile, UNIT};
 use crate::model::runs::{Codec, Runs, RunsFile};
-use crate::model::{At, Ending, Hyphen, Language, LetterName, Marks, Respell, letter_bits};
+use crate::model::{At, Ending, Foreign, ForeignFile, Hyphen, Language, LetterName, Marks, Respell, letter_bits};
 use crate::packed::{MAX, Packed};
 use crate::stages::context::{Context, ContextFile, PairMap};
 use crate::stages::guess::crf::{Crf, LetterFile};
@@ -43,6 +43,10 @@ struct File {
     stress_weights: Option<Vec<(String, f64)>>,
     /// The reader of runs of an unspaced script (runs.rs RunsFile).
     runs: Option<RunsFile>,
+    /// The other models that read foreign words (Latin words in Mandarin or Korean text), in order: the first whose
+    /// ranges hold every character of a word reads it. Absent: every foreign word stays as written.
+    #[serde(default)]
+    foreign: Vec<ForeignFile>,
     /// The roles, edge kinds and script kinds of the characters (classes.rs ClassesFile).
     classes: ClassesFile,
     /// The binary sections after the JSON text and its NUL, as [name, byte length] in order. They fill
@@ -294,7 +298,8 @@ fn language(text: &str, tail: Option<&[u8]>) -> Result<Language, String> {
     }
     let form = spelling.form;
     let classes = std::sync::Arc::new(Classes::new(f.classes, &binary)?);
-    let runs = f.runs.take().map(|r| Runs::new(r, &binary, classes.clone()).map(Box::new));
+    let foreign = Foreign::list(f.foreign)?;
+    let runs = f.runs.take().map(|r| Runs::new(r, &binary, classes.clone(), foreign.clone()).map(Box::new));
     let runs = runs.transpose()?;
     refuse(f.roman_numerals.is_empty() && f.numbers.as_ref().is_some_and(|n| n.roman.is_some()), || {
         "model numbers roman: without roman_numerals".into()
@@ -426,6 +431,7 @@ fn language(text: &str, tail: Option<&[u8]>) -> Result<Language, String> {
         known: Known(f.known.map(|k| section(&k, "known", &binary)).transpose()?.unwrap_or_default().to_vec()),
         compounds: f.compound.map(Compounds::new).transpose()?,
         runs,
+        foreign,
         numbers,
         spell: f.spell,
         heteronyms: f.heteronyms.map(|h| Heteronyms::new(h, &binary)).transpose()?,
