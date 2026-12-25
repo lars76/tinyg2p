@@ -112,9 +112,9 @@ def test_unknown_language(lang):
 
 @functools.cache
 def gap(lang):
-    # What ipa writes between two words that touch: the gap of a run model (zh-CN, yue-HK, ja-JP), else nothing.
+    # What ipa writes between two words that touch: a space in a run model (zh-CN, yue-HK, ja-JP), else nothing.
     head = gzip.open(os.path.join(MODELS, f"{lang}.model.gz")).read().partition(b"\0")[0]
-    return json.loads(head).get("runs", {}).get("gap", "")
+    return " " if "runs" in json.loads(head) else ""
 
 
 def rebuild(s, words, between=""):
@@ -142,18 +142,21 @@ def test_random_text(lang):
         assert g.ipa(s) == rebuild(s, g.read(s), gap(lang)) and g.read(s) == g.read(t)
 
 
-def jamo(spelling={}, **sections):
+JAMO = {"ᄒ": "h", "ᅡ": "a", "ᆫ": "n", "ᄀ": "k", "ᅮ": "u", "ᆨ": "k", "ᄋ": "", "ᅥ": "ʌ", "ᅢ": "ɛ", "-": ""}
+
+
+def jamo(spelling={}, letters=JAMO, exceptions={"개개": "k ɛ ɡ ɛ"}, **sections):
     """A model whose alphabet is the jamo of 한국어 and 개 and the hyphen, without weights or stress, with the character
     roles of ko-KR. Its exception key 개개 is in NFC, so it holds only if the loader puts it in NFD."""
     head = gzip.open(os.path.join(MODELS, "ko-KR.model.gz")).read().partition(b"\0")[0]
     roles = json.loads(head)["classes"]["roles"]
-    letters = {"ᄒ": "h", "ᅡ": "a", "ᆫ": "n", "ᄀ": "k", "ᅮ": "u", "ᆨ": "k", "ᄋ": "", "ᅥ": "ʌ", "ᅢ": "ɛ", "-": ""}
     spelling = {"vowel_letters": ["ᅡ", "ᅮ", "ᅥ", "ᅢ"], "hiatus": [], "onset_letters": [""], "closing_letters": [], "lengthening_letters": [],
                 "final_consonant_open": False, "stress_final_consonant_open": False, "classes": {}, "stress": "none", "vowel_phones": ["a", "u", "ʌ", "ɛ"],
-                "form": "nfd", "apostrophe": True, "symbol_letters": [], "spelled_repeats": 3} | spelling
-    m = {"spelling": spelling, "stress_onsets": [], "letters": {c: {"labels": [p], "rows": {}} for c, p in letters.items()}, "transitions": [],
-         "stress_weights": [], "exceptions": {"개개": "k ɛ ɡ ɛ"}, "classes": {"roles": roles}, "marks": {"items": []}} | sections
-    return Core(json.dumps(m, ensure_ascii=False).encode())
+                "form": "nfd", "apostrophe": True} | spelling
+    table = "\n".join([f"0{k}" for k in exceptions] + list(exceptions.values())).encode()
+    m = {"spelling": spelling, "stress_onsets": [], "crf": {"letters": {c: [p] for c, p in letters.items()}, "rows": [0, 0], "transitions": [0, 0], "stress": [0, 0]},
+         "exceptions": [0, len(table)], "classes": {"roles": roles}} | sections
+    return Core(json.dumps(m, ensure_ascii=False).encode() + b"\0" + table)
 
 
 def words(core, s):
@@ -169,7 +172,7 @@ def test_glued():
     assert [(w.start, w.end) for w in reader("ko-KR").read("2022년 3개 LG전자 A씨는 Seoul에서")] == [(0, 5), (6, 8), (9, 13), (14, 17), (18, 25)]
     # The cut depends on the letter at the meeting: a cased x in the alphabet changes nothing for 개. A letter of the
     # alphabet is never foreign, also when its script is Common (ー).
-    letters = {c: {"labels": [p], "rows": {}} for c, p in {"ᄀ": "k", "ᅢ": "ɛ", "x": "ks", "ー": ""}.items()}
+    letters = {"ᄀ": "k", "ᅢ": "ɛ", "x": "ks", "ー": ""}
     read = functools.partial(words, jamo(letters=letters, exceptions={}))
     assert read("2022개 x2022개 개ー개") == [(4, 5, "kɛ"), (11, 12, "kɛ"), (13, 16, "kɛkɛ")]
     # In a cased alphabet the numbers section reads a numeral with the letters glued to it: an ending of the numeral

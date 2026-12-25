@@ -4,7 +4,7 @@
 //! (Language::straight) by - and '. Unicode facts are not roles: case, letters and digits, combining marks, line
 //! breaks, joiners.
 
-use crate::model::load::{refuse, section, unknown, varint};
+use crate::model::load::{Part, Parts, refuse, unknown, varint};
 use rustc_hash::FxHashMap;
 use serde::Deserialize;
 
@@ -69,11 +69,9 @@ pub struct ClassesFile {
 #[serde(deny_unknown_fields)]
 struct EdgesFile {
     names: Vec<String>,
-    /// The names of the text edge before and after a run.
-    text: (String, String),
-    /// "@name" of the binary section with the kind of every code point: the number of ranges, then per range its length
-    /// and the index of its kind in names, all varints.
-    table: String,
+    /// The kind of every code point: the number of ranges, then per range its length and the index of its kind in
+    /// names, all varints.
+    table: Part,
 }
 
 /// What a character is to the model: its role bits, the index of its edge kind (0 for a model without edges) and
@@ -92,13 +90,12 @@ pub struct Classes {
     /// The first code point of each range of one class, from U+0000 on, and the class of each range.
     starts: Vec<u32>,
     classes: Vec<Class>,
-    /// The edge kind names and the names of the text edges before and after a run.
+    /// The edge kind names.
     pub edge_names: Vec<String>,
-    pub edge_text: (String, String),
 }
 
 impl Classes {
-    pub fn new(f: ClassesFile, binary: &FxHashMap<String, &[u8]>) -> Result<Classes, String> {
+    pub fn new(f: ClassesFile, parts: Parts) -> Result<Classes, String> {
         let mut cuts: Vec<u32> = vec![0, 0x110000];
         let mut roles: Vec<(u32, u32, u16)> = vec![];
         for (name, ranges) in &f.roles {
@@ -113,9 +110,9 @@ impl Classes {
             return Err(format!("model classes kinds: the range {a} to {b} is empty"));
         }
         cuts.extend(f.kinds.iter().flat_map(|&(a, b, _)| [a as u32, b as u32 + 1]));
-        let (edges, edge_names, edge_text) = match f.edges {
-            Some(e) => (edge_table(&e, binary)?, e.names, e.text),
-            None => (vec![(0, 0)], vec![], Default::default()),
+        let (edges, edge_names) = match f.edges {
+            Some(e) => (edge_table(&e, parts)?, e.names),
+            None => (vec![(0, 0)], vec![]),
         };
         cuts.extend(edges.iter().map(|x| x.0));
         cuts.sort_unstable();
@@ -156,7 +153,7 @@ impl Classes {
                 classes.push(class);
             }
         }
-        let mut out = Classes { ascii: [Class::default(); 128], starts, classes, edge_names, edge_text };
+        let mut out = Classes { ascii: [Class::default(); 128], starts, classes, edge_names };
         for c in 0..128u8 {
             out.ascii[c as usize] = out.find(c as u32);
         }
@@ -184,9 +181,9 @@ impl Classes {
 }
 
 /// The edge kind table of the edges section as the first code point of each range and the index of its kind.
-fn edge_table(e: &EdgesFile, binary: &FxHashMap<String, &[u8]>) -> Result<Vec<(u32, u8)>, String> {
+fn edge_table(e: &EdgesFile, parts: Parts) -> Result<Vec<(u32, u8)>, String> {
     refuse(e.names.len() >= 255, || "model classes: too many edge kinds".into())?;
-    let b = section(&e.table, "classes edges: table", binary)?;
+    let b = parts.bytes(e.table, "classes edges table")?;
     let bad = "model edge table: truncated or not covering every code point";
     let (mut at, mut start, mut table) = (0, 0u32, vec![]);
     for _ in 0..varint(b, &mut at).ok_or(bad)? {
@@ -212,7 +209,7 @@ mod tests {
             "other_kind": "T"
         }))
         .unwrap();
-        let c = Classes::new(f, &FxHashMap::default()).unwrap();
+        let c = Classes::new(f, Parts(&[])).unwrap();
         assert!(c.is('\'', APOSTROPHE) && !c.is('\'', CLOSE_QUOTE));
         assert!(c.is('’', APOSTROPHE) && c.is('’', CLOSE_QUOTE) && c.is('‘', APOSTROPHE) && !c.is('‘', CLOSE_QUOTE));
         assert_eq!((c.of('一').kind, c.of('丁').kind, c.of('七').kind, c.of('a').kind), ('A', 'A', 'K', 'T'));

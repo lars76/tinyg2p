@@ -5,7 +5,7 @@
 //! unit table.
 
 use crate::dist::{argmax, logaddexp, softmax};
-use crate::model::load::{finite, refuse, text};
+use crate::model::load::{Part, Parts, finite, refuse};
 use crate::model::runs::READING;
 use crate::stages::run::Run;
 use rustc_hash::FxHashMap;
@@ -24,7 +24,7 @@ pub struct ChainFile {
     chars: Vec<(char, char)>,
     /// Per character "character TAB readings joined by |", a reading "base:flags:first,middle,last" with its counts
     /// at the three places of a stretch (first, between, last) and flag letters.
-    readings: String,
+    readings: Part,
     /// The flag letters that name a class: a reading is of class 1 + the place of its first such flag, else 0 (k:
     /// kun).
     classes: String,
@@ -49,7 +49,7 @@ pub struct ChainFile {
     candidates: usize,
     /// Per character more readings, tried only for a bracketed reading that the listed ones do not spell.
     #[serde(default)]
-    gloss: String,
+    gloss: Part,
     /// The letters between the parts of a bracketed reading and between the runs it reads (池江 璃花子（いけえ・りかこ）).
     #[serde(default)]
     gloss_skip: String,
@@ -132,7 +132,7 @@ fn edit(m: &Map, b: &str, last: bool) -> Option<String> {
 }
 
 impl Chain {
-    pub fn new(f: ChainFile, binary: &FxHashMap<String, &[u8]>) -> Result<Chain, String> {
+    pub fn new(f: ChainFile, parts: Parts) -> Result<Chain, String> {
         let mut rows = FxHashMap::default();
         refuse(f.candidates == 0, || "model chain: candidates must be at least 1".into())?;
         let map = |name: &str| {
@@ -159,7 +159,7 @@ impl Chain {
         if f.transitions.len() != classes * classes {
             return Err("model chain: transitions must be (classes + 1) squared".into());
         }
-        for line in text(&f.readings, binary)?.lines() {
+        for line in parts.text(f.readings, "chain readings")?.lines() {
             let bad = || format!("model chain line {line:?}");
             let (c, parts) = line.split_once('\t').ok_or_else(bad)?;
             let c: char = c.parse().map_err(|_| bad())?;
@@ -196,7 +196,7 @@ impl Chain {
             return Err("model chain: a transition or smoothing weight is no number".into());
         }
         let mut gloss = FxHashMap::default();
-        for line in text(&f.gloss, binary)?.lines() {
+        for line in parts.text(f.gloss, "chain gloss")?.lines() {
             let bad = || format!("model chain gloss line {line:?}");
             let (c, parts) = line.split_once('\t').ok_or_else(bad)?;
             let c: char = c.parse().map_err(|_| bad())?;

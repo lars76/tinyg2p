@@ -34,10 +34,6 @@ pub struct Spelling {
     pub form: Form,
     /// Whether the language writes apostrophes (l'air, don't). Where not, they and accents never join two runs.
     pub apostrophe: bool,
-    /// Letters that make a guessed word without a vowel read empty instead of spelled (h, as in hmm, Hz).
-    pub symbol_letters: FxHashSet<char>,
-    /// The longest word of one letter repeated that is spelled (3: www). A longer one reads as its letter once (kkkkk).
-    pub spelled_repeats: usize,
 }
 
 impl Spelling {

@@ -8,7 +8,7 @@ use tinyg2p::Reader;
 fn spelling() -> Value {
     json!({"vowel_letters": [], "hiatus": [], "onset_letters": [""], "closing_letters": [], "lengthening_letters": [],
            "final_consonant_open": false, "stress_final_consonant_open": false, "classes": {}, "stress": "none",
-           "vowel_phones": [], "form": "nfc", "apostrophe": false, "symbol_letters": [], "spelled_repeats": 3})
+           "vowel_phones": [], "form": "nfc", "apostrophe": false})
 }
 
 fn varint(mut n: u64, out: &mut Vec<u8>) {
@@ -51,12 +51,54 @@ fn kind(c: char) -> u64 {
     }
 }
 
-/// The bytes of a model file: the JSON text of v with "binary" listing sections, a NUL, then the sections.
-fn file(mut v: Value, sections: &[(&str, Vec<u8>)]) -> Vec<u8> {
-    v["binary"] = sections.iter().map(|(n, b)| json!([n, b.len()])).collect();
+/// The parts of a model file as JSON pointers, but the texts of the blocks.
+const PARTS: [&str; 13] = [
+    "/classes/edges/table",
+    "/runs/codec/chars",
+    "/runs/codec/chain/readings",
+    "/runs/codec/chain/gloss",
+    "/runs/rows",
+    "/runs/weights",
+    "/runs/ipa/table",
+    "/heteronyms/weights",
+    "/crf/rows",
+    "/crf/transitions",
+    "/crf/stress",
+    "/known",
+    "/exceptions",
+];
+
+/// The bytes of a model file. v holds each part in its place: a text, bytes, or a table as rows of columns or as a map.
+fn file(mut v: Value) -> Vec<u8> {
+    let mut tail = vec![];
+    let mut put = |x: &mut Value, part: Vec<u8>| {
+        *x = json!([tail.len(), part.len()]);
+        tail.extend(part);
+    };
+    for x in v.pointer_mut("/runs/blocks").and_then(Value::as_array_mut).into_iter().flatten() {
+        if let Some(x) = x.get_mut("text") {
+            let lines: Vec<String> = x.as_str().unwrap().lines().map(|l| format!("0{l}")).collect();
+            put(x, lines.join("\n").into());
+        }
+    }
+    for x in PARTS {
+        let Some(x) = v.pointer_mut(x) else { continue };
+        let table = |rows: Vec<Vec<&str>>| {
+            let columns = 0..rows.first().map_or(0, Vec::len);
+            let line = |(c, r): (usize, &Vec<&str>)| if c == 0 { format!("0{}", r[0]) } else { r[c].to_string() };
+            columns.flat_map(|c| rows.iter().map(move |r| line((c, r)))).collect::<Vec<_>>().join("\n").into()
+        };
+        let part = match &*x {
+            Value::String(s) => s.clone().into(),
+            Value::Object(m) => table(m.iter().map(|(k, w)| vec![&k[..], w.as_str().unwrap()]).collect()),
+            Value::Array(a) if a.iter().all(Value::is_number) => a.iter().map(|b| b.as_u64().unwrap() as u8).collect(),
+            rows => table(serde::Deserialize::deserialize(rows).unwrap()),
+        };
+        put(x, part);
+    }
     let mut out = serde_json::to_vec(&v).unwrap();
     out.push(0);
-    sections.iter().for_each(|(_, b)| out.extend(b));
+    out.extend(tail);
     out
 }
 
@@ -115,13 +157,12 @@ fn symbol_model() -> Value {
     json!({
         "classes": {
             "roles": {"run": [["㐀", "鿿"]]},
-            "edges": {"names": ["DIGIT", "LATIN", "OTHER"], "text": ["START", "END"], "table": "@edges"}
+            "edges": {"names": ["DIGIT", "LATIN", "OTHER"], "table": edge_table(kind)}
         },
         "runs": {
             "unknown": 10.0,
-            "gap": " ",
             "cost_scale": 1.0,
-            "codec": {"kind": "symbols", "chars": "@chars",
+            "codec": {"kind": "symbols", "chars": chars(&CHARS),
                       "char_symbols": "bu4 ni3 er2 da4 hao3 shi4 dian3 qi3 chang2", "join": "r"},
             "rows": packed("你好\t1\t\n点儿\t1\t. r\n长大\t1\t|zhang3 ."),
             "row_cost": 1,
@@ -134,7 +175,7 @@ fn symbol_model() -> Value {
                  "text": "#长大\t0 1\t1\t1\t0\nA<START"},
                 {"decision": "feet", "feet": {"where": ["3", "3"], "to": "2", "pair": "", "number": ""}}
             ],
-            "weights": "@weights",
+            "weights": WEIGHTS,
             "ipa": {"table": "ni\t\tn i\nhao\t\tx au\nbu\t\tp u\nshi\t\tʂ ɨ\ndian\t\tt j ɛ n\ndianr\t\tt j ɐ˞\n\
                               er\t\tɚ\nchang\t\tʈʂʰ a ŋ\nzhang\t\tʈʂ a ŋ\nda\t\tt a\nqi\t\ttɕʰ i\n\
                               1\t\t˥\n2\t\t˧˥\n3\t\t˨˩˦\n4\t\t˥˩"}
@@ -146,8 +187,8 @@ fn symbol_model() -> Value {
 fn symbol_with(change: impl FnOnce(&mut Value), w: &[u8]) -> Result<Reader, String> {
     let mut v = symbol_model();
     change(&mut v);
-    let s = [("edges", edge_table(kind)), ("chars", chars(&CHARS)), ("weights", w.to_vec())];
-    Reader::new(&file(v, &s)).map_err(|e| e.to_string())
+    v["runs"]["weights"] = json!(w);
+    Reader::new(&file(v)).map_err(|e| e.to_string())
 }
 
 fn symbols() -> Reader {
@@ -164,13 +205,12 @@ fn text_model() -> Value {
     json!({
         "classes": {
             "roles": {"run": [["ぁ", "ゟ"], ["゠", "ヿ"], ["一", "鿿"], ["々", "々"]]},
-            "edges": {"names": ["DIGIT", "LATIN", "OTHER"], "text": ["SE", "SE"], "table": "@edges"},
+            "edges": {"names": ["DIGIT", "LATIN", "OTHER"], "table": edge_table(kind)},
             "kinds": [["一", "鿿", "K"], ["ぁ", "ゟ", "H"]],
             "other_kind": "T"
         },
         "runs": {
             "unknown": 10.0,
-            "gap": " ",
             "cost_scale": 1.0,
             "codec": {
                 "kind": "text",
@@ -190,7 +230,7 @@ fn text_model() -> Value {
                  "text": "#日\t0 1\t0\t1\t0\nA>DIGIT"},
                 {"decision": "chain"}
             ],
-            "weights": "@weights",
+            "weights": [1],
             "ipa": {"table": "ト\t\tt o\nキョ\t\tkʲ o\nノ\t\tn o\nガ\t\tɡ a\nッ\tコ\tk\nッ\t\tʔ\nコ\t\tk o\nウ\t\tɯ\n\
                               ヒ\t\tç i\nニ\t\tɲ i\nチ\t\ttɕ i\nケ\t\tk e\nツ\t\tts ɯ\nカ\t\tk a\nゲ\t\tɡ e\nク\t\tk ɯ\n\
                               キ\t\tk i\nイ\t\ti\nエ\t\te\nネ\t\tn e\nェ\t\te\nネェ\t\tn eː\nー\t\t+ː\nー\t<ー\t\n\
@@ -203,7 +243,8 @@ fn text_model() -> Value {
 fn text_with(change: impl FnOnce(&mut Value), w: &[u8]) -> Result<Reader, String> {
     let mut v = text_model();
     change(&mut v);
-    Reader::new(&file(v, &[("edges", edge_table(kind)), ("weights", w.to_vec())])).map_err(|e| e.to_string())
+    v["runs"]["weights"] = json!(w);
+    Reader::new(&file(v)).map_err(|e| e.to_string())
 }
 
 fn text_reader() -> Reader {
@@ -257,12 +298,13 @@ fn rows_are_front_coded_with_a_row_cost() {
 /// A symbol codec without symbols reads as a symbol codec: each character without a symbol stays as written.
 #[test]
 fn symbol_codec_without_symbols() {
-    let mut v = symbol_model();
-    let runs = &mut v["runs"];
-    (runs["codec"]["char_symbols"], runs["ipa"]["table"]) = (json!(""), json!(""));
-    (runs["rows"], runs["blocks"]) = (json!(packed("你好\t1\t")), json!([]));
-    let s = [("edges", edge_table(kind)), ("chars", chars(&[('你', 6, 0, 0), ('好', 6, 0, 0)])), ("weights", vec![])];
-    assert_eq!(Reader::new(&file(v, &s)).unwrap().ipa("你好"), "你好");
+    let bare = |v: &mut Value| {
+        let runs = &mut v["runs"];
+        (runs["codec"]["char_symbols"], runs["ipa"]["table"]) = (json!(""), json!(""));
+        (runs["rows"], runs["blocks"]) = (json!(packed("你好\t1\t")), json!([]));
+        runs["codec"]["chars"] = json!(chars(&[('你', 6, 0, 0), ('好', 6, 0, 0)]));
+    };
+    assert_eq!(symbol_with(bare, &[]).unwrap().ipa("你好"), "你好");
 }
 
 /// The softmax decision: the label of the highest score if its probability is at least min_p (0.6), else kept.
@@ -525,12 +567,12 @@ fn malformed_models_are_errors() {
     assert!(symbol_err(rows("你好\t1\t\n你好\t2\t")).contains("twice"));
     // The rows layout: three columns of one length, a kept prefix within the unit before, costs that are numbers.
     let raw = |x: &'static str| move |v: &mut Value| v["runs"]["rows"] = json!(x);
-    assert!(symbol_err(raw("0你好\n")).contains("three columns"));
-    assert!(symbol_err(raw("0你好\n1\n\n\n")).contains("three columns"));
-    assert!(symbol_err(raw("\n\n")).contains("unit line"));
-    assert!(symbol_err(raw("/你好\n\n")).contains("unit line"));
-    assert!(symbol_err(raw("1你好\n\n")).contains("unit line"));
-    assert!(symbol_err(raw("0你好\n3\n\n\n\n")).contains("unit line"));
+    assert!(symbol_err(raw("0你好\n")).contains("not 3 columns"));
+    assert!(symbol_err(raw("0你好\n1\n\n\n")).contains("not 3 columns"));
+    assert!(symbol_err(raw("\n\n")).contains("the line"));
+    assert!(symbol_err(raw("/你好\n\n")).contains("the line"));
+    assert!(symbol_err(raw("1你好\n\n")).contains("the line"));
+    assert!(symbol_err(raw("0你好\n3\n\n\n\n")).contains("the line"));
     assert!(symbol_err(raw("0你好\n2\n\n\n\n")).contains("twice"));
     assert!(symbol_err(raw("0你好\nx\n")).contains("the cost"));
     assert!(symbol_err(|v| v["runs"]["row_cost"] = json!("1")).contains("invalid type"));
@@ -568,16 +610,12 @@ fn malformed_models_are_errors() {
     };
     assert!(symbol_err(kept).contains("over 64 characters"));
     // The character table: the class code of no class, a default past char_symbols, a truncated table.
-    let table = |rows: &[(char, u64, u64, u64)]| {
-        let s = [("edges", edge_table(kind)), ("chars", chars(rows)), ("weights", WEIGHTS.to_vec())];
-        Reader::new(&file(symbol_model(), &s)).unwrap_err().to_string()
-    };
-    assert!(table(&[('你', 1, 1, 65536)]).contains("character table"));
-    assert!(table(&[('你', 1, 10, 0)]).contains("character table"));
+    let table = |b: Vec<u8>| symbol_err(|v| v["runs"]["codec"]["chars"] = json!(b));
+    assert!(table(chars(&[('你', 1, 1, 65536)])).contains("character table"));
+    assert!(table(chars(&[('你', 1, 10, 0)])).contains("character table"));
     let mut cut = chars(&CHARS);
     cut.pop();
-    let s = [("edges", edge_table(kind)), ("chars", cut), ("weights", WEIGHTS.to_vec())];
-    assert!(Reader::new(&file(symbol_model(), &s)).unwrap_err().to_string().contains("character table"));
+    assert!(table(cut).contains("character table"));
     // The text codec: a compound code that does not fit its row, lemma rows, the chain section, a table context.
     assert!(text_err(rows("家結\t1\t!0v")).contains("model row"));
     assert!(text_err(rows("家結\t1\t!9v0")).contains("model row"));
@@ -616,82 +654,57 @@ fn malformed_models_are_errors() {
     assert!(column.contains("the column \"@x\": unknown to this reader"), "{column}");
     assert!(symbol_err(|v| v["classes"]["roles"]["stop"] = json!([["b", "a"]])).contains("empty"));
     assert!(text_err(|v| v["classes"]["kinds"] = json!([["b", "a", "K"]])).contains("empty"));
-    let mut v = symbol_model();
-    v["classes"].as_object_mut().unwrap().remove("edges");
-    let s = [("chars", chars(&CHARS)), ("weights", WEIGHTS.to_vec())];
-    assert!(Reader::new(&file(v, &s)).unwrap_err().to_string().contains("no edges"));
+    assert!(symbol_err(|v| _ = v["classes"].as_object_mut().unwrap().remove("edges")).contains("no edges"));
 }
 
-/// Malformed sections of the file give an error.
+/// A part that is not in the file or no text, and an edge table that does not reach U+10FFFF or names an unknown kind.
 #[test]
-fn malformed_files_are_errors() {
-    let load = |v: Value, tail: &[u8]| {
-        let mut b = serde_json::to_vec(&v).unwrap();
-        b.push(0);
-        b.extend(tail);
-        Reader::new(&b).map(|_| ()).map_err(|e| e.to_string())
+fn malformed_parts_are_errors() {
+    let b = file(text_model());
+    let nul = b.iter().position(|&x| x == 0).unwrap();
+    let load = |change: &dyn Fn(&mut Value), tail: &[u8]| {
+        let mut v: Value = serde_json::from_slice(&b[..nul]).unwrap();
+        change(&mut v);
+        Reader::new(&[&serde_json::to_vec(&v).unwrap(), &b"\0"[..], tail].concat()).err().map(|e| e.to_string())
     };
-    let edges = edge_table(kind);
-    let mut tail = edges.clone();
-    tail.push(1);
-    let mut v = text_model();
-    let with = |v: &mut Value, list: Value| v["binary"] = list;
-    with(&mut v, json!([["edges", edges.len()], ["weights", 1]]));
-    assert!(load(v.clone(), &tail).is_ok());
-    with(&mut v, json!([["edges", edges.len()], ["weights", u64::MAX]]));
-    assert!(load(v.clone(), &tail).unwrap_err().contains("truncated"));
-    with(&mut v, json!([["edges", edges.len()], ["edges", 1]]));
-    assert!(load(v.clone(), &tail).unwrap_err().contains("twice"));
-    with(&mut v, json!([["edges", edges.len()]]));
-    assert!(load(v.clone(), &tail).unwrap_err().contains("do not fill"));
-    with(&mut v, json!([["edges", edges.len()], ["weights", 1], ["other", 1]]));
-    tail.push(0);
-    assert!(load(v.clone(), &tail).unwrap_err().contains("names it"));
-    // An edge table that does not reach U+10FFFF, or names an unknown kind.
-    let short = |b: Vec<u8>| {
-        let mut v = text_model();
-        v["binary"] = json!([["edges", b.len()], ["weights", 1]]);
-        let mut tail = b;
-        tail.push(1);
-        load(v, &tail).unwrap_err()
-    };
-    assert!(short(edge_table(kind)[..edges.len() - 2].to_vec()).contains("edge table"));
-    assert!(short(edge_table(|c| if c == 'a' { 9 } else { 2 })).contains("edge table"));
+    let tail = &b[nul + 1..];
+    assert_eq!(load(&|_| {}, tail), None);
+    for (tail, part) in [(&[][..], json!([0, 1])), (tail, json!([0, u64::MAX])), (tail, json!([u64::MAX, 1]))] {
+        let err = load(&|v| v["runs"]["rows"] = part.clone(), tail).unwrap();
+        assert!(err.contains("is not in the file"), "{err}");
+    }
+    assert!(load(&|v| v["runs"]["rows"] = json!("@rows"), tail).unwrap().contains("invalid type"));
+    // The text of the rows starts inside a character.
+    let inside = |v: &mut Value| v["runs"]["rows"][0] = json!(v["runs"]["rows"][0].as_u64().unwrap() + 2);
+    assert!(load(&inside, tail).unwrap().contains("model row: invalid utf-8"));
+    let edges = |b: Vec<u8>| text_err(|v| v["classes"]["edges"]["table"] = json!(b));
+    let short = edge_table(kind);
+    assert!(edges(short[..short.len() - 2].to_vec()).contains("edge table"));
+    assert!(edges(edge_table(|c| if c == 'a' { 9 } else { 2 })).contains("edge table"));
 }
 
-/// A model without runs needs its CRF and the classes, spelling and marks sections. A mark is one phone.
+/// A model without runs needs its CRF and the classes, spelling and stress_onsets sections.
 #[test]
 fn crf_models_are_strict() {
-    let mut v = json!({"spelling": spelling(), "letters": {}, "transitions": [], "stress_weights": [],
-                       "stress_onsets": [], "classes": {"roles": {}}, "marks": {"items": ["ˈ"]}});
-    assert!(Reader::new(&serde_json::to_vec(&v).unwrap()).is_ok());
-    for section in ["classes", "spelling", "marks"] {
-        let mut without = v.clone();
-        without.as_object_mut().unwrap().remove(section);
-        assert!(Reader::new(&serde_json::to_vec(&without).unwrap()).unwrap_err().to_string().contains(section));
+    for section in ["classes", "crf", "spelling", "stress_onsets"] {
+        assert!(crf_model(|v| _ = v.as_object_mut().unwrap().remove(section)).unwrap_err().contains(section));
     }
-    let mut two = v.clone();
-    two["marks"]["items"] = json!(["ˈ a"]);
-    assert!(Reader::new(&serde_json::to_vec(&two).unwrap()).unwrap_err().to_string().contains("model mark"));
-    v.as_object_mut().unwrap().remove("letters");
-    let err = Reader::new(&serde_json::to_vec(&v).unwrap()).unwrap_err().to_string();
-    assert!(err.contains("a model needs either runs, or letters"), "{err}");
 }
 
 /// A spaced model with the letters a and b, each read as itself, after change.
 fn crf_model(change: impl FnOnce(&mut Value)) -> Result<Reader, String> {
-    let mut v = json!({"spelling": spelling(), "transitions": [], "stress_weights": [], "stress_onsets": [],
-                       "letters": {"a": {"labels": ["a"], "rows": {}}, "b": {"labels": ["b"], "rows": {}}},
-                       "classes": {"roles": {}}, "marks": {"items": []}});
+    let letters = json!({"a": ["a"], "b": ["b"]});
+    let mut v = json!({"spelling": spelling(), "stress_onsets": [], "classes": {"roles": {}},
+                       "crf": {"letters": letters, "rows": [], "transitions": [], "stress": []}});
     change(&mut v);
-    Reader::new(&serde_json::to_vec(&v).unwrap()).map_err(|e| e.to_string())
+    Reader::new(&file(v)).map_err(|e| e.to_string())
 }
 
 /// A letter needs a label, the CRF takes its first one by default.
 #[test]
 fn letter_without_labels_is_an_error() {
     assert_eq!(crf_model(|_| {}).unwrap().ipa("ab ba"), "ab ba");
-    assert!(crf_model(|v| v["letters"]["b"]["labels"] = json!([])).unwrap_err().contains("no labels"));
+    assert!(crf_model(|v| v["crf"]["letters"]["b"] = json!([])).unwrap_err().contains("no labels"));
 }
 
 /// The reader drops joiners from a word, and the loader from a key (scan.rs unjoined), so both match with or without.
@@ -735,7 +748,7 @@ fn bad_values_are_errors() {
     assert!(crf_model(|v| v["clitics"] = json!({"a'b'": "a"})).unwrap_err().contains("clitic a'b': an apostrophe"));
     // Over 2,048 labels in all (a has n, b one), whose transitions would take over 64 MiB.
     let labels =
-        |n: usize| move |v: &mut Value| v["letters"]["a"]["labels"] = (0..n).map(|i| json!(i.to_string())).collect();
+        |n: usize| move |v: &mut Value| v["crf"]["letters"]["a"] = (0..n).map(|i| json!(i.to_string())).collect();
     assert!(crf_model(labels(100)).is_ok());
     assert!(crf_model(labels(2048)).unwrap_err().contains("over 2048 labels"));
     // A JSON array, which serde would read as a File by position, and bytes that are no UTF-8 and hold no NUL.
@@ -743,9 +756,23 @@ fn bad_values_are_errors() {
     let utf8 = Reader::new(&[b'{', 0xff]).err().unwrap().to_string();
     assert!(utf8.contains("no UTF-8 text (") && !utf8.contains("NUL"), "{utf8}");
     assert!(crf_model(|v| v["nope"] = json!(2)).unwrap_err().starts_with("model key `nope`: unknown"));
-    assert!(crf_model(|v| v["marks"]["items"] = json!(["ˈ", "ˌ", "ˈ"])).unwrap_err().contains("twice"));
-    let stress = |v: &mut Value| v["stress_weights"] = json!([["BIAS", 1.0], ["BIAS", 2.0]]);
-    assert!(crf_model(stress).unwrap_err().contains("stress_weights key BIAS: twice"));
+    let stress = |v: &mut Value| v["crf"]["stress"] = json!([["BIAS", "1"], ["BIAS", "2"]]);
+    assert!(crf_model(stress).unwrap_err().contains("crf stress BIAS: twice"));
+    // Letter rows: a key twice, a number that is no label or no letter, a label without a weight or the reverse, a
+    // weight that is no number or too large. A transition of one label.
+    let crf = |field: &'static str, x: Value| crf_model(|v| v["crf"][field] = x).err().unwrap_or_default();
+    assert_eq!(crf("rows", json!([["aBIAS", "0", "1.5"]])), "");
+    assert!(crf("rows", json!([["aBIAS", "0", "1"], ["aBIAS", "0", "2"]])).contains("twice"));
+    for row in
+        [["aBIAS", "1", "1"], ["aBIAS", "x", "1"], ["cBIAS", "0", "1"], ["aBIAS", "0 0", "1"], ["aBIAS", "0", "1 1"]]
+    {
+        assert!(crf("rows", json!([row])).contains("model crf row"), "{row:?}");
+    }
+    for w in ["", "nan", "1e5"] {
+        assert!(crf("rows", json!([["aBIAS", "0", w]])).contains("model weight"), "{w}");
+    }
+    assert!(crf("transitions", json!([["a\tb", "1"]])).contains("model crf transition"));
+    assert!(crf("rows", json!([["aWINDOW \u{1F600}", "0", "1"]])).contains("U+FFFF"));
     assert!(crf_model(|v| v["respell"] = json!([["^", "x"]])).unwrap_err().contains("respell"));
     assert!(crf_model(|v| v["roman_endings"] = json!(["e", ""])).unwrap_err().contains("roman_endings"));
     for list in ["before", "after", "after_digit"] {
@@ -774,11 +801,6 @@ fn bad_values_are_errors() {
         pair["pairs"] = json!({"m": {format!("{p} b"): ["", "b"]}});
         assert!(crf_model(|v| v["context"] = pair).unwrap_err().contains("not two phones"), "{p:?}");
     }
-    assert!(crf_model(|v| v["spelling"]["stress"] = json!("lexical")).unwrap_err().contains("stress mark"));
-    let label = |v: &mut Value| v["letters"]["a"]["rows"] = json!({"BIAS": {"x": 1.0}});
-    assert!(crf_model(label).unwrap_err().contains("model letter a key BIAS: \"x\""));
-    let wide = |v: &mut Value| v["letters"]["a"]["rows"] = json!({"WINDOW \u{1F600}": {"a": 1.0}});
-    assert!(crf_model(wide).unwrap_err().contains("U+FFFF"));
     let gz = Reader::new(&[0x1f, 0x8b, 8, 0, 0xff]).err().unwrap().to_string();
     assert!(gz.contains("gzipped"), "{gz}");
     // A softmax header with a scale or min_p of nan, half a where of feet, part of the CRF.
@@ -786,7 +808,7 @@ fn bad_values_are_errors() {
     assert!(symbol_err(head("#长\tchang2 zhang3\t1.0\tNaN\t0.6\nA<LATIN\nB>END")).contains("block line"));
     assert!(symbol_err(head("#长\tchang2 zhang3\t1.0\t0.1\tnan\nA<LATIN\nB>END")).contains("block line"));
     assert!(symbol_err(|v| v["runs"]["blocks"][4]["feet"]["where"] = json!(["3", ""])).contains("tone digits"));
-    assert!(symbol_err(|v| v["letters"] = json!({})).contains("either runs, or letters"));
+    assert!(symbol_err(|v| v["stress_onsets"] = json!([])).contains("either runs, or crf"));
     // Bigram counts whose sum passes the i64 limit.
     let mut c = compound.clone();
     c["bigram"] = json!({"*": {"a": i64::MAX, "b": i64::MAX}});
@@ -802,11 +824,9 @@ fn bad_values_are_errors() {
     let long = "a".repeat(1025);
     assert!(crf_model(|v| v["exceptions"] = json!({"x": "a".repeat(1024)})).is_ok());
     assert!(crf_model(|v| v["exceptions"] = json!({"x": long})).unwrap_err().contains("reading: 1025 bytes"));
-    assert!(crf_model(|v| v["letters"]["a"]["labels"] = json!([long])).unwrap_err().contains("letter a label"));
+    assert!(crf_model(|v| v["crf"]["letters"]["a"] = json!([long])).unwrap_err().contains("letter a label"));
     assert!(crf_model(|v| v["letter_forms"] = json!({"a": [long]})).unwrap_err().contains("letter_forms a"));
-    assert!(crf_model(|v| v["marks"]["items"] = json!([long])).unwrap_err().contains("model mark"));
     assert!(crf_model(|v| v["context"] = context(&long)).unwrap_err().contains("liaison"));
-    assert!(symbol_err(|v| v["runs"]["gap"] = json!(long)).contains("runs gap"));
     assert!(symbol_err(|v| v["runs"]["ipa"]["table"] = json!(format!("ni\t\t{long}"))).contains("ipa key ni"));
     // A reading of over 7 characters per character (runs.rs READING), which a long run would read past what Packed
     // holds: a row, a lemma form and a chain reading.
@@ -822,12 +842,11 @@ fn bad_values_are_errors() {
     let chain =
         |v: &mut Value| v["runs"]["codec"]["chain"]["readings"] = json!("結\tケツケツケツケツ::5,5,5\n家\tカ::5,5,5");
     assert!(text_err(chain).contains("model chain line \"結"));
-    // A field twice in a file with binary sections.
-    let s = [("edges", edge_table(kind)), ("chars", chars(&CHARS)), ("weights", WEIGHTS.to_vec())];
-    let mut twice = file(symbol_model(), &s);
+    // A field twice in a file with parts.
+    let mut twice = file(symbol_model());
     let end = twice.iter().position(|&b| b == 0).unwrap() - 1;
-    twice.splice(end..end, br#","marks":null,"marks":null"#.iter().copied());
-    assert!(Reader::new(&twice).err().unwrap().to_string().contains("duplicate field `marks`"));
+    twice.splice(end..end, br#","hyphen":null,"hyphen":null"#.iter().copied());
+    assert!(Reader::new(&twice).err().unwrap().to_string().contains("duplicate field `hyphen`"));
 }
 
 /// BREAK and STOP keep the bounds where a chain of words ends, which a rule of gap hyphen never sees.
@@ -867,10 +886,10 @@ mod real {
     /// Text that mixes runs with digits, Latin letters, punctuation and characters the models cannot read.
     const SAMPLE: &str = "我有3个apple。东京の学校に行った。銀行㐂你好½Ⓐ「結構」がっこう我哋今日去飲茶";
 
-    /// Truncated and bit-flipped zh, ja and yue files give an error or a reader, never a panic.
+    /// Truncated and bit-flipped files give an error or a reader, never a panic.
     #[test]
     fn damaged_files_do_not_panic() {
-        for name in ["zh-CN", "ja-JP", "yue-HK"] {
+        for name in ["zh-CN", "ja-JP", "yue-HK", "en-US", "ko-KR"] {
             let b = model(name);
             let nul = b.iter().position(|&x| x == 0).unwrap();
             let mut cases: Vec<Vec<u8>> = vec![];
@@ -878,7 +897,7 @@ mod real {
                 cases.push(b[..b.len() * k / 40].to_vec());
             }
             cases.extend([b[..nul].to_vec(), b[..nul + 1].to_vec(), b[..b.len() - 1].to_vec()]);
-            // Bit flips at places spread over the JSON text and the sections.
+            // Bit flips at places spread over the JSON text and the parts.
             let mut x: u64 = 0x2545F4914F6CDD1D;
             for k in 0..24 {
                 x ^= x << 13;

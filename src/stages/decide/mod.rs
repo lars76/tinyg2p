@@ -14,11 +14,10 @@
 pub(crate) mod chain;
 
 use crate::dist::{argmax, softmax};
-use crate::model::load::{refuse, text};
+use crate::model::load::{PHONES, Part, Parts, refuse};
 use crate::model::runs::{Codec, MERGED, NO_CLASS, Row, Runs, TextCodec, tone_digit};
 use crate::stages::run::Run;
 use crate::stages::weighted::{Atom, Place, Template, Weighted};
-use rustc_hash::FxHashMap;
 use serde::Deserialize;
 use std::fmt::Write;
 
@@ -30,8 +29,8 @@ pub enum BlockFile {
         #[serde(default)]
         target: Target,
         templates: Vec<Template<Kind>>,
-        /// The headers and feature rows (weighted.rs).
-        text: String,
+        /// The table of the headers and features (weighted.rs).
+        text: Part,
     },
     Chain {},
     Feet {
@@ -115,12 +114,7 @@ impl Block {
     }
 
     /// The block of f, its weights cut off the front of weights.
-    pub(crate) fn new(
-        f: BlockFile,
-        weights: &mut &[u8],
-        binary: &FxHashMap<String, &[u8]>,
-        m: &Runs,
-    ) -> Result<Block, String> {
+    pub(crate) fn new(f: BlockFile, weights: &mut &[u8], parts: Parts, m: &Runs) -> Result<Block, String> {
         let (target, templates, headers) = match f {
             BlockFile::Softmax { target, templates, text } => (target, templates, text),
             BlockFile::Chain {} => {
@@ -154,7 +148,7 @@ impl Block {
                 _ => Label::Symbol(m.symbols()?.syms.id(x)?),
             })
         };
-        Ok(Block::Softmax(target, Weighted::new(templates, text(&headers, binary)?, weights, label)?))
+        Ok(Block::Softmax(target, Weighted::new(templates, parts.table(headers, "block", PHONES)?, weights, label)?))
     }
 }
 

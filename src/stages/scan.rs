@@ -462,8 +462,8 @@ impl Scan {
     /// The name of the edge kind k, of a run's edge before it (left) or after it.
     pub fn name(&self, k: usize, left: bool) -> &str {
         match k {
-            0 if left => &self.classes.edge_text.0,
-            0 => &self.classes.edge_text.1,
+            0 if left => "START",
+            0 => "END",
             k => &self.classes.edge_names[k - 1],
         }
     }

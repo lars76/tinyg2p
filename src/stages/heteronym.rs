@@ -3,7 +3,7 @@
 
 use crate::dist::softmax;
 use crate::model::classes::{APOSTROPHE, Classes};
-use crate::model::load::{packed, refuse, section, text};
+use crate::model::load::{PHONES, Part, Parts, packed, refuse};
 use crate::packed::Packed;
 use crate::stages::scan::{Key, cut_at, is_letter, tag_end, tag_start};
 use crate::stages::weighted::{Atom, Header, Place, Template, Weighted};
@@ -22,9 +22,10 @@ pub(crate) struct HeteronymsFile {
     classes: FxHashMap<String, String>,
     own: String,
     templates: Vec<Template<Value>>,
-    text: String,
-    /// The binary section of the weights.
-    weights: String,
+    /// The table of the headers and features.
+    text: Part,
+    /// The 8-bit weights.
+    weights: Part,
 }
 
 /// A value of the word at an offset, EDGE beyond the text: the word (its ending if it has no class of its own), its
@@ -82,14 +83,14 @@ pub struct Heteronyms {
 }
 
 impl Heteronyms {
-    pub(crate) fn new(f: HeteronymsFile, binary: &FxHashMap<String, &[u8]>) -> Result<Heteronyms, String> {
+    pub(crate) fn new(f: HeteronymsFile, parts: Parts) -> Result<Heteronyms, String> {
         let bad = |why: &str| format!("model heteronyms: {why}");
         let label = |w: &str, x: &str| match x {
             "-" => Some(None),
             _ => x.parse().ok().filter(|&i| f.words.get(w).is_some_and(|list| i < list.len())).map(Some),
         };
-        let mut weights = section(&f.weights, "heteronyms weights", binary)?;
-        let model = Weighted::new(f.templates, text(&f.text, binary)?, &mut weights, label)?;
+        let mut weights = parts.bytes(f.weights, "heteronyms weights")?;
+        let model = Weighted::new(f.templates, parts.table(f.text, "heteronyms", PHONES)?, &mut weights, label)?;
         let mut side = 0;
         for (a, n) in model.templates.iter().flat_map(|(_, atoms, n)| atoms.iter().map(|x| (x.1.unsigned_abs(), *n))) {
             refuse(a == 0, || bad("a template at offset 0"))?;

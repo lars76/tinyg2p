@@ -27,22 +27,18 @@ pub struct Ending {
     pub pairs: usize,
 }
 
-/// The prosodic marks of a model: phones of a reading that are no segments, such as ˈ. The first is the stress mark
-/// that join.rs add_stress_mark places. Solid phones are the phones without marks.
+/// The stress mark.
+pub(crate) const STRESS: &str = "ˈ";
+
+/// The phone of a reading that is no segment: the stress mark, None in a language without lexical stress. Solid phones
+/// are the others.
 #[derive(Default)]
-pub struct Marks {
-    pub(crate) items: Vec<Box<str>>,
-}
+pub struct Marks(pub(crate) Option<&'static str>);
 
 impl Marks {
     /// Whether phone p is a mark.
     pub(crate) fn is(&self, p: &str) -> bool {
-        self.items.iter().any(|m| &**m == p)
-    }
-
-    /// The stress mark, the first item. None without marks.
-    pub(crate) fn stress(&self) -> Option<&str> {
-        self.items.first().map(|m| &**m)
+        self.0 == Some(p)
     }
 
     /// Whether reading r holds a mark.

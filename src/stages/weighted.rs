@@ -8,7 +8,7 @@
 //!   weights are those of the labels after the first, which scores 0. Any other label scores its bias plus scale times
 //!   the sum of its weights of the features that are there.
 
-use crate::model::load::{finite, refuse};
+use crate::model::load::{TableRow, finite, refuse};
 use crate::stages::scan::LONG;
 use rustc_hash::FxHashMap;
 
@@ -51,10 +51,10 @@ pub(crate) struct Weighted<A, L> {
 }
 
 impl<A: Copy, L> Weighted<A, L> {
-    /// The model of the headers and rows of text, their weights cut off the front of w. label reads a label of a key.
+    /// The model of lines, headers and their features, their weights cut off the front of w. label reads a label of a key.
     pub(crate) fn new(
         templates: Vec<Template<A>>,
-        text: &str,
+        lines: Vec<TableRow<0>>,
         w: &mut &[u8],
         label: impl Fn(&str, &str) -> Option<L>,
     ) -> Result<Self, String> {
@@ -66,7 +66,7 @@ impl<A: Copy, L> Weighted<A, L> {
             })?;
         }
         let mut m = Weighted { templates, heads: vec![], by_key: FxHashMap::default(), weights: vec![] };
-        for line in text.lines() {
+        for (line, []) in lines {
             let bad = || format!("model block line {line:?}");
             if let Some(h) = line.strip_prefix('#') {
                 let [key, labels, bias, scale, min_p] = h.split('\t').collect::<Vec<_>>()[..] else {
@@ -83,7 +83,9 @@ impl<A: Copy, L> Weighted<A, L> {
                 let h = m.heads.last_mut().ok_or_else(bad)?;
                 h.letters |= line.chars().next().map_or(0, letter_bit);
                 let row = w.split_off(..h.bias.len()).ok_or("model block weights: truncated")?;
-                refuse(h.rows.insert(line.into(), m.weights.len() as u32).is_some(), || bad() + ": the feature twice")?;
+                refuse(h.rows.insert(line.clone(), m.weights.len() as u32).is_some(), || {
+                    bad() + ": the feature twice"
+                })?;
                 m.weights.extend(row.iter().map(|&x| x as i8));
             }
         }

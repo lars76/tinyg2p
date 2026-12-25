@@ -253,8 +253,7 @@ impl Language {
         self.numeral(&p.word(self).written).then(|| Step::Done(m.sure(Packed::empty())))
     }
 
-    /// One letter three times up to spelled_repeats times is spelled (www, XXX). More often it reads as its letter once
-    /// (kkkkk). A letter whose capital is two letters (ß), and any other stretched word (sooo), is left to collapse.
+    /// One letter three times is spelled (www, XXX). More often it reads as its letter once (kkkkk). A letter whose capital is two letters (ß), and any other stretched word (sooo), is left to collapse.
     fn stretched<M: Mode>(&self, m: &M, p: &Piece<'_>) -> Option<Step<M::R>> {
         let w = &p.word(self).written;
         let mut cs = w.chars().flat_map(char::to_lowercase);
@@ -263,7 +262,7 @@ impl Language {
             && cs.all(|x| x == c)
             && w.chars().all(|x| x.to_uppercase().nth(1).is_none())
         {
-            if w.chars().nth(self.crf.spelling.spelled_repeats).is_some() {
+            if w.chars().nth(3).is_some() {
                 return w.chars().next().map(|c| Step::Again(c.to_string()));
             }
             if let Some(x) = self.spell(&w.to_uppercase(), 2) {
@@ -434,7 +433,7 @@ impl Language {
             read[0] = m.crf(self, &self.letters(&parts[0]));
         }
         let keep = (stressed..=last).chain((0..stressed).rev()).find(|&i| marked(&read[i]));
-        if keep.is_none() && self.marks.stress().is_some() || read.iter().any(|r| m.pick(r).is_empty()) {
+        if keep.is_none() && self.marks.0.is_some() || read.iter().any(|r| m.pick(r).is_empty()) {
             return None;
         }
         let joined = m.push(&read, |x| {
@@ -473,12 +472,10 @@ impl Language {
                     .any(|l| l.first().is_some_and(|p| self.crf.spelling.vowel(p)))
         };
         // Two or more letters without a vowel letter, not all capitals, and no letter read as a vowel: spelled in lower
-        // case or with a capital first letter (Pd, ndr), else empty (kWh). With a symbol letter it reads empty too
-        // (hmm, Hz).
+        // case or with a capital first letter (Pd, ndr), else empty (kWh). With an h it reads empty too (hmm,
+        // Hz).
         if w.n > 1 && !w.vowel && !w.capitals && !voiced() {
-            let symbol_letters = &self.crf.spelling.symbol_letters;
-            let plain = written.chars().skip(1).all(char::is_lowercase)
-                && !w.lower.chars().any(|c| symbol_letters.contains(&c));
+            let plain = written.chars().skip(1).all(char::is_lowercase) && !w.lower.contains('h');
             return m
                 .sure(plain.then(|| self.spell(&written.to_uppercase(), 2)).flatten().unwrap_or_else(Packed::empty));
         }
@@ -493,7 +490,7 @@ impl Language {
         cs.next().is_some_and(char::is_uppercase)
             && cs.next().is_some_and(char::is_uppercase)
             && cs.next().is_none()
-            && self.marks.stress().is_some()
+            && self.marks.0.is_some()
             && !self.exceptions.contains_key(w)
             && self.exceptions.get(&w.to_lowercase()).is_some_and(|x| !self.marks.marked(x))
             && !self.numeral(w)

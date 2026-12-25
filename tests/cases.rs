@@ -219,17 +219,6 @@ fn read_gives_the_read_cases() {
     }
 }
 
-/// The en-US model with a setting of its spelling section changed, or as it is.
-fn english(change: Option<(&str, serde_json::Value)>) -> Reader {
-    changed(|v| {
-        if let Some((key, value)) = change {
-            assert_ne!(v["spelling"][key], value);
-            v["spelling"][key] = value;
-        }
-    })
-    .unwrap()
-}
-
 /// The unpacked model file of lang.
 fn unpacked(lang: &str) -> Vec<u8> {
     use std::io::Read;
@@ -239,13 +228,19 @@ fn unpacked(lang: &str) -> Vec<u8> {
     model
 }
 
-/// The en-US model with its JSON changed. The text of a model file ends at a zero byte if binary sections follow.
+/// The en-US model with its JSON changed. A text of the heteronyms is added as a part, a line per row of its table.
 fn changed(change: impl FnOnce(&mut serde_json::Value)) -> Result<Reader, String> {
     let mut model = unpacked("en-US");
-    let binary = model.split_off(model.iter().position(|&b| b == 0).unwrap_or(model.len()));
+    let mut tail = model.split_off(model.iter().position(|&b| b == 0).unwrap());
     let mut v: serde_json::Value = serde_json::from_slice(&model).unwrap();
     change(&mut v);
-    Reader::new(&[serde_json::to_vec(&v).unwrap(), binary].concat()).map_err(|e| e.to_string())
+    if let Some(text) = v["heteronyms"]["text"].as_str() {
+        let lines: Vec<String> = text.lines().map(|l| format!("0{l}")).collect();
+        let part = lines.join("\n");
+        v["heteronyms"]["text"] = serde_json::json!([tail.len() - 1, part.len()]);
+        tail.extend(part.as_bytes());
+    }
+    Reader::new(&[serde_json::to_vec(&v).unwrap(), tail].concat()).map_err(|e| e.to_string())
 }
 
 /// A heteronyms section whose templates, features or weights do not fit together is an error, not a panic at the first
@@ -314,21 +309,12 @@ fn p_is_how_likely_the_reading_is_right() {
     }
 }
 
-/// A word without a vowel that holds a symbol letter of the model reads empty and prints as written (hmm). Without
-/// symbol letters it is spelled like Pd.
+/// A word without a vowel that holds an h reads empty and prints as written, another one is spelled (Pd). One letter
+/// three times is spelled, a longer stretch reads as its letter once.
 #[test]
-fn symbol_letters_are_data() {
-    assert_eq!(english(None).ipa("hmm"), "hmm");
-    assert_eq!(english(Some(("symbol_letters", serde_json::json!([])))).ipa("hmm"), "eɪtʃɛmˈɛm");
-}
-
-/// A word of one letter repeated is spelled up to spelled_repeats letters (www), a longer one reads as an ordinary
-/// word, its letter once (zzzz as z). With a higher limit zzzz is spelled.
-#[test]
-fn spelled_repeats_are_data() {
-    assert_eq!(english(None).ipa("www zzzz"), "dəbəljuːdəbəljuːˈdəbəljuː ˈziː");
-    let four = english(Some(("spelled_repeats", serde_json::json!(4))));
-    assert_eq!(four.ipa("www zzzz zzzzz"), "dəbəljuːdəbəljuːˈdəbəljuː ziːziːziːˈziː ˈziː");
+fn words_without_a_vowel() {
+    let g = Reader::language("en-US").unwrap();
+    assert_eq!(g.ipa("hmm www zzzz"), "hmm dəbəljuːdəbəljuːˈdəbəljuː ˈziː");
 }
 
 #[test]
@@ -348,11 +334,11 @@ fn unknown_language_unwraps_with_a_message() {
     assert!(e.starts_with("unknown language \"xx\""), "{e}");
 }
 
-/// What ipa writes between two words that touch, and between a word and a letter next to it: the gap of a run model
+/// What ipa writes between two words that touch, and between a word and a letter next to it: a space in a run model
 /// (zh-CN, yue-HK, ja-JP), else nothing.
 fn gap(lang: &str) -> String {
     let head: serde_json::Value = serde_json::from_slice(unpacked(lang).split(|&b| b == 0).next().unwrap()).unwrap();
-    head["runs"]["gap"].as_str().unwrap_or_default().to_string()
+    if head["runs"].is_null() { "" } else { " " }.into()
 }
 
 #[test]

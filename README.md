@@ -16,7 +16,7 @@ cargo add tinyg2p --features models
 - npm: browsers and Node 20.19 or newer, through WebAssembly. Vite 8 and webpack 5 bundle it as is. Older Vite needs
   `optimizeDeps: { exclude: ["tinyg2p"] }`. With esbuild or Rollup, copy `node_modules/tinyg2p/pkg` and `models` next
   to the bundle.
-- Rust 1.88 or newer. The feature `models` puts the models into the binary (4.7 MB).
+- Rust 1.88 or newer. The feature `models` puts the models into the binary (4.0 MB).
 
 ## Use
 
@@ -87,17 +87,17 @@ for a in &word.alternatives {
 
 | Tag | Variety | Model | Exception words | Load |
 |---|---|---|---|---|
-| `de-DE` | Standard German | 385 kB | 5,585 | 22 ms |
-| `en-US` | General American | 499 kB | 7,286 | 26 ms |
-| `en-GB` | Standard Southern British | 513 kB | 7,553 | 27 ms |
-| `fr-FR` | Parisian standard | 131 kB | 3,954 | 7.8 ms |
-| `es-ES` | Castilian Spanish | 56 kB | 2,718 | 3.3 ms |
-| `it-IT` | Standard Italian (DiPI, modern) | 123 kB | 4,432 | 6.8 ms |
-| `pt-BR` | General Brazilian Portuguese | 92 kB | 2,780 | 5.1 ms |
-| `ko-KR` | Standard Korean (표준 발음법) | 92 kB | 1,402 | 7.8 ms |
-| `zh-CN` | Standard Mandarin (普通话) | 713 kB | none | 65 ms |
-| `yue-HK` | Hong Kong Cantonese | 620 kB | none | 71 ms |
-| `ja-JP` | Standard Japanese (Tokyo) | 1,513 kB | none | 260 ms |
+| `de-DE` | Standard German | 274 kB | 5,608 | 22 ms |
+| `en-US` | General American | 362 kB | 7,271 | 26 ms |
+| `en-GB` | Standard Southern British | 371 kB | 7,512 | 27 ms |
+| `fr-FR` | Parisian standard | 102 kB | 3,956 | 7.8 ms |
+| `es-ES` | Castilian Spanish | 46 kB | 2,719 | 3.3 ms |
+| `it-IT` | Standard Italian (DiPI, modern) | 96 kB | 4,432 | 6.8 ms |
+| `pt-BR` | General Brazilian Portuguese | 75 kB | 2,802 | 5.1 ms |
+| `ko-KR` | Standard Korean (표준 발음법) | 72 kB | 1,402 | 7.8 ms |
+| `zh-CN` | Standard Mandarin (普通话) | 635 kB | none | 65 ms |
+| `yue-HK` | Hong Kong Cantonese | 575 kB | none | 71 ms |
+| `ja-JP` | Standard Japanese (Tokyo) | 1,396 kB | none | 260 ms |
 
 Exception words are read from a list instead of the model. Mandarin, Cantonese and Japanese read every word from a list.
 Load is the time of the first `G2P(lang)` in a new Python process on an AMD Ryzen 9 8945HS.

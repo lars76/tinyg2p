@@ -61,7 +61,7 @@ impl Language {
 
     /// The phones of the labels x of the letters w, with the stress mark (join.rs add_stress_mark).
     pub(crate) fn stressed(&self, w: &[char], x: &Labels) -> Packed {
-        let (mark, vowels) = (x.stress.zip(self.marks.stress()), &self.crf.spelling.vowel_phones);
+        let (mark, vowels) = (x.stress.zip(self.marks.0), &self.crf.spelling.vowel_phones);
         add_stress_mark(&x.labels, w, mark, &self.stress_onsets, vowels)
     }
 }

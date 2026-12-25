@@ -6,7 +6,7 @@
 use crate::dist::Dist;
 use crate::model::Foreign;
 use crate::model::classes::{APOSTROPHE, Classes, RUN};
-use crate::model::load::{PHONES, bounded, finite, refuse, section, text, unknown, varint};
+use crate::model::load::{PHONES, Part, Parts, finite, refuse, unknown, varint};
 use crate::packed::{MAX, Packed};
 use crate::stages::decide::chain::{Chain, ChainFile};
 use crate::stages::decide::{Block, BlockFile};
@@ -41,6 +41,9 @@ const FORMS: usize = 1 << 22;
 pub(crate) const READING: usize = 7;
 const _: () = assert!((READING + 1) * LONG * PHONES < MAX);
 
+/// The phone item between two units of a run.
+pub(crate) const GAP: &str = " ";
+
 /// Phone items.
 pub(crate) type Items = Box<[Box<str>]>;
 /// A word of a run read: its character range, phone items and whether it is unread (stages/run.rs Run::read).
@@ -56,26 +59,22 @@ pub type RunUnits = Arc<[(usize, usize, Dist)]>;
 pub struct RunsFile {
     /// The cost of a character that is no unit, in steps of cost_scale.
     unknown: f64,
-    /// The phone item between two units.
-    gap: String,
     /// The unit of every cost in the file.
     cost_scale: f64,
     codec: CodecFile,
-    /// The unit table, a row per unit: unit, cost, then the readings joined by | and more columns after a TAB.
+    /// The unit table (load.rs Parts::table), a row per unit: unit, cost, then the readings joined by | and more
+    /// columns after a TAB. An empty cost is row_cost. A unit has at most MAX_UNIT characters.
     /// - Symbols: a reading has one code per character: "." the default, "r" merged, a tone digit, or a symbol. Empty
     ///   is all defaults. Column: kN the class.
     /// - Text: a reading is a string, "=" the unit through the fold table, or "!code" (decide/chain.rs decode).
     ///   Columns: %k a lemma row, whose readings may have a share after a colon, ^a,b word starts inside the unit as
-    ///   character offsets (a reading has a space per start), < a follower, > a lead (Link). The text holds three
-    ///   columns of n lines, one after the other: units, costs, rests. A unit line is one character, whose code point
-    ///   less 0x30 is the number of leading characters shared with the unit before, then the others. An empty cost is
-    ///   row_cost. So 一下 and 一下儿 are "0一下" and "2儿". A unit has at most MAX_UNIT characters.
-    rows: String,
+    ///   character offsets (a reading has a space per start), < a follower, > a lead (Link).
+    rows: Part,
     /// The cost of a row whose cost is empty, in steps of cost_scale.
     row_cost: f64,
     blocks: Vec<BlockFile>,
-    /// "@name" of the binary section of the 8-bit weights of all blocks, in file order.
-    weights: String,
+    /// The 8-bit weights of all blocks, in file order.
+    weights: Part,
     ipa: IpaFile,
     /// The variants: one or two letters to the forms that a run may read in their place. Alone a letter reads as its
     /// first form (髙 as 高, ｶﾞ as ガ), inside a row as any (著 has the forms 著着: 著名 stays, 意味著 reads as 意味着).
@@ -88,10 +87,9 @@ pub struct RunsFile {
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 enum CodecFile {
     Symbols {
-        /// "@name" of the character table: the number of characters, then per character the code point less the one
-        /// before, the cost, the default (its index in char_symbols) and the class, each plus 1 and 0 for none. All are
-        /// varints.
-        chars: String,
+        /// The character table: the number of characters, then per character the code point less the one before, the
+        /// cost, the default (its index in char_symbols) and the class, each plus 1 and 0 for none. All are varints.
+        chars: Part,
         #[serde(default)]
         char_symbols: String,
         /// The letters a joined character (code r) adds to the stem of the symbol before it: with "r" hua4 and 儿
@@ -114,7 +112,7 @@ enum CodecFile {
 #[serde(deny_unknown_fields)]
 struct IpaFile {
     /// "key TAB context TAB items" lines (output.rs module docs).
-    table: String,
+    table: Part,
     /// Text: the characters a key may take from the next unit.
     #[serde(default)]
     cross: String,
@@ -207,7 +205,6 @@ pub struct Runs {
     pub(crate) blocks: Vec<Block>,
     unknown: f64,
     longest: usize,
-    pub(crate) gap: String,
     /// The forms of the variants of one letter and of two (RunsFile map).
     map: FxHashMap<char, Box<[char]>>,
     pairs: FxHashMap<(char, char), Box<[char]>>,
@@ -314,24 +311,23 @@ impl Symbols {
 }
 
 impl Runs {
-    pub fn new(
-        f: RunsFile,
-        binary: &FxHashMap<String, &[u8]>,
-        cl: Arc<Classes>,
-        foreign: Arc<[Foreign]>,
-    ) -> Result<Runs, String> {
+    pub fn new(f: RunsFile, parts: Parts, cl: Arc<Classes>, foreign: Arc<[Foreign]>) -> Result<Runs, String> {
         refuse(cl.edge_names.is_empty(), || "model runs: the classes section has no edges".into())?;
         let scale = Some(f.cost_scale).filter(|x| x.is_finite() && *x > 0.0).ok_or("model runs: bad cost_scale")?;
-        bounded(&f.gap, "runs gap")?;
         let mut rows: FxHashMap<Box<str>, Row> = FxHashMap::default();
         let mut letters = Letters::default();
-        let table = row_columns(text(&f.rows, binary)?, f.row_cost, scale)?;
+        let mut table = vec![];
+        for (w, [cost, rest]) in parts.table(f.rows, "row", MAX_UNIT)? {
+            let c = if cost.is_empty() { Some(f.row_cost) } else { finite(cost) }.filter(|c| (c * scale).is_finite());
+            let c = c.ok_or_else(|| format!("model row {w:?}: the cost {cost:?} times cost_scale"))?;
+            table.push((w, c, rest));
+        }
         rows.reserve(table.len());
-        let ipa = text(&f.ipa.table, binary)?;
+        let ipa = parts.text(f.ipa.table, "ipa table")?;
         let codec = match f.codec {
             CodecFile::Symbols { chars: at, char_symbols, join } => {
                 let syms = Symbols::new(ipa, join.as_deref())?;
-                let chars = char_table(section(&at, "runs: chars", binary)?, &char_symbols, &syms, scale)?;
+                let chars = char_table(parts.bytes(at, "runs chars")?, &char_symbols, &syms, scale)?;
                 chars.iter().filter(|x| x.1.default != NONE).for_each(|x| letters.insert(*x.0));
                 for (w, cost, rest) in table {
                     let row = symbol_row(&w, cost * scale, rest, &chars, &syms)?;
@@ -340,7 +336,7 @@ impl Runs {
                 Codec::Symbols(SymbolCodec { syms, chars })
             }
             CodecFile::Text { fold, conjugation, chain } => {
-                let chain = chain.map(|f| Chain::new(*f, binary).map(Box::new)).transpose()?;
+                let chain = chain.map(|f| Chain::new(*f, parts).map(Box::new)).transpose()?;
                 let in_runs = |ch: char| cl.is(ch, RUN);
                 let starts = text_rows(table, &conjugation, &fold, chain.as_deref(), in_runs, scale, &mut rows)?;
                 fold.iter().flat_map(|&(a, b, _)| a..=b).for_each(|c| letters.insert(c));
@@ -351,7 +347,7 @@ impl Runs {
         };
         let mut later = Letters::default();
         f.map.values().flat_map(|v| v.chars().skip(1)).for_each(|c| later.insert(c));
-        // longest is at most MAX_UNIT, as every row is (row_columns, text_rows).
+        // longest is at most MAX_UNIT, as every row is (Parts::table, text_rows).
         let (mut heads, mut longest) = (FxHashSet::default(), 1);
         for w in rows.keys() {
             let (mut n, mut split) = (0, false);
@@ -388,15 +384,14 @@ impl Runs {
             blocks: vec![],
             unknown: Some(f.unknown * scale).filter(|x| x.is_finite()).ok_or("model runs: unknown is no number")?,
             longest,
-            gap: f.gap,
             map,
             pairs,
             heads,
             foreign,
         };
-        let mut weights = section(&f.weights, "runs: weights", binary)?;
+        let mut weights = parts.bytes(f.weights, "runs weights")?;
         for b in f.blocks {
-            let blk = Block::new(b, &mut weights, binary, &runs)?;
+            let blk = Block::new(b, &mut weights, parts, &runs)?;
             runs.blocks.push(blk);
         }
         refuse(!weights.is_empty(), || "model runs: more weights than feature rows".into())?;
@@ -630,7 +625,7 @@ impl Runs {
         let mut gap = self.scan.joined(l);
         let mut phones: Vec<Cow<str>> = vec![];
         if self.scan.cluster(run).is_none() {
-            phones.extend(gap.then_some(Cow::Borrowed(&*self.gap)));
+            phones.extend(gap.then_some(Cow::Borrowed(GAP)));
             // An address stays as written.
             let word = run.chars().all(|c| is_letter(c) || c == '-' || self.scan.classes.is(c, APOSTROPHE));
             let other = Foreign::reader(&self.foreign, run).filter(|_| word);
@@ -648,7 +643,7 @@ impl Runs {
         for ((a, b, items, unread), p, others) in self.units(l, run, r, nums, n) {
             let bare = unread && !items[0].chars().any(is_letter);
             if gap && !bare {
-                phones.push(Cow::Borrowed(&self.gap));
+                phones.push(Cow::Borrowed(GAP));
             }
             gap = !bare;
             let start = phones.len();
@@ -722,33 +717,8 @@ fn char_table(b: &[u8], char_symbols: &str, syms: &Symbols, scale: f64) -> Resul
     Ok(chars)
 }
 
-/// A row of the rows text (RunsFile rows): its unit, its cost and its rest.
+/// A row of the unit table (RunsFile rows): its unit, its cost and its rest.
 type Columns<'a> = (Box<str>, f64, &'a str);
-
-/// The rows of the rows text. Their costs times scale are finite.
-fn row_columns(text: &str, row_cost: f64, scale: f64) -> Result<Vec<Columns<'_>>, String> {
-    let lines: Vec<&str> = if text.is_empty() { vec![] } else { text.split('\n').collect() };
-    refuse(!lines.len().is_multiple_of(3), || "model rows: not three columns of the same length".into())?;
-    let n = lines.len() / 3;
-    let (mut out, mut unit) = (Vec::with_capacity(n), String::new());
-    for k in 0..n {
-        let bad = || format!("model rows: the unit line {:?} after {unit:?}", lines[k]);
-        let mut cs = lines[k].chars();
-        let keep = cs.next().and_then(|c| (c as usize).checked_sub(0x30)).ok_or_else(bad)?;
-        let at = unit.char_indices().map(|x| x.0).chain([unit.len()]).nth(keep).ok_or_else(bad)?;
-        unit.truncate(at);
-        unit.push_str(cs.as_str());
-        // A unit no split can use. Checked here, as each row copies the unit before it.
-        refuse(unit.chars().count() > MAX_UNIT, || format!("model row {unit:?}: over {MAX_UNIT} characters"))?;
-        let cost = match lines[n + k] {
-            "" => row_cost,
-            c => finite(c).ok_or_else(|| format!("model row {unit:?}: the cost {c:?}"))?,
-        };
-        refuse(!(cost * scale).is_finite(), || format!("model row {unit:?}: the cost {cost} times cost_scale"))?;
-        out.push((unit.as_str().into(), cost, lines[2 * n + k]));
-    }
-    Ok(out)
-}
 
 /// Add the row of unit w to rows.
 fn insert_row(rows: &mut FxHashMap<Box<str>, Row>, w: Box<str>, row: Row) -> Result<(), String> {

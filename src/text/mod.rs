@@ -7,7 +7,7 @@ mod pool;
 use crate::dist::Dist;
 use crate::model::Language;
 use crate::model::classes::{Classes, GROUP, HYPHEN};
-use crate::model::runs::RunUnits;
+use crate::model::runs::{GAP, RunUnits};
 use crate::packed::Packed;
 use crate::stages::BEAM;
 use crate::stages::context::{Bits, Walk, apart};
@@ -188,7 +188,7 @@ impl<'a> Composed<'a> {
         let n = n.replaced(numbers, false);
         let glosses = lang.runs.as_ref().and_then(|r| r.glosses(&n.text, |a, b| n.number(a, b).is_none()));
         let n = n.replaced(glosses, true);
-        let gap = |c| lang.runs.as_ref().filter(|r| r.scan.classes.is(c, GROUP)).map_or("", |r| &r.gap);
+        let gap = |c| lang.runs.as_ref().filter(|r| r.scan.classes.is(c, GROUP)).map_or("", |_| GAP);
         let spelled = lang.spell.as_ref().and_then(|x| x.rewrite(&n.text, |a, b| n.number(a, b).is_none(), gap));
         n.replaced(spelled, true)
     }
@@ -263,12 +263,11 @@ impl<'a> Composed<'a> {
         let (mut out, mut last): (Vec<Word>, usize) = (vec![], 0);
         // The written number of the last word of out and its end in text.
         let (mut num, mut end): (Option<usize>, usize) = (None, 0);
-        let gap = lang.runs.as_ref().map_or(" ", |r| &r.gap);
         // The readings after that of the last word of out that join it, put together once.
         let mut parts: Vec<Packed> = vec![];
         let join = |out: &mut Vec<Word>, parts: &mut Vec<Packed>| {
             if let Some(w) = out.last_mut().filter(|_| !parts.is_empty()) {
-                let rest = parts.iter().flat_map(|x| std::iter::once(gap).chain(x.phones()));
+                let rest = parts.iter().flat_map(|x| std::iter::once(GAP).chain(x.phones()));
                 w.reading.packed = Packed::new(w.reading.packed.phones().chain(rest));
                 parts.clear();
             }
