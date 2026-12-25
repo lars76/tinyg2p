@@ -314,7 +314,7 @@ impl<'a> Composed<'a> {
 }
 
 /// One reading of a word in context with its probability.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Reading {
     packed: Packed,
     /// How likely the reading is right, 1 when nothing was guessed.
@@ -334,7 +334,8 @@ impl Reading {
 }
 
 /// One word of a text read by Reader::read.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Word {
     /// The first byte of the word in the text.
     pub start: usize,

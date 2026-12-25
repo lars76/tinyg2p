@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 /// A reading in one shared allocation: the phones as one string, then one character per phone with its byte length
 /// (length), then two with the byte length of the string, high part first (HALF).
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct Packed(Arc<str>);
 
 /// The longest phone in bytes that a character can store (length).

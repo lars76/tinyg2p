@@ -146,7 +146,7 @@ macro_rules! models {
         const MODELS: &[&[u8]] = &[$(include_bytes!(concat!("../tinyg2p/models/", $tag, ".model.gz"))),*];
         /// The language tags of the shipped models.
         #[cfg(feature = "models")]
-        pub const LANGUAGES: [&str; MODELS.len()] = [$($tag),*];
+        pub const LANGUAGES: &[&str] = &[$($tag),*];
     };
 }
 models!["de-DE", "en-GB", "en-US", "es-ES", "fr-FR", "it-IT", "ja-JP", "ko-KR", "pt-BR", "yue-HK", "zh-CN"];

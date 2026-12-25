@@ -12,6 +12,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  # One Rust for all packages, as its version sets the version of Unicode.
+  RUST: "1.100"
+
 jobs:
   version:
     runs-on: ubuntu-latest
@@ -69,12 +73,14 @@ jobs:
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
           maturin-version: v1.16.0
+          rust-toolchain: ${{ env.RUST }}
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux || '2014' }}
           args: --release --locked --out dist -i python${{ matrix.python || '3.10' }} -i python3.14t
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
           maturin-version: v1.16.0
+          rust-toolchain: ${{ env.RUST }}
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux || '2014' }}
           args: --release --locked --out dist -i python3.15
@@ -114,6 +120,7 @@ jobs:
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
           maturin-version: v1.16.0
+          rust-toolchain: ${{ env.RUST }}
           command: sdist
           args: --out dist
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -138,9 +145,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
-          toolchain: stable
+          toolchain: ${{ env.RUST }}
           targets: wasm32-unknown-unknown
       - run: cargo install --locked wasm-bindgen-cli --version "$(sed -n 's/^wasm-bindgen = "=\(.*\)"$/\1/p' npm/Cargo.toml)"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -219,7 +226,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
       # Trusted publishing: a token for this run, set up on crates.io for this workflow and the environment crates.
