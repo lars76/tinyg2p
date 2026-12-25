@@ -56,6 +56,13 @@ def test_score_split():
     assert [t for t in score.SPLIT.split(score.TAG.sub(" ", "“<i>ʒitɑ̃ kɔlɛkt&ɡo ‘p͈otɕa’ko <a href=x>")) if t] == ["ʒitɑ̃", "kɔlɛkt", "ɡo", "p͈otɕa", "ko"]
 
 
+def test_ipa_tables():
+    # The systems that give pinyin, Jyutping or kana are written with the tables of the models.
+    assert run.syllables("bei3 jing1 2024", "zh-CN") == "pei˨˩˦tɕiŋ˥2024"
+    assert run.syllables("jyut6 ping3", "yue-HK") == "jyt˨pʰiŋ˧"
+    assert run.kana(["トー", "キョー"], "ja-JP") == ["toː", "kjoː"]
+
+
 def test_score_glued_number():
     # A word takes the reading of the word alone only if a number is glued to it. 회고전 keeps its reading of the sentence.
     rows = [r for _, rs in score.bench("ko-KR") for r in rs]

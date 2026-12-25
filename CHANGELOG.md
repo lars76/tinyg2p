@@ -5,7 +5,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Four new languages, numbers read as words, and readings chosen by the context. Many readings change.
+Many readings change.
 
 ### Added
 - British English (`en-GB`), Mandarin (`zh-CN`), Cantonese (`yue-HK`) and Japanese (`ja-JP`).
@@ -22,11 +22,10 @@ Four new languages, numbers read as words, and readings chosen by the context. M
 - Function words are unstressed, as in speech (German können and gegen, Italian una and non).
 - Brazilian Portuguese links words as in speech: os amigos with z, mar aberto with ɾ.
 - Latin words in Korean text that have no Korean reading of their own are read as English.
-- Unit symbols and common abbreviations are read as words (km, kg).
+- Common abbreviations are read as words.
 - `ipa` drops the dot of an abbreviation inside a sentence (Dr. Müller).
 
 ### Fixed
-- Decomposed Unicode (A and U+0308 for Ä) reads like the composed form in capitals too (TRÄUME).
 - Initials with dots (F.B.I., J.R.R.) are read like FBI and JRR.
 
 ## [0.2.0] - 2026-12-09

@@ -12,8 +12,7 @@ class Core:
     """A loaded model that reads words and running text."""
 
     def __new__(cls, model: bytes) -> Core:
-        """Parse a model file after gunzip: UTF-8 JSON text, followed by a NUL and binary sections.
-        Raises ValueError on a malformed model."""
+        """Parse an unpacked model file. Raises ValueError on a malformed model."""
     def foreign(self) -> list[str]:
         """The tags of the models that read the foreign words of this model (Latin words in Mandarin text)."""
     def read_foreign(self, tag: str, other: Core) -> None:

@@ -253,7 +253,8 @@ impl Language {
         self.numeral(&p.word(self).written).then(|| Step::Done(m.sure(Packed::empty())))
     }
 
-    /// One letter three times is spelled (www, XXX). More often it reads as its letter once (kkkkk). A letter whose capital is two letters (ß), and any other stretched word (sooo), is left to collapse.
+    /// One letter three times is spelled (www, XXX). More often it reads as its letter once (kkkkk). A letter whose
+    /// capital is two letters (ß), and any other stretched word (sooo), is left to collapse.
     fn stretched<M: Mode>(&self, m: &M, p: &Piece<'_>) -> Option<Step<M::R>> {
         let w = &p.word(self).written;
         let mut cs = w.chars().flat_map(char::to_lowercase);

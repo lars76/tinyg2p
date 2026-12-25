@@ -41,12 +41,10 @@ def model(tag):
 def ipa_table(tag):
     """The IPA table of the model of tag: its rows (key, context, items) and the characters that a key may take from the
     next unit."""
-    head, _, tail = model(tag).partition(b"\0")
-    m, parts, at = json.loads(head), {}, 0
-    for name, n in m.get("binary", []):
-        parts[name], at = tail[at:at + n], at + n
-    t = m["runs"]["ipa"]
-    rows = [r.split("\t") for r in parts[t["table"][1:]].decode().split("\n")]
+    head, _, parts = model(tag).partition(b"\0")
+    t = json.loads(head)["runs"]["ipa"]
+    at, n = t["table"]
+    rows = [r.split("\t") for r in parts[at:at + n].decode().split("\n")]
     return [(k, c, v.split(" ") if v else []) for k, c, v in rows], t.get("cross", "")
 
 

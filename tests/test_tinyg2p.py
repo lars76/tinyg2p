@@ -134,8 +134,10 @@ def rebuild(s, words, between=""):
 @pytest.mark.parametrize("lang", LANGS)
 def test_random_text(lang):
     g, rng = G2P(lang), random.Random(0)
+    # Korean spells & together with its letters (R&D), so no space parts it from the word before.
+    pool = [c for c in POOL if c != "&" or lang != "ko-KR"]
     for _ in range(2000):
-        s = "".join(rng.choice(POOL) for _ in range(rng.randrange(200)))
+        s = "".join(rng.choice(pool) for _ in range(rng.randrange(200)))
         assert g.ipa(s) == rebuild(s, g.read(s), gap(lang))
     for s in "a\ud800 the", "中国人\ud800東京\ufffd行く\udfff":
         t = s.replace("\ud800", "\ufffd").replace("\udfff", "\ufffd")

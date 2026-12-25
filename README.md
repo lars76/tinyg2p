@@ -80,24 +80,24 @@ for a in &word.alternatives {
   number are items too.
 - `p` is how likely the reading is right, from 0 to 1. It is 1 where nothing was guessed, such as an exception word.
 - `read(s, k)` adds up to k - 1 other readings, most probable first, for k from 1 to 100. The first reading is always the
-  one `ipa` gives. In rare cases another one has a higher `p`.
+  one `ipa` gives.
 - `start` and `end` count characters in Python, UTF-16 units in JavaScript and bytes in Rust.
 
 ## Languages
 
 | Tag | Variety | Model | Exception words | Load |
 |---|---|---|---|---|
-| `de-DE` | Standard German | 274 kB | 5,608 | 22 ms |
-| `en-US` | General American | 362 kB | 7,271 | 26 ms |
-| `en-GB` | Standard Southern British | 371 kB | 7,512 | 27 ms |
-| `fr-FR` | Parisian standard | 102 kB | 3,956 | 7.8 ms |
-| `es-ES` | Castilian Spanish | 46 kB | 2,719 | 3.3 ms |
-| `it-IT` | Standard Italian (DiPI, modern) | 96 kB | 4,432 | 6.8 ms |
-| `pt-BR` | General Brazilian Portuguese | 75 kB | 2,802 | 5.1 ms |
-| `ko-KR` | Standard Korean (표준 발음법) | 72 kB | 1,402 | 7.8 ms |
-| `zh-CN` | Standard Mandarin (普通话) | 635 kB | none | 65 ms |
-| `yue-HK` | Hong Kong Cantonese | 575 kB | none | 71 ms |
-| `ja-JP` | Standard Japanese (Tokyo) | 1,396 kB | none | 260 ms |
+| `de-DE` | Standard German | 274 kB | 5,608 | 17 ms |
+| `en-US` | General American | 363 kB | 7,352 | 21 ms |
+| `en-GB` | Standard Southern British | 371 kB | 7,516 | 21 ms |
+| `fr-FR` | Parisian standard | 102 kB | 3,956 | 6.6 ms |
+| `es-ES` | Castilian Spanish | 46 kB | 2,719 | 2.9 ms |
+| `it-IT` | Standard Italian (DiPI, modern) | 96 kB | 4,432 | 5.7 ms |
+| `pt-BR` | General Brazilian Portuguese | 75 kB | 2,802 | 4.7 ms |
+| `ko-KR` | Standard Korean (표준 발음법) | 72 kB | 1,402 | 27 ms |
+| `zh-CN` | Standard Mandarin (普通话) | 635 kB | none | 62 ms |
+| `yue-HK` | Hong Kong Cantonese | 575 kB | none | 67 ms |
+| `ja-JP` | Standard Japanese (Tokyo) | 1,396 kB | none | 290 ms |
 
 Exception words are read from a list instead of the model. Mandarin, Cantonese and Japanese read every word from a list.
 Load is the time of the first `G2P(lang)` in a new Python process on an AMD Ryzen 9 8945HS.
@@ -105,8 +105,8 @@ Load is the time of the first `G2P(lang)` in a new Python process on an AMD Ryze
 `zh-CN`, `yue-HK`, `ja-JP` and `ko-KR` read Latin words as English. In `ja-JP` and `ko-KR` common words and letter names
 sound as their speakers say them (iPhone is `aiɸoɴ` in `ja-JP`).
 
-Numbers, dates, times and money are read as words: `$3.50` is `ˈθɹiː ˈdɑləɹz ənd ˈfɪfti ˈsɛnts`. Fractions (`1/2`) and
-powers (`x²`) stay as written.
+Numbers, dates, times and money are read as words: `$3.50` is `ˈθɹiː ˈdɑləɹz ənd ˈfɪfti ˈsɛnts`. A fraction
+alone (`1/2`) and powers (`x²`) stay as written.
 
 ## Accuracy
 
@@ -116,20 +116,20 @@ notation are not counted.
 
 | | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue-HK | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| tinyg2p | **1.72** | **1.28** | **1.22** | **0.85** | **0.61** | **1.20** | **0.89** | **0.37** | **0.74** | **1.27** | **0.68** |
+| tinyg2p | **1.72** | **1.31** | **1.29** | **0.85** | **0.61** | **1.20** | **0.89** | **0.37** | **0.72** | **1.27** | **0.66** |
 | pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 0.83 |
 | pyopenjtalk |  |  |  |  |  |  |  |  |  |  | 1.22 |
 | ToJyutping |  |  |  |  |  |  |  |  |  | 1.95 |  |
-| pypinyin |  |  |  |  |  |  |  |  | 2.50 |  |  |
+| pypinyin |  |  |  |  |  |  |  |  | 2.52 |  |  |
 | g2pM |  |  |  |  |  |  |  |  | 3.56 |  |  |
 | DeepPhonemizer |  | 3.64* |  |  |  |  |  |  |  |  |  |
 | g2pK2 |  |  |  |  |  |  |  | 4.16 |  |  |  |
 | g2pW |  |  |  |  |  |  |  |  | 4.27 |  |  |
-| misaki |  | 3.74 | 6.52 |  |  |  |  | 7.37 | 2.74 |  |  |
+| misaki |  | 3.74 | 6.52 |  |  |  |  | 7.37 | 2.77 |  |  |
 | g2p_en |  | 5.61 |  |  |  |  |  |  |  |  |  |
 | PyCantonese |  |  |  |  |  |  |  |  |  | 5.73 |  |
 | g2pK2 (word by word) |  |  |  |  |  |  |  | 6.94 |  |  |  |
-| espeak-ng | 14.41 | 6.84 | 7.07 | 4.08 | 1.71 | 6.15 | 15.72 | 13.49 | 3.29 | 7.50 |  |
+| espeak-ng | 14.41 | 6.84 | 7.07 | 4.08 | 1.71 | 6.15 | 15.72 | 13.49 | 3.31 | 7.50 |  |
 | KoG2P |  |  |  |  |  |  |  | 9.01 |  |  |  |
 | gruut | 25.18* | 6.06 |  | 4.29 | 1.89* | 26.24 | 21.79* |  |  |  |  |
 | CharsiuG2P | 33.44 | 12.90 | 16.22 | 6.95 | 10.99* | 7.98* | 23.84* | 14.33 | 19.73 | 10.02 | 12.44 |
@@ -141,12 +141,12 @@ pyopenjtalk-plus, so the `ja-JP` bench favours both.
 
 ## Speed
 
-Words per second of `ipa` on one thread of an AMD Ryzen 9 8945HS, the fastest in bold. `read` takes 1.6 to 2.1 times as
-long, the npm package 1.1 to 1.4 times.
+Words per second of `ipa` on one thread of an AMD Ryzen 9 8945HS, the fastest in bold. `read` takes 1.8 to 2.3 times as
+long, the npm package 1.2 to 1.4 times.
 
 | | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue-HK | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| tinyg2p | 122k | **218k** | **202k** | **276k** | 397k | **294k** | **300k** | 176k | **630k** | 605k | **508k** |
+| tinyg2p | 123k | **228k** | **205k** | **270k** | 394k | **286k** | **284k** | 168k | **635k** | 627k | **577k** |
 | pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 28k |
 | pyopenjtalk |  |  |  |  |  |  |  |  |  |  | 109k |
 | ToJyutping |  |  |  |  |  |  |  |  |  | **905k** |  |
