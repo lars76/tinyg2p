@@ -93,7 +93,7 @@ for a in &word.alternatives {
 | `fr-FR` | Parisian standard | 131 kB | 3,954 | 7.8 ms |
 | `es-ES` | Castilian Spanish | 56 kB | 2,718 | 3.3 ms |
 | `it-IT` | Standard Italian (DiPI, modern) | 123 kB | 4,432 | 6.8 ms |
-| `pt-BR` | Brazilian Portuguese (São Paulo and Rio news speech) | 92 kB | 2,780 | 5.1 ms |
+| `pt-BR` | General Brazilian Portuguese | 92 kB | 2,780 | 5.1 ms |
 | `ko-KR` | Standard Korean (표준 발음법) | 92 kB | 1,402 | 7.8 ms |
 | `zh-CN` | Standard Mandarin (普通话) | 713 kB | none | 65 ms |
 | `yue-HK` | Hong Kong Cantonese | 620 kB | none | 71 ms |
