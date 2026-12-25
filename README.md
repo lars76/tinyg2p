@@ -136,8 +136,7 @@ notation are not counted.
 | epitran | 38.50* |  |  | 32.84 | 10.95* | 25.11* | 75.16* | 19.57 |  |  |  |
 
 The bench has 502 sentences per language from news and Wikipedia. Score your own system with
-[`benchmark/`](https://github.com/lars76/tinyg2p/tree/main/benchmark). The `ja-JP` model was trained on readings of
-pyopenjtalk-plus, so the `ja-JP` bench favours both.
+[`benchmark/`](https://github.com/lars76/tinyg2p/tree/main/benchmark).
 
 ## Speed
 

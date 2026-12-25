@@ -300,7 +300,7 @@ impl<S: Copy> KeyTable<S> {
     }
 }
 
-/// A key being built, symbol by symbol after its head. Training builds its key names with the same functions.
+/// A key being built, symbol by symbol after its head.
 pub trait Key: Clone {
     /// The symbol type of the KeyTable the key is built from.
     type S: Copy;

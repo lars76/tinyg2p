@@ -1,6 +1,6 @@
-//! The known words: lower-case words whose reading by the CRF and the segmenter was checked against the dictionary in
-//! training, so it is nearly sure (RIGHT). They are a Bloom filter, bits of a hash of each word: a known word always
-//! passes, another one by chance in about 1 of 120 cases. A known hyphen word has a hyphen before it there.
+//! The known words: lower-case words that the CRF and the segmenter are known to read right (RIGHT). They are a Bloom
+//! filter, bits of a hash of each word: a known word always passes, another one by chance in about 1 of 120 cases. A
+//! known hyphen word has a hyphen before it there.
 
 /// The probability of the reading of a known word: the share of them that is right in text.
 pub(crate) const RIGHT: f64 = 0.999;

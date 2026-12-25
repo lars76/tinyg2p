@@ -133,7 +133,7 @@ pub struct Symbols {
 pub struct Row {
     pub cost: f64,
     pub readings: Readings,
-    /// The share of each reading in the training text, where the file has it.
+    /// The share of each reading, where the file has it.
     pub shares: Box<[f64]>,
     pub link: Link,
 }
