@@ -87,17 +87,17 @@ for a in &word.alternatives {
 
 | Tag | Variety | Model | Exception words | Load |
 |---|---|---|---|---|
-| `de-DE` | Standard German | 274 kB | 5,608 | 17 ms |
-| `en-US` | General American | 363 kB | 7,352 | 21 ms |
-| `en-GB` | Standard Southern British | 371 kB | 7,516 | 21 ms |
-| `fr-FR` | Parisian standard | 102 kB | 3,956 | 6.6 ms |
+| `de-DE` | Standard German | 283 kB | 5,614 | 17 ms |
+| `en-US` | General American | 363 kB | 7,358 | 21 ms |
+| `en-GB` | Standard Southern British | 372 kB | 7,518 | 21 ms |
+| `fr-FR` | Parisian standard | 121 kB | 3,965 | 7.1 ms |
 | `es-ES` | Castilian Spanish | 46 kB | 2,719 | 2.9 ms |
-| `it-IT` | Standard Italian (DiPI, modern) | 96 kB | 4,432 | 5.7 ms |
-| `pt-BR` | General Brazilian Portuguese | 75 kB | 2,802 | 4.7 ms |
-| `ko-KR` | Standard Korean (표준 발음법) | 72 kB | 1,402 | 27 ms |
-| `zh-CN` | Standard Mandarin (普通话) | 635 kB | none | 62 ms |
-| `yue-HK` | Hong Kong Cantonese | 575 kB | none | 67 ms |
-| `ja-JP` | Standard Japanese (Tokyo) | 1,396 kB | none | 290 ms |
+| `it-IT` | Standard Italian (DiPI, modern) | 98 kB | 4,432 | 5.7 ms |
+| `pt-BR` | General Brazilian Portuguese | 76 kB | 2,802 | 4.7 ms |
+| `ko-KR` | Standard Korean (표준 발음법) | 73 kB | 1,407 | 27 ms |
+| `zh-CN` | Standard Mandarin (普通话) | 636 kB | none | 62 ms |
+| `yue-HK` | Hong Kong Cantonese | 589 kB | none | 67 ms |
+| `ja-JP` | Standard Japanese (Tokyo) | 1,397 kB | none | 290 ms |
 
 Exception words are read from a list instead of the model. Mandarin, Cantonese and Japanese read every word from a list.
 Load is the time of the first `G2P(lang)` in a new Python process on an AMD Ryzen 9 8945HS.
@@ -116,7 +116,7 @@ notation are not counted.
 
 | | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue-HK | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| tinyg2p | **1.72** | **1.31** | **1.29** | **0.85** | **0.61** | **1.20** | **0.89** | **0.37** | **0.72** | **1.27** | **0.66** |
+| tinyg2p | **1.72** | **1.31** | **1.29** | **0.86** | **0.61** | **1.19** | **0.89** | **0.37** | **0.72** | **1.34** | **0.66** |
 | pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 0.83 |
 | pyopenjtalk |  |  |  |  |  |  |  |  |  |  | 1.22 |
 | ToJyutping |  |  |  |  |  |  |  |  |  | 1.95 |  |

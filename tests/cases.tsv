@@ -1286,7 +1286,7 @@ en-US	It was refused.\n2. 1949 to present in Paris	ɪt wəz ɹɪˈfjuːzd.\nˈtu
 en-US	<!-- old text\n\nThe man reads it. -->\nHello world.	<!-- old text\n\nThe man reads it. -->\nhəˈloʊ ˈwəɹld.
 es-ES	¿P. ej. Madrid?	¿poɾeˈxemplo maˈdɾid?
 # A homograph gets its most frequent reading.
-en-US	a perfect and appropriate annex	ə ˈpəɹfɪkt ənd əˈpɹoʊpɹiət əˈnɛks
+en-US	a perfect and appropriate annex	ə ˈpəɹfɪkt ənd əˈpɹoʊpɹiət ˈænɛks
 # A French clitic is read apart from its host, and an inverted verb links to its pronoun.
 fr-FR	qu'un, l'hiver, qu'« un »	kɛ̃, livɛʁ, k'« ɛ̃ »
 fr-FR	pensent-ils, est-il, vas-y, va t-il	pɑ̃stil, ɛtil, vazi, va til
@@ -1717,7 +1717,7 @@ zh-CN	我们一起数一数。	wo˨˩˦mən i˥˩tɕʰi˧˥ ʂu˨˩˦i˥˩ʂu˨�
 zh-CN	任正非创立了华为。	ʐən˧˥ ʈʂəŋ˥˩ fei˥ ʈʂʰwaŋ˥˩li˥˩ lɤ xwa˧˥wei˧˥。
 zh-CN	单雄信是隋末名将。	ʂan˥˩ɕjʊŋ˧˥ɕin˥˩ ʂɨ˥˩ swei˧˥mwo˥˩ miŋ˧˥tɕjaŋ˥˩。
 zh-CN	从网上下载文件。	tsʰʊŋ˧˥ waŋ˨˩˦ʂaŋ˥˩ ɕja˥˩tsai˨˩˦ wən˧˥tɕjɛn˥˩。
-zh-CN	把它当作礼物。	pa˨˩˦ tʰa˥ taŋ˥tswo˥˩ li˨˩˦u˥˩。
+zh-CN	把它当作礼物。	pa˨˩˦ tʰa˥ taŋ˥˩tswo˥˩ li˨˩˦u˥˩。
 zh-CN	经济增长强劲。	tɕiŋ˥tɕi˥˩ tsəŋ˥ʈʂaŋ˨˩˦ tɕʰjaŋ˧˥tɕin˥˩。
 zh-CN	心宽体胖。	ɕin˥kʰwan˥tʰi˨˩˦pʰaŋ˥˩。
 zh-CN	他拽住了我的手。	tʰa˥ ʈʂwai˥˩ ʈʂu˥˩ lɤ wo˨˩˦ tɤ ʂou˨˩˦。
@@ -1864,7 +1864,7 @@ yue-HK	佢背咗首詩。	kʰɵy˩˧ pui˨tsɔ˧˥ sɐu˧˥ si˥。
 yue-HK	其首都為北京。	kʰei˨˩ sɐu˧˥tou˥ wɐi˨˩ pɐk˥kiŋ˥。
 yue-HK	佢被評為最佳球員。	kʰɵy˩˧ pei˨ pʰiŋ˨˩ wɐi˨˩ tsɵy˧kai˥ kʰɐu˨˩jyn˨˩。
 yue-HK	你為咩咁做？	nei˩˧ wɐi˨mɛ˥ kɐm˧˥tsou˨？
-yue-HK	大家著返條褲。	tai˨ka˥ tsœk˧ fan˥ tʰiu˨˩ fu˧。
+yue-HK	大家著返條褲。	tai˨ka˥ tsœk˧fan˥ tʰiu˨˩ fu˧。
 yue-HK	陳炳德一行抵達北京。	tsʰɐn˨˩ piŋ˧˥ tɐk˥ jɐt˥ hɐŋ˨˩ tɐi˧˥tat˨ pɐk˥kiŋ˥。
 yue-HK	總統的訪美之行很成功。	tsuŋ˧˥tʰuŋ˧˥ tik˥ fɔŋ˧˥ mei˩˧ tsi˥hɐŋ˨˩ hɐn˧˥ siŋ˨˩kuŋ˥。
 yue-HK	他行事低調。	tʰa˥ hɐŋ˨˩si˨ tɐi˥tiu˨。
@@ -1953,7 +1953,7 @@ yue-HK	5000-7000年	ŋ̍˩˧tsʰin˥ tsi˧ tsʰɐt˥tsʰin˥ nin˨˩
 yue-HK	打999	ta˧˥kɐu˧˥kɐu˧˥kɐu˧˥
 yue-HK	301室	sam˥ liŋ˨˩ jɐt˥ sɐt˥
 yue-HK	104號巴士	jɐt˥liŋ˨˩sei˧ hou˨ pa˥si˧˥
-yue-HK	15/F	sɐp˨ŋ̍˩˧ lɐu˨˩
+yue-HK	15/F	sɐp˨ŋ̍˩˧ lɐu˧˥
 yue-HK	1.5倍	jɐt˥ tim˧˥ ŋ̍˩˧ pʰui˩˧
 yue-HK	1.5個鐘	jɐt˥ tim˧˥ ŋ̍˩˧ kɔ˧ tsuŋ˥
 yue-HK	3k	sam˥ ˈkeɪ
@@ -2099,3 +2099,31 @@ it-IT	ok OK okay	oˈkɛj oˈkɛj oˈkɛj
 pt-BR	ok OK okay	oˈkej oˈkej oˈkej
 ko-KR	ok OK okay	okʰei okʰei okʰei
 ja-JP	ok OK okay	oːkeː oːkeː oːkeː
+# Words with several readings: verb or noun, plus with or without its s, characters with two readings.
+fr-FR	Les poules du couvent couvent leurs œufs.	le pul dy kuvɑ̃ kuv lœʁz ø.
+fr-FR	Il voyage en jet. Un jet d'eau, un premier jet.	il vwajaʒ ɑ̃ dʒɛt. ɛ̃ ʒɛ do, ɛ̃ pʁəmje ʒɛ.
+fr-FR	Je le sens bien, le bon sens. Il faut serrer la vis, je vis ici.	ʒə lə sɑ̃ bjɛ̃, lə bɔ̃ sɑ̃s. il fo seʁe la vis, ʒə vi isi.
+fr-FR	Il ne reste plus que deux jours. Il faut reporter la réunion.	il nə ʁɛst ply kə dø ʒuʁ. il fo ʁəpɔʁte la ʁeynjɔ̃.
+en-US	The rebuild took years, they had to rebuild it. An implement, they implement it.	ðə ˈɹiːbɪld ˈtʊk ˈjɪɹz, ðeɪ ˈhæt tə ɹiˈbɪld ɪt. ən ˈɪmpləmənt, ðeɪ ˈɪmpləmɛnt ɪt.
+en-GB	After a restart, restart it.	ˈɑːftəɹ ə ˈɹiːstɑːt, ɹiˈstɑːt ɪt.
+ja-JP	何の話ですか。フレイ家の人々が家に帰る。	naɴ no hanaɕi desɯ ka。ɸɯɾei ke no çitobito ɡa ie ɲi kaeɾɯ。
+zh-CN	墙上钉着钉子。	tɕʰjaŋ˧˥ ʂaŋ˥˩ tiŋ˥˩ ʈʂɤ tiŋ˥tsɨ。
+fr-FR	Les présidents président la séance. Un orage violent, ils violent la loi.	le pʁezidɑ̃ pʁezid la seɑ̃s. ɛ̃n ɔʁaʒ vjɔlɑ̃, il vjɔl la lwa.
+fr-FR	Sens interdit. Sens unique, le jet du javelot, d'un seul jet.	sɑ̃s ɛ̃tɛʁdi. sɑ̃s ynik, lə ʒɛ dy ʒavlo, dɛ̃ sœl ʒɛ.
+fr-FR	Un peu plus au nord, il pleut. En plus au sud, il neige.	ɛ̃ pø ply o nɔʁ, il plø. ɑ̃ plys o syd, il nɛʒ.
+de-DE	Die britische Band spielt, das Band reißt, im 8. Band.	diː ˈbʁɪtɪʃə ˈbɛnt ˈʃpiːlt, das ˈbant ˈʁaɪst, ɪm ˈaxtən ˈbant.
+de-DE	Der Tenor singt. So lautet der Tenor der Kritik.	deːɐ teˈnoːɐ ˈzɪŋt. ˈzoː ˈlaʊtət deːɐ ˈteːnoːɐ deːɐ kʁiˈtiːk.
+de-DE	Er will das Verbot umgehen und damit umgehen.	eːɐ vɪl das fɛɐˈboːt ʊmˈɡeːən ʊnt daˈmɪt ˈʊmɡeːən.
+en-GB	The mandate expired. They mandate a mask.	ðə ˈmændeɪt ɪkˈspaɪəd. ðeɪ mænˈdeɪt ə ˈmɑːsk.
+en-US	He protested the mismatch.	hi pɹəˈtɛstɪd ðə ˈmɪsmætʃ.
+fr-FR	C'est un vrai plus. Il habite au 4 bis. Les supporters chantent.	sɛt ɛ̃ vʁɛ plys. il abit o katʁə bis. le sypɔʁtɛʁ ʃɑ̃t.
+it-IT	Gli dei greci amano leggere cose leggere. Subito alle venti.	ʎi ˈdɛj ˈɡrɛtʃi ˈamano ˈlɛddʒere ˈkɔze ledˈdʒɛre. ˈsubito alle ˈventi.
+pt-BR	Queria que desse certo. Ele faz desse um dia melhor.	keˈɾiɐ ki ˈdɛsi ˈsɛʁtu. ˈeli ˈfaz ˈdesi ˈũ ˈdʒiɐ meˈʎɔʁ.
+ko-KR	시가 3000만원 상당. 시가를 피운다.	sik͈a samtɕʰʌnmanwʌn saŋtaŋ. sikalɯl pʰiunta.
+ja-JP	辛いカレーと辛い思い出。絵を描くのが好きだ。筋が通っている。	kaɾai kaɾeː to tsɯɾai omoide。e o kakɯ no ɡa sɯki da。sɯdʑi ɡa toːt te iɾɯ。
+yue-HK	佢數錢。多年生草本植物。中國大使。	kʰɵy˩˧ sou˧˥tsʰin˧˥。tɔ˥ nin˨˩ saŋ˥ tsʰou˧˥pun˧˥tsik˨mɐt˨。tsuŋ˥kʷɔk˧ tai˨si˧。
+zh-CN	他在剥花生，把它当成零食。	tʰa˥ tsai˥˩ pau˥ xwa˥ʂəŋ˥，pa˨˩˦ tʰa˥ taŋ˥˩ʈʂʰəŋ˧˥ liŋ˧˥ʂɨ˧˥。
+de-DE	Sie band das Boot fest. Wer das Limit umgehen will, zahlt drauf.	ziː ˈbant das ˈboːt ˈfɛst. veːɐ das ˈlɪmɪt ʊmˈɡeːən vɪl, ˈtsaːlt ˈdʁaʊf.
+de-DE	Die Gang überfiel eine Bank, er geht im dritten Gang.	diː ˈɡɛŋ yːbɐˈfiːl aɪnə ˈbaŋk, eːɐ ˈɡeːt ɪm ˈdʁɪtən ˈɡaŋ.
+pt-BR	Bebo para matar a sede. A antiga sede do clube.	ˈbebu paɾɐ maˈtaɾ a ˈsedʒi. a ɐ̃ˈtʃiɡɐ ˈsɛdʒi du ˈklubi.
+yue-HK	北平路嘅大樓。兩隊打和，香港隊贏咗。	pɐk˥ pʰiŋ˨˩ lou˨ kɛ˧ tai˨lɐu˨˩。lœŋ˩˧ tɵy˨ ta˧˥wɔ˨˩，hœŋ˥kɔŋ˧˥ tɵy˧˥ jɛŋ˨˩ tsɔ˧˥。
