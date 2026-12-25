@@ -1,15 +1,15 @@
 # Shipped run models: language tag, text, ipa(), the spans of read() in characters. <U+XXXX> is a character by its code.
 # zh: 不, 得, erhua, 3-3, 一, 谁, 长.
-zh-CN	不对	pu˧˥ tweɪ˥˩	0-1 1-2
+zh-CN	不对	pu˧˥ twei˥˩	0-1 1-2
 zh-CN	不是	pu˧˥ʂɨ˥˩	0-2
-zh-CN	我们得去	wo˨˩˦mən teɪ˨˩˦ tɕʰy˥˩	0-2 2-3 3-4
-zh-CN	我得走了	wo˧˥ teɪ˧˥ tsoʊ˨˩˦ lɤ	0-1 1-2 2-3 3-4
+zh-CN	我们得去	wo˨˩˦mən tei˨˩˦ tɕʰy˥˩	0-2 2-3 3-4
+zh-CN	我得走了	wo˧˥ tei˧˥ tsou˨˩˦ lɤ	0-1 1-2 2-3 3-4
 zh-CN	一点儿	i˥˩tjɐ˞˨˩˦	0-3
 zh-CN	我们去哪儿玩	wo˨˩˦mən tɕʰy˥˩ nɐ˞˨˩˦ wan˧˥	0-2 2-3 3-5 5-6
-zh-CN	你好	ni˧˥xaʊ˨˩˦	0-2
+zh-CN	你好	ni˧˥xau˨˩˦	0-2
 zh-CN	一个人	i˧˥kɤ˥˩ ʐən˧˥	0-2 2-3
 zh-CN	东一路	tʊŋ˥ i˥lu˥˩	0-1 1-3
-zh-CN	谁	ʂeɪ˧˥	0-1
+zh-CN	谁	ʂei˧˥	0-1
 zh-CN	长3	ʈʂʰaŋ˧˥san˥	0-2
 # 一 before 万 takes tone 2, as before any tone 4 (一千 keeps tone 4 before tone 1).
 zh-CN	一万	i˧˥ wan˥˩	0-1 1-2
@@ -20,18 +20,18 @@ zh-CN	二〇二四年	ə˞˥˩ liŋ˧˥ ə˞˥˩ sɨ˥˩ njɛn˧˥	0-1 1-2 2-3 3
 # A merged 儿 is in the span of the unit it merges into.
 zh-CN	路儿	lə˞˥˩	0-2
 # Foreign words: Latin words read in English, others stay as written, with a gap on each side. A run is read in NFC.
-zh-CN	我有3个apple。	wo˧˥ joʊ˨˩˦ san˥ kɤ˥˩ ˈæpəl。	0-1 1-2 2-4 4-9
+zh-CN	我有3个apple。	wo˧˥ jou˨˩˦ san˥ kɤ˥˩ ˈæpəl。	0-1 1-2 2-4 4-9
 zh-CN	ＡＢＣ和DVD	eɪbiːˈsiː xɤ˧˥ diːviːˈdiː	0-3 3-4 4-7
-zh-CN	我用iPhone12拍照	wo˨˩˦ jʊŋ˥˩ ˈaɪfoʊn ʂɨ˧˥ə˞˥˩ pʰaɪ˥ʈʂaʊ˥˩	0-1 1-2 2-8 8-10 10-12
+zh-CN	我用iPhone12拍照	wo˨˩˦ jʊŋ˥˩ ˈaɪfoʊn ʂɨ˧˥ə˞˥˩ pʰai˥ʈʂau˥˩	0-1 1-2 2-8 8-10 10-12
 zh-CN	我㐂你	wo˨˩˦ 㐂 ni˨˩˦	0-1 2-3
 zh-CN	㐂	㐂
 zh-CN	<U+F900>	tɕʰi˨˩˦	0-1
 zh-CN	银行<U+F900>	in˧˥xaŋ˧˥ tɕʰi˨˩˦	0-2 2-3
 zh-CN	𠮷	tɕi˧˥	0-1
 # Zero-width characters inside a run are ignored and belong to the span of the word before. At its edge they stay.
-zh-CN	我们<U+200B>得去	wo˨˩˦mən teɪ˨˩˦ tɕʰy˥˩	0-3 3-4 4-5
-zh-CN	我<U+200D>们得<U+2060><U+FEFF>去	wo˨˩˦mən teɪ˨˩˦ tɕʰy˥˩	0-3 3-6 6-7
-zh-CN	<U+FEFF>我们得去<U+200C>	<U+FEFF>wo˨˩˦mən teɪ˨˩˦ tɕʰy˥˩<U+200C>	1-3 3-4 4-5
+zh-CN	我们<U+200B>得去	wo˨˩˦mən tei˨˩˦ tɕʰy˥˩	0-3 3-4 4-5
+zh-CN	我<U+200D>们得<U+2060><U+FEFF>去	wo˨˩˦mən tei˨˩˦ tɕʰy˥˩	0-3 3-6 6-7
+zh-CN	<U+FEFF>我们得去<U+200C>	<U+FEFF>wo˨˩˦mən tei˨˩˦ tɕʰy˥˩<U+200C>	1-3 3-4 4-5
 # ja: rows, the repeat mark, っ across units, a ー with nothing to lengthen stays as written.
 ja-JP	三本	saɴboɴ	0-2
 ja-JP	ここに前置する	koko ɲi dzeɴtɕi sɯɾɯ	0-2 2-3 3-5 5-7
@@ -90,34 +90,34 @@ ja-JP	ーーー中	ーーー tɕɯː	3-4
 ja-JP	カ・ー	ka・ー	0-1
 ja-JP	カーー	kaː	0-3
 # zh: 一 in numbers, 一级, 一流, 一季度, 统一. A range with a sign (3-5%).
-zh-CN	有91000人	joʊ˧˥ tɕjoʊ˨˩˦ wan˥˩i˥˩ tɕʰjɛn˥ ʐən˧˥	0-1 1-7
-zh-CN	1100元和1001000元	i˥˩ tɕʰjɛn˥ i˥˩ paɪ˨˩˦ ɥɛn˧˥ xɤ˧˥ i˥˩ paɪ˨˩˦wan˥˩ i˥˩ tɕʰjɛn˥ ɥɛn˧˥	0-5 5-6 6-14
-zh-CN	474.1亿元	sɨ˥˩ paɪ˨˩˦ tɕʰi˥ ʂɨ˧˥sɨ˥˩ tjɛn˨˩˦ i˥ i˥˩ ɥɛn˧˥	0-6 6-7
+zh-CN	有91000人	jou˧˥ tɕjou˨˩˦ wan˥˩i˥˩ tɕʰjɛn˥ ʐən˧˥	0-1 1-7
+zh-CN	1100元和1001000元	i˥˩ tɕʰjɛn˥ i˥˩ pai˨˩˦ ɥɛn˧˥ xɤ˧˥ i˥˩ pai˨˩˦wan˥˩ i˥˩ tɕʰjɛn˥ ɥɛn˧˥	0-5 5-6 6-14
+zh-CN	474.1亿元	sɨ˥˩ pai˨˩˦ tɕʰi˥ ʂɨ˧˥sɨ˥˩ tjɛn˨˩˦ i˥ i˥˩ ɥɛn˧˥	0-6 6-7
 zh-CN	一季度	i˥ tɕi˥˩tu˥˩	0-1 1-3
 zh-CN	统一战线	tʰʊŋ˨˩˦i˥ʈʂan˥˩ɕjɛn˥˩	0-4
-zh-CN	3-5%的人	paɪ˨˩˦fən˥ʈʂɨ˥ san˥ ʈʂɨ˥˩ u˨˩˦ tɤ ʐən˧˥	0-4 4-5 5-6
-zh-CN	国家一级保护动物，提高一级，世界一流	kwo˧˥tɕja˥i˥tɕi˧˥paʊ˨˩˦xu˥˩ tʊŋ˥˩u˥˩，tʰi˧˥kaʊ˥ i˥˩tɕi˧˥，ʂɨ˥˩tɕje˥˩ i˥ljoʊ˧˥	0-6 6-8 9-11 11-13 14-16 16-18
-zh-CN	每一级，上一级，市县一级	meɪ˨˩˦ i˥˩tɕi˧˥，ʂaŋ˥˩ i˥˩tɕi˧˥，ʂɨ˥˩ɕjɛn˥˩ i˥˩tɕi˧˥	0-1 1-3 4-5 5-7 8-10 10-12
+zh-CN	3-5%的人	pai˨˩˦fən˥ʈʂɨ˥ san˥ ʈʂɨ˥˩ u˨˩˦ tɤ ʐən˧˥	0-4 4-5 5-6
+zh-CN	国家一级保护动物，提高一级，世界一流	kwo˧˥tɕja˥i˥tɕi˧˥pau˨˩˦xu˥˩ tʊŋ˥˩u˥˩，tʰi˧˥kau˥ i˥˩tɕi˧˥，ʂɨ˥˩tɕje˥˩ i˥ljou˧˥	0-6 6-8 9-11 11-13 14-16 16-18
+zh-CN	每一级，上一级，市县一级	mei˨˩˦ i˥˩tɕi˧˥，ʂaŋ˥˩ i˥˩tɕi˧˥，ʂɨ˥˩ɕjɛn˥˩ i˥˩tɕi˧˥	0-1 1-3 4-5 5-7 8-10 10-12
 # ja: a kana reading in brackets replaces the kanji it spells. ー between digits is a dash.
 ja-JP	厭（いと）わない	itowa nai	0-6 6-8
 ja-JP	権禰宜（ごんねぎ）を	ɡoɴneɡi o	0-9 9-10
 ja-JP	東京都庁舎（ちょうしゃ）	toːkjoː to tɕoːɕa	0-2 2-3 3-12
 ja-JP	電話０８３ー９２２ー０１０２	deɴwa dzeɾohatɕisaɴkjɯːɲiɲidzeɾoitɕidzeɾoɲi	0-2 2-14
 # Everyday readings against formal ones.
-zh-CN	昨晚喝多了，一回家就吐了。	tswo˧˥wan˨˩˦ xɤ˥ two˥ lɤ，i˥˩ xweɪ˧˥tɕja˥ tɕjoʊ˥˩ tʰu˥˩ lɤ。	0-2 2-3 3-4 4-5 6-7 7-9 9-10 10-11 11-12
-zh-CN	多吃水果，把籽吐出来。	two˥ ʈʂʰɨ˥ ʂweɪ˧˥kwo˨˩˦，pa˧˥ tsɨ˧˥ tʰu˨˩˦ ʈʂʰu˥laɪ˧˥。	0-1 1-2 2-4 5-6 6-7 7-8 8-10
-zh-CN	人家孩子不是留级了吗？	ʐən˧˥tɕja xaɪ˧˥tsɨ pu˧˥ʂɨ˥˩ ljoʊ˧˥tɕi˧˥ lɤ ma？	0-2 2-4 4-6 6-8 8-9 9-10
-zh-CN	他是富有人家的孩子。	tʰa˥ ʂɨ˥˩ fu˥˩joʊ˨˩˦ ʐən˧˥tɕja˥ tɤ xaɪ˧˥tsɨ。	0-1 1-2 2-4 4-6 6-7 7-9
-zh-CN	等我空了再约你。	təŋ˧˥ wo˨˩˦ kʰʊŋ˥˩ lɤ tsaɪ˥˩ ɥe˥ ni˨˩˦。	0-1 1-2 2-3 3-4 4-5 5-6 6-7
-zh-CN	剑气破空而来。	tɕjɛn˥˩ tɕʰi˥˩ pʰwo˥˩ kʰʊŋ˥ ə˞˧˥ laɪ˧˥。	0-1 1-2 2-3 3-4 4-5 5-6
-zh-CN	钱已经转到你卡上了。	tɕʰjɛn˧˥ i˨˩˦tɕiŋ˥ ʈʂwan˨˩˦ taʊ˥˩ ni˧˥ kʰa˨˩˦ ʂaŋ˥˩ lɤ。	0-1 1-3 3-4 4-5 5-6 6-7 7-8 8-9
-zh-CN	我来调一下时间。	wo˨˩˦ laɪ˧˥ tʰjaʊ˧˥ i˧˥ɕja˥˩ ʂɨ˧˥tɕjɛn˥。	0-1 1-2 2-3 3-5 5-7
-zh-CN	老夫咽不下这口气。	laʊ˨˩˦fu˥ jɛn˥˩ pu˧˥ɕja˥˩ ʈʂɤ˥˩ kʰoʊ˨˩˦tɕʰi˥˩。	0-2 2-3 3-5 5-6 6-8
-zh-CN	全世界都屏住呼吸。	tɕʰɥɛn˧˥ʂɨ˥˩tɕje˥˩ toʊ˥ piŋ˨˩˦ ʈʂu˥˩ xu˥ɕi˥。	0-3 3-4 4-5 5-6 6-8
-zh-CN	他重重地叹了一口气。	tʰa˥ ʈʂʊŋ˥˩ʈʂʊŋ˥˩ tɤ tʰan˥˩ lɤ i˥˩kʰoʊ˨˩˦tɕʰi˥˩。	0-1 1-3 3-4 4-5 5-6 6-9
+zh-CN	昨晚喝多了，一回家就吐了。	tswo˧˥wan˨˩˦ xɤ˥ two˥ lɤ，i˥˩ xwei˧˥tɕja˥ tɕjou˥˩ tʰu˥˩ lɤ。	0-2 2-3 3-4 4-5 6-7 7-9 9-10 10-11 11-12
+zh-CN	多吃水果，把籽吐出来。	two˥ ʈʂʰɨ˥ ʂwei˧˥kwo˨˩˦，pa˧˥ tsɨ˧˥ tʰu˨˩˦ ʈʂʰu˥lai˧˥。	0-1 1-2 2-4 5-6 6-7 7-8 8-10
+zh-CN	人家孩子不是留级了吗？	ʐən˧˥tɕja xai˧˥tsɨ pu˧˥ʂɨ˥˩ ljou˧˥tɕi˧˥ lɤ ma？	0-2 2-4 4-6 6-8 8-9 9-10
+zh-CN	他是富有人家的孩子。	tʰa˥ ʂɨ˥˩ fu˥˩jou˨˩˦ ʐən˧˥tɕja˥ tɤ xai˧˥tsɨ。	0-1 1-2 2-4 4-6 6-7 7-9
+zh-CN	等我空了再约你。	təŋ˧˥ wo˨˩˦ kʰʊŋ˥˩ lɤ tsai˥˩ ɥe˥ ni˨˩˦。	0-1 1-2 2-3 3-4 4-5 5-6 6-7
+zh-CN	剑气破空而来。	tɕjɛn˥˩ tɕʰi˥˩ pʰwo˥˩ kʰʊŋ˥ ə˞˧˥ lai˧˥。	0-1 1-2 2-3 3-4 4-5 5-6
+zh-CN	钱已经转到你卡上了。	tɕʰjɛn˧˥ i˨˩˦tɕiŋ˥ ʈʂwan˨˩˦ tau˥˩ ni˧˥ kʰa˨˩˦ ʂaŋ˥˩ lɤ。	0-1 1-3 3-4 4-5 5-6 6-7 7-8 8-9
+zh-CN	我来调一下时间。	wo˨˩˦ lai˧˥ tʰjau˧˥ i˧˥ɕja˥˩ ʂɨ˧˥tɕjɛn˥。	0-1 1-2 2-3 3-5 5-7
+zh-CN	老夫咽不下这口气。	lau˨˩˦fu˥ jɛn˥˩ pu˧˥ɕja˥˩ ʈʂɤ˥˩ kʰou˨˩˦tɕʰi˥˩。	0-2 2-3 3-5 5-6 6-8
+zh-CN	全世界都屏住呼吸。	tɕʰɥɛn˧˥ʂɨ˥˩tɕje˥˩ tou˥ piŋ˨˩˦ ʈʂu˥˩ xu˥ɕi˥。	0-3 3-4 4-5 5-6 6-8
+zh-CN	他重重地叹了一口气。	tʰa˥ ʈʂʊŋ˥˩ʈʂʊŋ˥˩ tɤ tʰan˥˩ lɤ i˥˩kʰou˨˩˦tɕʰi˥˩。	0-1 1-3 3-4 4-5 5-6 6-9
 zh-CN	一刹那，灯全灭了。	i˧˥ʈʂʰa˥˩na˥˩，təŋ˥ tɕʰɥɛn˧˥ mje˥˩ lɤ。	0-3 4-5 5-6 6-7 7-8
-zh-CN	炸弹爆炸了。	ʈʂa˥˩tan˥˩ paʊ˥˩ʈʂa˥˩ lɤ。	0-2 2-4 4-5
-zh-CN	新车售价30.98-39.98万元。	ɕin˥ ʈʂʰɤ˥ ʂoʊ˥˩tɕja˥˩ san˥ʂɨ˧˥ tjɛn˧˥ tɕjoʊ˨˩˦ pa˥ ʈʂɨ˥˩ san˥ʂɨ˧˥ tɕjoʊ˧˥tjɛn˧˥ tɕjoʊ˨˩˦ pa˥ wan˥˩ ɥɛn˧˥。	0-1 1-2 2-4 4-16 16-17
+zh-CN	炸弹爆炸了。	ʈʂa˥˩tan˥˩ pau˥˩ʈʂa˥˩ lɤ。	0-2 2-4 4-5
+zh-CN	新车售价30.98-39.98万元。	ɕin˥ ʈʂʰɤ˥ ʂou˥˩tɕja˥˩ san˥ʂɨ˧˥ tjɛn˧˥ tɕjou˨˩˦ pa˥ ʈʂɨ˥˩ san˥ʂɨ˧˥ tɕjou˧˥tjɛn˧˥ tɕjou˨˩˦ pa˥ wan˥˩ ɥɛn˧˥。	0-1 1-2 2-4 4-16 16-17
 zh-CN	更多信息请看https://www1.nyc.gov。	kəŋ˥˩ two˥ ɕin˥˩ɕi˥ tɕʰiŋ˨˩˦ kʰan˥˩ https://www1.nyc.gov。	0-1 1-2 2-4 4-5 5-6
 yue-HK	我覺得好好食。	ŋɔ˩˧ kɔk˧tɐk˥ hou˧˥ hou˧˥sik˨。	0-1 1-3 3-4 4-6
 yue-HK	呢間房好大。	ni˥ kan˥fɔŋ˨˩ hou˧˥ tai˨。	0-1 1-3 3-4 4-5
@@ -152,15 +152,15 @@ ja-JP	伯爵家の騎士団	hakɯɕakɯke no kiɕi daɴ	0-3 3-4 4-6 6-7
 ja-JP	頂点に立ったのは金メダルの選手だ。	tɕoːteɴ ɲi tat ta no wa kiɴmedaɾɯ no seɴɕɯ da。	0-2 2-3 3-5 5-6 6-7 7-8 8-12 12-13 13-15 15-16
 ja-JP	小さじ1/2と4/1(月)	kosadʑi 1/2 to ɕiɡatsɯtsɯitatɕi(tsɯki)	0-3 6-7 7-10 11-12
 ja-JP	1955年～1957年、9時〜17時	seɴkjɯːçakɯɡodʑɯːɡoneɴkaɾaseɴkjɯːçakɯɡodʑɯːnananeɴ、kɯdʑikaɾadʑɯːɕitɕidʑi	0-11 12-18
-zh-CN	（1967年—1969年）和G1234次	（i˥ tɕjoʊ˨˩˦ ljoʊ˥˩ tɕʰi˥ njɛn˧˥ ʈʂɨ˥˩ i˥ tɕjoʊ˨˩˦ ljoʊ˥˩ tɕjoʊ˨˩˦ njɛn˧˥）xɤ˧˥ ˈdʒiː jaʊ˥ ə˞˥˩ san˥ sɨ˥˩tsʰɨ˥˩	1-12 13-14 14-15 15-20
-zh-CN	波音747飞机	pwo˥in˥ tɕʰi˥ sɨ˥˩ tɕʰi˥ feɪ˥tɕi˥	0-2 2-5 5-7
+zh-CN	（1967年—1969年）和G1234次	（i˥ tɕjou˨˩˦ ljou˥˩ tɕʰi˥ njɛn˧˥ ʈʂɨ˥˩ i˥ tɕjou˨˩˦ ljou˥˩ tɕjou˨˩˦ njɛn˧˥）xɤ˧˥ ˈdʒiː jau˥ ə˞˥˩ san˥ sɨ˥˩tsʰɨ˥˩	1-12 13-14 14-15 15-20
+zh-CN	波音747飞机	pwo˥in˥ tɕʰi˥ sɨ˥˩ tɕʰi˥ fei˥tɕi˥	0-2 2-5 5-7
 yue-HK	8月22日－24日	pat˧jyt˨ ji˨sɐp˨ji˨jɐt˨ tsi˧ ji˨sɐp˨sei˧jɐt˨	0-2 2-9
 # zh: 儿 after a given name, 可不, 的, 红发, an English word with an apostrophe, a comment.
-zh-CN	云儿笑了	yn˧˥ ə˞˧˥ ɕjaʊ˥˩ lɤ	0-1 1-2 2-3 3-4
-zh-CN	大小不一的	ta˥˩ɕjaʊ˨˩˦ pu˥˩ i˥ tɤ	0-2 2-3 3-4 4-5
+zh-CN	云儿笑了	yn˧˥ ə˞˧˥ ɕjau˥˩ lɤ	0-1 1-2 2-3 3-4
+zh-CN	大小不一的	ta˥˩ɕjau˨˩˦ pu˥˩ i˥ tɤ	0-2 2-3 3-4 4-5
 zh-CN	他可不敢去	tʰa˥ kʰɤ˨˩˦pu˥˩ kan˨˩˦ tɕʰy˥˩	0-1 1-3 3-4 4-5
-zh-CN	耀目的光	jaʊ˥˩mu˥˩ tɤ kwaŋ˥	0-2 2-3 3-4
-zh-CN	红发女孩	xʊŋ˧˥fa˥˩ ny˨˩˦xaɪ˧˥	0-2 2-4
+zh-CN	耀目的光	jau˥˩mu˥˩ tɤ kwaŋ˥	0-2 2-3 3-4
+zh-CN	红发女孩	xʊŋ˧˥fa˥˩ ny˨˩˦xai˧˥	0-2 2-4
 zh-CN	罗兴亚人	lwo˧˥ɕiŋ˥ja˥˩ ʐən˧˥	0-3 3-4
 zh-CN	我说Don’t go吧	wo˨˩˦ ʂwo˥ ˈdoʊnt ˈɡoʊ pa	0-1 1-2 2-7 8-10 10-11
 zh-CN	中<!-- 我们 -->国	ʈʂʊŋ˥<!-- 我们 -->kwo˧˥	0-1 12-13
@@ -187,11 +187,11 @@ ja-JP	見るに堪えない	miɾɯɲitae nai	0-5 5-7
 ja-JP	頰を撫でる	hoː o nadeɾɯ	0-1 1-2 2-5
 ja-JP	Levi's	ɾiːbaisɯ	0-6
 # Old script forms, names in 儿, 露出, 血 as a noun, 方 as side, a weekday in brackets, an indent.
-zh-CN	他說沒有問題，2張票，2點半來。	tʰa˥ ʂwo˥ meɪ˧˥joʊ˨˩˦ wən˥˩tʰi˧˥，ljaŋ˨˩˦ ʈʂaŋ˥ pʰjaʊ˥˩，ljaŋ˧˥tjɛn˨˩˦ pan˥˩ laɪ˧˥。	0-1 1-2 2-4 4-6 7-9 9-10 11-13 13-14 14-15
-zh-CN	月儿流了很多血，脸上却露出了笑容。	ɥe˥˩ ə˞˧˥ ljoʊ˧˥ lɤ xən˨˩˦ two˥ ɕje˨˩˦，ljɛn˨˩˦ ʂaŋ˥˩ tɕʰɥe˥˩ lu˥˩ʈʂʰu˥ lɤ ɕjaʊ˥˩ʐʊŋ˧˥。	0-1 1-2 2-3 3-4 4-5 5-6 6-7 8-9 9-10 10-11 11-13 13-14 14-16
+zh-CN	他說沒有問題，2張票，2點半來。	tʰa˥ ʂwo˥ mei˧˥jou˨˩˦ wən˥˩tʰi˧˥，ljaŋ˨˩˦ ʈʂaŋ˥ pʰjau˥˩，ljaŋ˧˥tjɛn˨˩˦ pan˥˩ lai˧˥。	0-1 1-2 2-4 4-6 7-9 9-10 11-13 13-14 14-15
+zh-CN	月儿流了很多血，脸上却露出了笑容。	ɥe˥˩ ə˞˧˥ ljou˧˥ lɤ xən˨˩˦ two˥ ɕje˨˩˦，ljɛn˨˩˦ ʂaŋ˥˩ tɕʰɥe˥˩ lu˥˩ʈʂʰu˥ lɤ ɕjau˥˩ʐʊŋ˧˥。	0-1 1-2 2-3 3-4 4-5 5-6 6-7 8-9 9-10 10-11 11-13 13-14 14-16
 ja-JP	仕事の方は順調です。	ɕiɡoto no hoː wa dʑɯɴtɕoː desɯ。	0-2 2-3 3-4 4-5 5-7 7-9
 ja-JP	6月1日（火）、この風呂は熱すぎる。	ɾokɯɡatsɯtsɯitatɕi kajoːbi、kono ɸɯɾo wa atsɯsɯɡiɾɯ。	0-7 8-10 10-12 12-13 13-17
-zh-CN	<U+3000><U+FEFF>为高质量的友谊	<U+3000><U+FEFF>weɪ˥˩ kaʊ˥ʈʂɨ˥˩ljaŋ˥˩ tɤ joʊ˨˩˦i˥˩	2-3 3-6 6-7 7-9
+zh-CN	<U+3000><U+FEFF>为高质量的友谊	<U+3000><U+FEFF>wei˥˩ kau˥ʈʂɨ˥˩ljaŋ˥˩ tɤ jou˨˩˦i˥˩	2-3 3-6 6-7 7-9
 # A foreign word with a hyphen is one word. A bracketed reading of a whole unit replaces it.
 zh-CN	我用Wi-Fi看e-mail。	wo˨˩˦ jʊŋ˥˩ ˈwaɪfaɪ kʰan˥˩ ˈiːmeɪl。	0-1 1-2 2-7 7-8 8-14
 yue-HK	用Wi-Fi同Type-C	juŋ˨ ˈwaɪfaɪ tʰuŋ˨˩ taɪpˈsiː	0-1 1-6 6-7 7-13

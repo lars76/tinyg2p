@@ -38,7 +38,7 @@ G2P("pt-BR").ipa("A cidade de São Paulo tem muitos advogados.")
 G2P("ko-KR").ipa("내일 학교에 갈 수 있어요.")
 # 'nɛil hakk͈joe kal s͈u is͈ʌjo.'
 G2P("zh-CN").ipa("他用iPhone给我发了一条微信。")
-# 'tʰa˥ jʊŋ˥˩ ˈaɪfoʊn keɪ˧˥ wo˨˩˦ fa˥ lɤ i˥˩ tʰjaʊ˧˥ weɪ˥ɕin˥˩。'
+# 'tʰa˥ jʊŋ˥˩ ˈaɪfoʊn kei˧˥ wo˨˩˦ fa˥ lɤ i˥˩ tʰjau˧˥ wei˥ɕin˥˩。'
 G2P("yue-HK").ipa("我哋今日去飲茶。")
 # 'ŋɔ˩˧tei˨ kɐm˥jɐt˨ hɵy˧ jɐm˧˥tsʰa˨˩。'
 G2P("ja-JP").ipa("今日は良い天気ですね。")

@@ -135,7 +135,7 @@ fn symbol_model() -> Value {
                 {"decision": "feet", "feet": {"where": ["3", "3"], "to": "2", "pair": "", "number": ""}}
             ],
             "weights": "@weights",
-            "ipa": {"table": "ni\t\tn i\nhao\t\tx aʊ\nbu\t\tp u\nshi\t\tʂ ɨ\ndian\t\tt j ɛ n\ndianr\t\tt j ɐ˞\n\
+            "ipa": {"table": "ni\t\tn i\nhao\t\tx au\nbu\t\tp u\nshi\t\tʂ ɨ\ndian\t\tt j ɛ n\ndianr\t\tt j ɐ˞\n\
                               er\t\tɚ\nchang\t\tʈʂʰ a ŋ\nzhang\t\tʈʂ a ŋ\nda\t\tt a\nqi\t\ttɕʰ i\n\
                               1\t\t˥\n2\t\t˧˥\n3\t\t˨˩˦\n4\t\t˥˩"}
         }
@@ -221,8 +221,8 @@ fn symbols_read_units() {
     let z = symbols();
     assert_eq!(z.ipa(""), "");
     // 3-3 inside the unit 你好, and between the units 好 and 你.
-    assert_eq!(z.ipa("你好"), "ni˧˥xaʊ˨˩˦");
-    assert_eq!(z.ipa("好你"), "xaʊ˧˥ ni˨˩˦");
+    assert_eq!(z.ipa("你好"), "ni˧˥xau˨˩˦");
+    assert_eq!(z.ipa("好你"), "xau˧˥ ni˨˩˦");
     // A merged 儿 turns the symbol before it into its merged form.
     assert_eq!(z.ipa("点儿"), "tjɐ˞˨˩˦");
     assert_eq!(z.ipa("儿"), "ɚ˧˥");
@@ -236,10 +236,10 @@ fn symbols_read_units() {
     assert_eq!(z2.unwrap().ipa("点儿"), "tjɛn˨˩˦ɚ˧˥");
     // The label bu2: 不 before a syllable of tone 4.
     assert_eq!(z.ipa("不是"), "pu˧˥ ʂɨ˥˩");
-    assert_eq!(z.ipa("不好"), "pu˥˩ xaʊ˨˩˦");
+    assert_eq!(z.ipa("不好"), "pu˥˩ xau˨˩˦");
     // The label hao1 on 好 before a digit.
-    assert_eq!(z.ipa("好3"), "xaʊ˥ 3");
-    assert_eq!(z.ipa("好"), "xaʊ˨˩˦");
+    assert_eq!(z.ipa("好3"), "xau˥ 3");
+    assert_eq!(z.ipa("好"), "xau˨˩˦");
 }
 
 /// The rows layout: 你好点儿 keeps the two characters of 你好, and an empty cost is row_cost. At cost 3 it is one unit when
@@ -250,8 +250,8 @@ fn rows_are_front_coded_with_a_row_cost() {
         let rows = "0你好\n2点儿\n0点儿\n0长大\n\n3\n\n\n\n\n. r\n|zhang3 .";
         symbol_with(|v| (v["runs"]["rows"], v["runs"]["row_cost"]) = (json!(rows), json!(row_cost)), &WEIGHTS).unwrap()
     };
-    assert_eq!(with(5.0).ipa("你好点儿"), "ni˧˥xaʊ˧˥tjɛn˨˩˦ɚ˧˥");
-    assert_eq!(with(1.0).ipa("你好点儿"), "ni˧˥xaʊ˧˥ tjɐ˞˨˩˦");
+    assert_eq!(with(5.0).ipa("你好点儿"), "ni˧˥xau˧˥tjɛn˨˩˦ɚ˧˥");
+    assert_eq!(with(1.0).ipa("你好点儿"), "ni˧˥xau˧˥ tjɐ˞˨˩˦");
 }
 
 /// A symbol codec without symbols reads as a symbol codec: each character without a symbol stays as written.
@@ -293,19 +293,19 @@ fn a_template_over_offsets_gives_one_feature_per_value() {
     let bag =
         |a: i32, b: i32| symbol_with(block(json!(["A", [["unit", a, 0]], b]), "#好\t- hao1\t-1.5\t1\t0\nA不\nA是"), &w);
     let z = bag(1, 8).unwrap();
-    assert_eq!(z.ipa("好不是"), "xaʊ˥ pu˧˥ ʂɨ˥˩");
-    assert_eq!(z.ipa("好是不"), "xaʊ˥ ʂɨ˥˩ pu˥˩");
-    assert_eq!(z.ipa("好是是"), "xaʊ˨˩˦ ʂɨ˥˩ ʂɨ˥˩");
-    assert_eq!(z.ipa("不是好"), "pu˧˥ ʂɨ˥˩ xaʊ˨˩˦");
+    assert_eq!(z.ipa("好不是"), "xau˥ pu˧˥ ʂɨ˥˩");
+    assert_eq!(z.ipa("好是不"), "xau˥ ʂɨ˥˩ pu˥˩");
+    assert_eq!(z.ipa("好是是"), "xau˨˩˦ ʂɨ˥˩ ʂɨ˥˩");
+    assert_eq!(z.ipa("不是好"), "pu˧˥ ʂɨ˥˩ xau˨˩˦");
     // At most b units, the run edge, and the other side.
-    assert_eq!(bag(1, 1).unwrap().ipa("好不是"), "xaʊ˨˩˦ pu˧˥ ʂɨ˥˩");
-    assert!(z.ipa("好不,是").starts_with("xaʊ˨˩˦"));
-    assert_eq!(bag(-1, 8).unwrap().ipa("不是好"), "pu˧˥ ʂɨ˥˩ xaʊ˥");
+    assert_eq!(bag(1, 1).unwrap().ipa("好不是"), "xau˨˩˦ pu˧˥ ʂɨ˥˩");
+    assert!(z.ipa("好不,是").starts_with("xau˨˩˦"));
+    assert_eq!(bag(-1, 8).unwrap().ipa("不是好"), "pu˧˥ ʂɨ˥˩ xau˥");
     // Classes: 长 has class 2. A unit without a class gives -.
     let class = block(json!(["A", [["class", 1, 0]], 8]), "#好\t- hao1\t-0.5\t1\t0\nA2");
     let z = symbol_with(class, &WEIGHTS).unwrap();
-    assert_eq!(z.ipa("好长"), "xaʊ˥ ʈʂʰaŋ˧˥");
-    assert_eq!(z.ipa("好不"), "xaʊ˨˩˦ pu˥˩");
+    assert_eq!(z.ipa("好长"), "xau˥ ʈʂʰaŋ˧˥");
+    assert_eq!(z.ipa("好不"), "xau˨˩˦ pu˥˩");
     // Refused: too many offsets, and none.
     let tpls = |t: Value| move |v: &mut Value| v["runs"]["blocks"][1]["templates"] = t;
     let far = json!([["A", [["unit", 1, 0]], 1000]]);
@@ -319,7 +319,7 @@ fn a_template_over_offsets_gives_one_feature_per_value() {
 fn read_gives_units() {
     let words = symbols().read("你好不是3a长大", 3).unwrap();
     let got: Vec<(usize, usize, &str)> = words.iter().map(|w| (w.start, w.end, w.reading.ipa())).collect();
-    let want = [(0, 6, "ni˧˥xaʊ˨˩˦"), (6, 9, "pu˧˥"), (9, 12, "ʂɨ˥˩"), (14, 20, "ʈʂaŋ˨˩˦ta˥˩")];
+    let want = [(0, 6, "ni˧˥xau˨˩˦"), (6, 9, "pu˧˥"), (9, 12, "ʂɨ˥˩"), (14, 20, "ʈʂaŋ˨˩˦ta˥˩")];
     assert_eq!(got, want);
     let p: Vec<(f64, usize)> = words.iter().map(|w| (w.reading.p, w.alternatives.len())).collect();
     let block = 1.0 / (1.0 + (-1.0_f64).exp());
@@ -333,7 +333,7 @@ fn read_gives_units() {
 /// A run over 128 letters is cut into pieces and reads as the uncut run when the cut falls between units.
 #[test]
 fn long_runs_are_cut() {
-    assert_eq!(symbols().ipa(&"你好".repeat(1000)), repeat("ni˧˥xaʊ˨˩˦", 1000, " "));
+    assert_eq!(symbols().ipa(&"你好".repeat(1000)), repeat("ni˧˥xau˨˩˦", 1000, " "));
     assert_eq!(text_reader().ipa(&"の".repeat(1000)), repeat("no", 1000, " "));
     assert_eq!(text_reader().ipa(&"東京".repeat(600)), repeat("toːkʲoː", 600, " "));
     let words = text_reader().read(&"の".repeat(300), 1).unwrap();
@@ -353,7 +353,7 @@ fn zero_width_is_no_letter() {
         &WEIGHTS,
     )
     .unwrap();
-    assert_eq!(z.ipa("你\u{200b}好"), "ni˧˥xaʊ˨˩˦");
+    assert_eq!(z.ipa("你\u{200b}好"), "ni˧˥xau˨˩˦");
     assert_eq!(z.ipa("\u{200b}"), "\u{200b}");
 }
 
@@ -392,9 +392,9 @@ fn map_forms() {
 #[test]
 fn edge_kinds_come_from_the_model() {
     let z = symbols();
-    assert_eq!(z.ipa("好½"), "xaʊ˨˩˦ ½");
-    assert_eq!(z.ipa("好Ⓐ"), "xaʊ˨˩˦ Ⓐ");
-    assert_eq!(z.ipa("好\u{1c}"), "xaʊ˥\u{1c}");
+    assert_eq!(z.ipa("好½"), "xau˨˩˦ ½");
+    assert_eq!(z.ipa("好Ⓐ"), "xau˨˩˦ Ⓐ");
+    assert_eq!(z.ipa("好\u{1c}"), "xau˥\u{1c}");
     let k = text_reader();
     assert_eq!(k.ipa("日3"), "ɲitɕi 3");
     assert_eq!(k.ipa("日a"), "çi a");
@@ -406,10 +406,10 @@ fn edge_kinds_come_from_the_model() {
 #[test]
 fn unknown_characters_stay() {
     let z = symbols();
-    assert_eq!(z.ipa("你㐂好"), "ni˨˩˦ 㐂 xaʊ˨˩˦");
+    assert_eq!(z.ipa("你㐂好"), "ni˨˩˦ 㐂 xau˨˩˦");
     assert_eq!(z.ipa("㐂"), "㐂");
     assert_eq!(z.ipa("你3a"), "ni˨˩˦ 3a");
-    assert_eq!(z.ipa("你、好"), "ni˨˩˦、xaʊ˨˩˦");
+    assert_eq!(z.ipa("你、好"), "ni˨˩˦、xau˨˩˦");
     let k = text_reader();
     assert_eq!(k.ipa("東京㐂の"), "toːkʲoː 㐂 no");
     assert_eq!(k.ipa("ABCの学校3"), "ABC no ɡakkoː 3");
