@@ -1,6 +1,6 @@
 [package]
 name = "tinyg2p"
-version = "0.2.0"
+version = "0.3.0"
 license = "MIT"
 description = "Fast, small and accurate multilingual grapheme-to-phoneme conversion (text to IPA)"
 edition = "2024"

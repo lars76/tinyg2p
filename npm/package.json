@@ -1,6 +1,6 @@
 {
   "name": "tinyg2p",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Fast, small and accurate multilingual grapheme-to-phoneme conversion (text to IPA), compiled to WebAssembly",
   "license": "MIT",
   "author": "Lars Nieradzik",

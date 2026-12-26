@@ -5,6 +5,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
 Many readings change.
 
 ### Added
@@ -60,6 +62,7 @@ for JavaScript and Rust. Python code only breaks if it uses `Word` as a 4-tuple.
 
 First release: German, English, French and Spanish.
 
-[Unreleased]: https://github.com/lars76/tinyg2p/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/lars76/tinyg2p/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/lars76/tinyg2p/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/lars76/tinyg2p/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/lars76/tinyg2p/releases/tag/v0.1.0
