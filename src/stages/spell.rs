@@ -19,7 +19,7 @@ pub struct Spell {
     /// Lower-case letter (or sign such as &) to its name in the model's script.
     #[serde(default)]
     letters: FxHashMap<char, Box<str>>,
-    /// Sign to the word it is where it stands alone between two words (& to and), a sign that is no letter.
+    /// Sign to the word it is where it stands alone between two words (& to and).
     #[serde(default)]
     signs: FxHashMap<char, String>,
     /// Lower-case word to its spelling in the model's script (nato to ナトー). A word that ends in a full stop takes the
@@ -102,6 +102,7 @@ impl Spell {
                 }
             }
             if let Some(v) = self.signs.get(&c)
+                && !self.names(c)
                 && capitals(cs[..i].iter().rev())
                 && capitals(cs[i + 1..].iter())
                 && free(cs[i].0, cs[i].0 + c.len_utf8())
@@ -244,5 +245,8 @@ mod tests {
             assert_eq!(out(&s, a), a);
         }
         assert_eq!(s.rewrite("ä & b", |_, _| true, |_| ""), Some(("ä and b".to_string(), vec![[3, 4, 3, 6]])));
+        // A sign that is a letter too is read with the letters in a name of capitals.
+        let s = Spell { signs: s.signs, ..spell(0) };
+        assert_eq!(out(&s, "A&B, A & B, Ū&X"), "A_+B_, A_ and B_, Ū&X");
     }
 }

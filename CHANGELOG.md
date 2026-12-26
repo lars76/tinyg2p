@@ -5,6 +5,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Japanese reads & between two words as アンド (Weights & Biases).
+
+### Fixed
+- Japanese 表形式 (ヒョーケーシキ), and ピン留め, すべり止め, 痒み止め and 仮留め (ドメ).
+
 ## [0.3.0] - 2026-12-26
 
 Many readings change.
