@@ -112,7 +112,7 @@ const LOOSE_DECIMAL: char = '.';
 /// The least length of a plain number that reads digit by digit without a counter or an amount cue.
 const LONG: usize = 7;
 /// The signs of a score a:b.
-const SCORE: [char; 2] = [':', '：'];
+const SCORE: [char; 3] = [':', '：', '∶'];
 /// The signs inside a span besides the group and decimal signs: time, range, date and code.
 const INNER: [char; 4] = [':', '-', '–', '/'];
 /// The signs of minutes that are closing quotes too.

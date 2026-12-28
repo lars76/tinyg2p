@@ -42,7 +42,7 @@ G2P("zh-CN").ipa("他用iPhone给我发了一条微信。")
 G2P("yue-HK").ipa("我哋今日去飲茶。")
 # 'ŋɔ˩˧tei˨ kɐm˥jɐt˨ hɵy˧ jɐm˧˥tsʰa˨˩。'
 G2P("ja-JP").ipa("今日は良い天気ですね。")
-# 'kjoː wa joi teɴki desɯ ne。'
+# 'kjoː wa ii teɴki desɯ ne。'
 
 G2P("en-US").read("I read it.", k=3)[1]
 # Word(start=2, end=6, ipa='ˈɹɛd', phones=('ˈ', 'ɹ', 'ɛ', 'd'), p=0.952..., alternatives=(
@@ -95,9 +95,9 @@ for a in &word.alternatives {
 | `it-IT` | Standard Italian (DiPI, modern) | 99 kB | 4,618 | 5.7 ms |
 | `pt-BR` | General Brazilian Portuguese | 76 kB | 2,905 | 4.7 ms |
 | `ko-KR` | Standard Korean (표준 발음법) | 73 kB | 1,407 | 27 ms |
-| `zh-CN` | Standard Mandarin (普通话) | 636 kB | none | 62 ms |
-| `yue-HK` | Hong Kong Cantonese | 589 kB | none | 67 ms |
-| `ja-JP` | Standard Japanese (Tokyo) | 1,397 kB | none | 290 ms |
+| `zh-CN` | Standard Mandarin (普通话) | 818 kB | none | 62 ms |
+| `yue-HK` | Hong Kong Cantonese | 663 kB | none | 67 ms |
+| `ja-JP` | Standard Japanese (Tokyo) | 1,471 kB | none | 290 ms |
 
 Exception words are read from a list instead of the model. Mandarin, Cantonese and Japanese read every word from a list.
 Load is the time of the first `G2P(lang)` in a new Python process on an AMD Ryzen 9 8945HS.
@@ -116,7 +116,7 @@ notation are not counted.
 
 | | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue-HK | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| tinyg2p | **1.72** | **1.31** | **1.25** | **0.85** | **0.61** | **1.17** | **0.87** | **0.37** | **0.72** | **1.34** | **0.66** |
+| tinyg2p | **1.72** | **1.31** | **1.25** | **0.85** | **0.61** | **1.17** | **0.87** | **0.37** | **0.63** | **1.36** | **0.65** |
 | pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 0.83 |
 | pyopenjtalk |  |  |  |  |  |  |  |  |  |  | 1.22 |
 | ToJyutping |  |  |  |  |  |  |  |  |  | 1.95 |  |

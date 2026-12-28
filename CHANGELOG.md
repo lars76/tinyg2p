@@ -11,8 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - French c'est links before a vowel (c'est important).
 
 ### Fixed
+- Fewer wrong readings of characters and words with several readings in Mandarin, Cantonese and Japanese.
 - British ʌ and ɜː in the unstressed part of a word (peanut, expertise).
-- Numbers and abbreviations: 2016/17, 18ten, 23h30, 2a edizione, il Pd.
+- Numbers and abbreviations: 2016/17, 18ten, 23h30, 2a edizione, 3∶1, il Pd.
 - Single words in all languages, and French links inside hyphen words (Nations-Unies).
 
 ## [0.3.0] - 2026-12-26
