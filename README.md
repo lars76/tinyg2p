@@ -95,7 +95,7 @@ for a in &word.alternatives {
 | `it-IT` | Standard Italian (DiPI, modern) | 99 kB | 4,618 | 5.7 ms |
 | `pt-BR` | General Brazilian Portuguese | 76 kB | 2,905 | 4.7 ms |
 | `ko-KR` | Standard Korean (표준 발음법) | 74 kB | 1,410 | 27 ms |
-| `zh-CN` | Standard Mandarin (普通话) | 818 kB | none | 62 ms |
+| `zh-CN` | Standard Mandarin (普通话) | 890 kB | none | 62 ms |
 | `yue-HK` | Hong Kong Cantonese | 663 kB | none | 67 ms |
 | `ja-JP` | Standard Japanese (Tokyo) | 1,471 kB | none | 290 ms |
 
@@ -116,7 +116,7 @@ notation are not counted.
 
 | | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue-HK | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| tinyg2p | **1.72** | **1.31** | **1.25** | **0.85** | **0.61** | **1.17** | **0.87** | **0.48** | **0.63** | **1.36** | **0.65** |
+| tinyg2p | **1.72** | **1.31** | **1.25** | **0.85** | **0.61** | **1.17** | **0.87** | **0.48** | **0.61** | **1.36** | **0.65** |
 | pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 0.83 |
 | pyopenjtalk |  |  |  |  |  |  |  |  |  |  | 1.22 |
 | ToJyutping |  |  |  |  |  |  |  |  |  | 1.95 |  |
