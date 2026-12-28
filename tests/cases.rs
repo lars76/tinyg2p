@@ -154,6 +154,8 @@ fn long_texts_read_in_linear_time() {
         }
     }
     reads_in_linear_time(&readers[1], 5_000, |n| format!("你{}", "\u{200b}".repeat(n)));
+    // Words that closing quotes join, which only the Korean model does.
+    reads_in_linear_time(&Reader::language("ko-KR").unwrap(), 500, |n| "가’".repeat(n));
     // Letters that touch a number, more than a word holds.
     reads_in_linear_time(&readers[0], 500, |n| format!("{}2024", "Ab".repeat(n)));
     // Distinct text of one run, whose units and labels are no repeats.

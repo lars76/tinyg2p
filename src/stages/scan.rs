@@ -638,7 +638,7 @@ pub(crate) fn scan(s: &str, lang: &Language, nums: &[(usize, usize)]) -> Vec<Tok
         }
         let start = i;
         let (mut end, mut unread) = (i + c.len_utf8(), c.is_numeric() || foreign(c));
-        let mut piece = start;
+        let (mut piece, mut joined) = (start, false);
         loop {
             while let Some(&(j, d)) = it.peek() {
                 if !is_letter(d) {
@@ -647,6 +647,20 @@ pub(crate) fn scan(s: &str, lang: &Language, nums: &[(usize, usize)]) -> Vec<Tok
                 unread |= d.is_numeric() || foreign(d);
                 it.next();
                 end = j + d.len_utf8();
+            }
+            // joined_marks join two words of the alphabet that have a vowel letter (‘것’이라고), once in a word.
+            let own = |c: char| c.is_alphabetic() && !foreign(c);
+            let next = s[end..].trim_start_matches(|c| lang.joined_marks.contains(&c));
+            let past = s.len() - next.len();
+            if past > end
+                && !joined
+                && next.starts_with(own)
+                && s[..end].ends_with(own)
+                && [&s[start..end], first_word(next)].into_iter().all(|w| lang.has_vowel_letter(w))
+            {
+                while it.next_if(|x| x.0 < past).is_some() {}
+                joined = true;
+                continue;
             }
             let clitic = |j: usize| (1..=2).contains(&first_word(&s[j..]).chars().count());
             // An apostrophe (where the language writes them), hyphen or joiner joins two runs. An accent does so only
@@ -955,6 +969,14 @@ pub(crate) fn number_gap(gap: &str) -> bool {
 }
 
 impl Language {
+    /// key at its first joined_marks: the letters before them, the marks and the letters after them.
+    pub(crate) fn at_mark<'k>(&self, key: &'k str) -> Option<(&'k str, &'k str, &'k str)> {
+        let mark = |c| self.joined_marks.contains(&c);
+        let (before, rest) = key.split_at(key.find(mark)?);
+        let after = rest.trim_start_matches(mark);
+        Some((before, &rest[..rest.len() - after.len()], after))
+    }
+
     /// w in the model's normalization form without joiners, with every apostrophe and accent as ' and every hyphen as
     /// -.
     pub(crate) fn straight(&self, w: &str) -> String {

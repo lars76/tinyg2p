@@ -415,6 +415,10 @@ impl Language {
         if r.is_empty() || Foreign::reader(&self.foreign, key).is_some() {
             return (0, 0);
         }
+        // As the letters before the mark for the word before, as those after it for the next word (할 ‘것’이라며).
+        if let Some((before, _, after)) = self.at_mark(key) {
+            return (self.bits(after, r).0, self.bits(before, r).1);
+        }
         let w = self.lower_key(key);
         let host = self.host(&w);
         let mut b = c.words.get(&w).copied().unwrap_or(0);

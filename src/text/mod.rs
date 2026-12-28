@@ -435,6 +435,11 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
     }
     // The words with their spans in s (the text read), moved to the caller's text by n.spans.
     let mut out = vec![];
+    let word = |start, end, readings: Vec<(Packed, f64)>| {
+        let mut readings = readings.into_iter().map(|(packed, p)| Reading { packed, p });
+        let reading = readings.next().expect("Dist::new puts the pick first");
+        Word { start, end, reading, alternatives: readings.collect() }
+    };
     for (j, t) in tokens.iter().enumerate() {
         let (own, _, p) = read[j][0];
         if ctx[j].is_none() && own.is_empty() {
@@ -443,9 +448,7 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
         // A run gives one word per unit, each with its own reading.
         if let (Some(runs), Some(us), true, None) = (&lang.runs, &units[ids[j] as usize], t.edge.is_some(), &ctx[j]) {
             for (start, end, readings) in runs.unit_words(s, t.start, t.end, us) {
-                let mut readings = readings.0.iter().map(|(packed, p)| Reading { packed: packed.clone(), p: *p });
-                let reading = readings.next().expect("Dist::new puts the pick first");
-                out.push(Word { start, end, reading, alternatives: readings.collect() });
+                out.push(word(start, end, readings.0.clone()));
             }
             continue;
         }
@@ -455,10 +458,28 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
             Some((p, other)) => (p, vec![(other, 1.0 - p)]),
             None => (p, std::mem::take(&mut others[j])),
         };
+        let mark = |c| lang.joined_marks.contains(&c);
+        if !lang.joined_marks.is_empty() && r.phones().any(|x| x.starts_with(mark)) {
+            // One word on each side of the marks (것 and 이라고 of 것”이라고, shape.rs inner_mark).
+            let mix: Vec<(Packed, f64)> = std::iter::once((r, p)).chain(rest).collect();
+            let mut at = t.start;
+            let sides = s[at..end].split_inclusive(mark).filter_map(|x| {
+                let (word, start) = (x.trim_end_matches(mark), at);
+                at += x.len();
+                (!word.is_empty()).then_some((start, start + word.len()))
+            });
+            for (i, (start, end)) in sides.enumerate() {
+                let side = |x: &Packed| {
+                    let phones: Vec<&str> = x.phones().collect();
+                    Packed::new(phones.split(|x| x.starts_with(mark)).nth(i).unwrap_or_default().iter())
+                };
+                let readings = Dist::new(side(&mix[0].0), p, mix.iter().map(|(x, p)| (side(x), *p)), k);
+                out.push(word(start, end, readings.0));
+            }
+            continue;
+        }
         let mix = std::iter::once((r.clone(), p)).chain(rest);
-        let mut readings = Dist::new(r, p, mix, k).0.into_iter().map(|(packed, p)| Reading { packed, p });
-        let reading = readings.next().expect("Dist::new puts the pick first");
-        out.push(Word { start: t.start, end, reading, alternatives: readings.collect() });
+        out.push(word(t.start, end, Dist::new(r, p, mix, k).0));
     }
     n.spans(lang, out)
 }

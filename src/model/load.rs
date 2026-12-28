@@ -408,6 +408,7 @@ fn language(text: &str, parts: Parts) -> Result<Language, String> {
         roman_numerals: f.roman_numerals,
         respell: f.respell.into_iter().map(respell).collect::<Result<_, _>>()?,
         ending_marks: f.ending_marks,
+        joined_marks: f.joined_endings.iter().filter_map(|e| e.parse().ok()).collect(),
         joined_endings: f.joined_endings,
         joined_middles: f.joined_middles,
         scripts,

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Fewer wrong readings of characters and words with several readings in Mandarin, Cantonese and Japanese.
+- Korean words across a closing quote (‘것’이라고) and scores (5점).
 - British ʌ and ɜː in the unstressed part of a word (peanut, expertise).
 - Numbers and abbreviations: 2016/17, 18ten, 23h30, 2a edizione, 3∶1, il Pd.
 - Single words in all languages, and French links inside hyphen words (Nations-Unies).

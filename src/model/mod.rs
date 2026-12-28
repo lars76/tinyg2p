@@ -225,6 +225,8 @@ pub struct Language {
     pub joined_endings: Vec<String>,
     /// The joined endings that also join before lower-case letters (Täter*innenschutz).
     pub joined_middles: Vec<String>,
+    /// The joined endings that are one mark: a word reads as without them, and ipa writes them (‘것’이라고).
+    pub joined_marks: Vec<char>,
     /// The Unicode scripts of the alphabet, whose letters the language reads (scan.rs scan).
     pub scripts: FxHashSet<Script>,
     /// Lower-case letter outside the alphabet to the letters it is read as, where NFKD gives none or the wrong ones

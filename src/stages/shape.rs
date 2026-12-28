@@ -88,10 +88,11 @@ impl Language {
         self.guessed(m, &p)
     }
 
-    /// The rules of shape, in the order they are tried. The first five look at the key with its marks, the others at its
+    /// The rules of shape, in the order they are tried. The first six look at the key with its marks, the others at its
     /// word.
-    fn rules<M: Mode>() -> [Rule<M>; 22] {
+    fn rules<M: Mode>() -> [Rule<M>; 23] {
         [
+            Self::inner_mark,
             Self::chain_row,
             Self::capital_chain,
             Self::capitals_line,
@@ -135,6 +136,25 @@ impl Language {
             normal,
             lower,
         }
+    }
+
+    /// A word with a mark of joined_marks inside: the readings of the letters before and after the mark, but the last
+    /// phone before it and the first after it as in the word without the mark (것 kʌt, ‘것’이라고 kʌs’ilako). The mark is a
+    /// phone of the reading. read leaves it out (text/mod.rs).
+    fn inner_mark<M: Mode>(&self, m: &M, p: &Piece<'_>) -> Option<Step<M::R>> {
+        let (before, mark, after) = self.at_mark(p.key.text)?;
+        let whole = self.word(&format!("{before}{after}"));
+        let whole: Vec<&str> = whole.phones().collect();
+        let joined = |x: &[Packed]| {
+            let [a, b] = [&x[0], &x[1]].map(|r| r.phones().collect::<Vec<_>>());
+            // whole[i..k]: from the last phone of a to the first of b, if the phones beside them are the same.
+            let (i, rest) = (a.len().checked_sub(1)?, b.get(1..)?);
+            let k = whole.len().saturating_sub(rest.len());
+            let same = i < k && whole[..i].last() == a[..i].last() && whole.get(k) == rest.first();
+            let (left, right) = if same { whole[i..k].split_at(k - i - 1) } else { (&a[i..], &b[..1]) };
+            Some(Packed::new(a[..i].iter().chain(left).chain([&mark]).chain(right).chain(rest)))
+        };
+        m.push(&[self.reading(m, before), self.reading(m, after)], joined).map(Step::Done)
     }
 
     /// A chain by its entry (z.B., e.g., E.g., on a line in capitals in any case, scan.rs chains).
