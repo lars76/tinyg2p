@@ -292,10 +292,11 @@ impl Language {
         Some(Step::Done(m.sure(self.spell(&w.written.to_uppercase(), 2)?)))
     }
 
-    /// A chain piece not held, or a dotted word without a vowel that is not all capitals (bzw., Dr.), reads empty.
+    /// A piece of a dotted chain, or one small consonant before a dot (p., g... gut), that no list holds reads empty.
     fn unheld_piece<M: Mode>(&self, m: &M, p: &Piece<'_>) -> Option<Step<M::R>> {
         let w = p.word(self);
-        (w.chained || w.dotted && !w.vowel && !w.capitals).then(|| Step::Done(m.sure(Packed::empty())))
+        let lone = w.dotted && w.n == 1 && !w.vowel && !w.capitals;
+        (w.chained || lone).then(|| Step::Done(m.sure(Packed::empty())))
     }
 
     /// One letter by its name.

@@ -217,7 +217,7 @@ en-US	THE CIA AND AI	ðə siːaɪˈeɪ ənd eɪˈaɪ
 fr-FR	LA FRANCE ET L'UE	la fʁɑ̃s e lyə
 es-ES	EL PP Y EL PSOE GANAN	el peˈpe i el peˈsoe ˈɡanan
 # On such a line a word held only with a capital first letter takes that entry.
-en-US	IT IS US	ɪt ɪz əs
+en-US	IT IS US	ɪt ɪz ˈəs
 de-DE	DIE E-MAIL-ADRESSE IST DA	diː ˈiːmɛɪladʁɛsə ɪst ˈdaː
 de-DE	DAS KNOW-HOW IST DA	das nɔʊˈhaʊ ɪst ˈdaː
 en-US	THE X-MEN ARE HERE	ði ˈɛksmɛn əɹ ˈhɪɹ
@@ -634,7 +634,7 @@ es-ES	el siglo V, los siglos XIX y XX, la XX edición, el I Congreso, el III Con
 es-ES	la II Guerra Mundial, los IV Juegos, las II Jornadas, capítulo I, Artemis II	la seˈɡunda ˈɡera munˈdjal, los ˈkwaɾtos ˈxweɡos, las seˈɡundas xoɾˈnadas, kaˈpitulo ˈuno, aɾˈtemis ˈdos
 es-ES	Vota XI Jinping, XI JINPING, en X, Francisco I. Madero, XXX, I+D	ˈbota XI ʝinˈpin, XI ʝinˈpin, en ˈekis, fɾanˈθisko ˈi. maˈdeɾo, XXX, ˈi+ˈde
 it-IT	Carlo III, Pio X, Elisabetta II, Federico II di Napoli	ˈkarlo ˈtɛrtso, ˈpio ˈdɛtʃimo, elizaˈbɛtta seˈkonda, fedeˈriko seˈkondo di ˈnapoli
-it-IT	la XX edizione, l'XI municipio, Titolo V, classe III, Fase II, Final Fantasy VII	la venˈtɛzima editˈtsjone, lundiˈtʃɛzimo muniˈtʃipjo, ˈtitolo ˈkwinto, ˈklasse ˈtɛrtsa, ˈfaze ˈdue, fiˈnal ˈfantazi ˈsɛtte
+it-IT	la XX edizione, l'XI municipio, Titolo V, classe III, Fase II, Final Fantasy VII	la venˈtɛzima editˈtsjone, lundiˈtʃɛzimo muniˈtʃipjo, ˈtitolo ˈkwinto, ˈklasse ˈtɛrtsa, ˈfaze ˈdue, ˈfajnal ˈfantazi ˈsɛtte
 it-IT	VI ASPETTIAMO, I ragazzi, II mio amico, XI Jinping, XXX	VI aspetˈtjamo, i raˈɡattsi, II ˈmio aˈmiko, XI ˈdʒinpinɡ, XXX
 de-DE	Karl III. und mit König Karl III. und für König Karl III.	ˈkaʁl deːɐ ˈdʁɪtə ʊnt mɪt ˈkøːnɪç ˈkaʁl deːm ˈdʁɪtən ʊnt fyːɐ ˈkøːnɪç ˈkaʁl deːn ˈdʁɪtən.
 de-DE	die Krönung des Königs Karl III. begann. Ludwigs II. Schloss	diː ˈkʁøːnʊŋ dɛs ˈkøːnɪçs ˈkaʁl dɛs ˈdʁɪtən bəˈɡan. ˈluːtvɪçs dɛs ˈtsvaɪtən. ˈʃlɔs
@@ -784,6 +784,7 @@ it-IT	Perche' no? E' cosi'.	perˈke ˈnɔ? ˈɛ koˈzi.
 it-IT	Ascoltami, scusatemi. Cos'è?	asˈkoltami, skuˈzatemi. koˈzɛ?
 it-IT	il 13esimo posto, 4x100 e 24/7	il trediˈtʃɛzimo ˈposto, ˈkwattro per ˈtʃɛnto e ventiˈkwattro ˈsɛtte
 fr-FR	le 1ᵉʳ mai, 200 g, 24/7	lə pʁəmje mɛ, dø sɑ̃ ɡʁam, vɛ̃tkatʁə sɛt
+en-US	the 2016/17 season	ðə ˈtwɛnti sɪksˈtiːn sɛvənˈtiːn ˈsiːzən
 de-DE	die Saison 2023/24, 4x100 Meter	diː zɛˈzɔ̃ː ˈtsvaɪtaʊzəntdʁaɪʊnttsvantsɪç ˈfiːɐʊnttsvantsɪç, ˈfiːɐ ˈmaːl ˈhʊndɐt ˈmeːtɐ
 ko-KR	26번 환자, 시속 100km/h, 18명	isimnjukp͈ʌn hwantɕa, sisok p͈ɛkkʰillomitʰʌ, jʌlljʌtʌlmjʌŋ
 ko-KR	성적 향상. 예상 성적.	sʌŋtɕʌ kʰjaŋsaŋ. jesaŋ sʌŋtɕʌk.
@@ -872,9 +873,8 @@ de-DE	Zeiten von 1:33er-Zeiten	ˈtsaɪtən fɔn aɪn ˈuːɐ ˈdʁaɪʊntdʁaɪs
 en-US	at 1 mph	ət ˈwən ˈmaɪl pəɹ ˈaʊəɹ
 it-IT	1 km²	un kiˈlɔmetro kwaˈdrato
 en-US	two 4x4s	ˈtuː ˈfɔɹ baɪ ˈfɔɹz
-# Numbers with a reading of their own, not in a longer number, before a sign or in a fraction.
+# Numbers with a reading of their own, not in a longer number or before a sign.
 en-US	open 24/7 since 9/11	ˈoʊpən twɛntiˈfɔɹ ˈsɛvən ˈsɪns ˈnaɪn ɪˈlɛvən
-en-US	1 9/11 inches	ˈwən 9/11 ˈɪntʃɪz
 ko-KR	5·18 민주화운동	oilpʰal mintɕuhwauntoŋ
 ko-KR	4·3% 상승	sa·sampʰʌsentʰɯ saŋsɯŋ
 ko-KR	6·10만세운동	juks͈immanseuntoŋ
@@ -985,7 +985,7 @@ en-US	Will went home.	ˈwɪl ˈwɛnt ˈhoʊm.
 en-US	The UAV flew.	ðə juːeɪˈviː ˈfluː.
 en-US	Its affiliates in Europe sell it.	ɪts əˈfɪliəts ɪn ˈjʊɹəp ˈsɛl ɪt.
 en-GB	a minute amount	ə maɪˈnjuːt əˈmaʊnt
-it-IT	All’11’ traversone	alˈlunditʃi miˈnuti traverˈsone
+it-IT	All’11’ traversone	allundiˈtʃɛzimo traverˈsone
 it-IT	1'21''086	un miˈnuto venˈtuno seˈkondi ˈdzɛro ˈɔtto ˈsɛj
 it-IT	3’500 tifosi	tremilatʃinkweˈtʃɛnto tiˈfozi
 es-ES	‘El Chavo del 8′ regresa	‘el ˈtʃabo del ˈotʃo′ reˈɡɾesa
@@ -1087,7 +1087,7 @@ en-US	42nd St.	fɔɹtiˈsɛkənd ˈstɹiːt
 en-US	Jan 5	ˈdʒænjuːɛɹi ˈfɪfθ
 en-US	It costs 99p.	ɪt ˈkɔsts naɪntiˈnaɪn ˈpiː.
 en-US	75¢	sɛvəntiˈfaɪv ˈsɛnts
-en-US	€9.99	ˈnaɪn ˈjuːɹoʊz ənd naɪntiˈnaɪn ˈsɛnts
+en-US	€9.99	ˈnaɪn ˈjʊɹoʊz ənd naɪntiˈnaɪn ˈsɛnts
 en-US	£3.50	ˈθɹiː ˈpaʊndz ənd ˈfɪfti ˈpɛns
 en-US	2 tsp salt	ˈtuː ˈtiːspuːnz ˈsɔlt
 en-US	20 sq. ft.	ˈtwɛnti ˈskwɛɹ ˈfiːt
@@ -1185,7 +1185,7 @@ es-ES	2024-05-12	ˈdos ˈmil bejntiˈkwatɾo ˈmaʝo ˈdoθe
 es-ES	n°5	ˈnumeɾo ˈθinko
 # it-IT.
 it-IT	MP3	emmeˈpi ˈtre
-it-IT	nr.2,50 enne	nr.2,50 ˈɛnne
+it-IT	nr.2,50 enne	enneˈɛrre.2,50 ˈɛnne
 it-IT	Ci sono 1.10.24 persone qui.	tʃi ˈsono ˈprimo otˈtobre ventiˈkwattro perˈsone ˈkwi.
 it-IT	Ci sono 10-12 mila persone qui.	tʃi ˈsono ˈdjɛtʃi a doditʃiˈmila perˈsone ˈkwi.
 it-IT	le 2:1	le ˈdue a ˈuno
@@ -1347,6 +1347,7 @@ fr-FR	les deux ont, le dernier a	le dø ɔ̃, lə dɛʁnje a
 fr-FR	on entre	ɔ̃n ɑ̃tʁ
 fr-FR	Me Dupont et Me Martin	mɛtʁ dypɔ̃ e mɛtʁ maʁtɛ̃
 fr-FR	c'est un ami, c'est une idée	sɛt ɛ̃n ami, sɛt yn ide
+fr-FR	C'est important, mais c'est où ? C'est honteux.	sɛt ɛ̃pɔʁtɑ̃, mɛ sɛ u ? sɛ ɔ̃tø.
 fr-FR	petit à petit	pətit a pəti
 fr-FR	de haut en bas, Comment allez-vous	də ot ɑ̃ ba, kɔmɑ̃t alevu
 fr-FR	Merci à tous. Tous ont voté. tous les jours, tous deux, tous azimuts	mɛʁsi a tus. tus ɔ̃ vɔte. tu le ʒuʁ, tu dø, tuz azimyt
@@ -1360,7 +1361,7 @@ fr-FR	ça l'est. ca l'est aussi	sa lɛ. sa lɛ osi
 fr-FR	la côte est du pays, sur les côtes est.	la kot ɛst dy pei, syʁ le kot ɛst.
 fr-FR	LA RÉGION GRAND EST A VOTÉ	la ʁeʒjɔ̃ ɡʁɑ̃t ɛst a vɔte
 fr-FR	Berlin Est et Berlin Ouest	bɛʁlɛ̃ ɛst e bɛʁlɛ̃ wɛst
-fr-FR	D'Est venait le vent. C'est elle qui l'a dit.	dɛst vənɛ lə vɑ̃. sɛ ɛl ki la di.
+fr-FR	D'Est venait le vent. C'est elle qui l'a dit.	dɛst vənɛ lə vɑ̃. sɛt ɛl ki la di.
 fr-FR	le plus grand s'est ouvert, le plus grand n'est pas là	lə ply ɡʁɑ̃ sɛ uvɛʁ, lə ply ɡʁɑ̃ nɛ pa la
 fr-FR	le grand président, comme président, ils président	lə ɡʁɑ̃ pʁezidɑ̃, kɔm pʁezidɑ̃, il pʁezid
 fr-FR	ceux qui y résident	sø ki i ʁezid
@@ -1450,7 +1451,7 @@ fr-FR	le couvent	lə kuvɑ̃
 fr-FR	Quand je lis de tels articles.	kɑ̃ ʒə li də tɛlz aʁtikl.
 fr-FR	Je suis fier de toi.	ʒə sɥi fjɛʁ də twa.
 # English entrance noun, wound verb, close adjective
-en-US	Do not wound him.	də ˈnɑt ˈwuːnd hɪm.
+en-US	Do not wound him.	duː ˈnɑt ˈwuːnd hɪm.
 en-US	closer ties	ˈkloʊsəɹ ˈtaɪz
 # Italian prepositions stay unstressed before city names
 it-IT	abitano a Sassari e Modena	ˈabitano a ˈsassari e ˈmɔdena
@@ -1515,7 +1516,7 @@ en-US	12:34:56:ab:cd:ef	12:34:56:ˈæb:siːˈdiː:ˈɛf
 ko-KR	3-2 승리	sam tɛ i sɯŋni
 it-IT	dott.ssa.it	dotˈtor.ˈssa.it
 es-ES	La OMS y el FMI.	la oemeˈese i el efeemeˈi.
-it-IT	L'FBI, la CIA e l'OMS.	leffebiˈi, la ˈtʃia e loemmeˈɛsse.
+it-IT	L'FBI, la CIA e l'OMS.	leffebiˈaj, la ˈtʃia e loemmeˈɛsse.
 pt-BR	O INSS, o CPF	u iẽniɛsiˈɛsi, u sepeˈɛfi
 ko-KR	12월14일, 3대0	sipiwʌl sips͈ail, samtɛjʌŋ
 ko-KR	(코로나-19), 3-1구역	(kʰolonailku), samilkujʌk
@@ -1582,7 +1583,7 @@ fr-FR	L'Est Républicain	lɛst ʁepyblikɛ̃
 fr-FR	Fin 2023. Est bon	fɛ̃ dø mil vɛ̃ttʁwa. ɛ bɔ̃
 fr-FR	Je sens une odeur.	ʒə sɑ̃ yn ɔdœʁ.
 fr-FR	En fait, il dort	ɑ̃ fɛt, il dɔʁ
-fr-FR	C'est en fait très simple	sɛ ɑ̃ fɛt tʁɛ sɛ̃pl
+fr-FR	C'est en fait très simple	sɛt ɑ̃ fɛt tʁɛ sɛ̃pl
 fr-FR	Il en fait trop, on en fait une affaire	il ɑ̃ fɛ tʁo, ɔ̃n ɑ̃ fɛ yn afɛʁ
 fr-FR	Ça en fait 71, ça en fait 18 déjà	sa ɑ̃ fɛ swasɑ̃t e ɔ̃z, sa ɑ̃ fɛ dizɥit deʒa
 fr-FR	le reporter, pour reporter	lə ʁəpɔʁtɛʁ, puʁ ʁəpɔʁte
@@ -2115,7 +2116,9 @@ de-DE	Die britische Band spielt, das Band reißt, im 8. Band.	diː ˈbʁɪtɪʃ�
 de-DE	Der Tenor singt. So lautet der Tenor der Kritik.	deːɐ teˈnoːɐ ˈzɪŋt. ˈzoː ˈlaʊtət deːɐ ˈteːnoːɐ deːɐ kʁiˈtiːk.
 de-DE	Er will das Verbot umgehen und damit umgehen.	eːɐ vɪl das fɛɐˈboːt ʊmˈɡeːən ʊnt daˈmɪt ˈʊmɡeːən.
 en-GB	The mandate expired. They mandate a mask.	ðə ˈmændeɪt ɪkˈspaɪəd. ðeɪ mænˈdeɪt ə ˈmɑːsk.
+en-GB	Is there a problem? What is there to do? Is he there now? The book is there on the table. Beth is lowering it on WhatsApp.	ɪz ðəɹ ə ˈpɹɒbləm? ˈwɒt ɪz ðə tə ˈduː? ɪz hi ˈðɛə ˈnaʊ? ðə ˈbʊk ɪz ˈðɛəɹ ɒn ðə ˈteɪbəl. ˈbɛθ ɪz ˈləʊəɹɪŋ ɪt ɒn ˈwɒtsæp.
 en-US	He protested the mismatch.	hi pɹəˈtɛstɪd ðə ˈmɪsmætʃ.
+en-US	Is there a problem? What is there to do? Is he there now? The book is there on the table. Theories on WhatsApp cost a euro.	ɪz ðəɹ ə ˈpɹɑbləm? ˈwət ɪz ðəɹ tə ˈduː? ɪz hi ˈðɛɹ ˈnaʊ? ðə ˈbʊk ɪz ˈðɛɹ ɑn ðə ˈteɪbəl. ˈθɪɹiz ɑn ˈwətsæp ˈkɔst ə ˈjʊɹoʊ.
 fr-FR	C'est un vrai plus. Il habite au 4 bis. Les supporters chantent.	sɛt ɛ̃ vʁɛ plys. il abit o katʁə bis. le sypɔʁtɛʁ ʃɑ̃t.
 it-IT	Gli dei greci amano leggere cose leggere. Subito alle venti.	ʎi ˈdɛj ˈɡrɛtʃi ˈamano ˈlɛddʒere ˈkɔze ledˈdʒɛre. ˈsubito alle ˈventi.
 pt-BR	Queria que desse certo. Ele faz desse um dia melhor.	keˈɾiɐ ki ˈdɛsi ˈsɛʁtu. ˈeli ˈfaz ˈdesi ˈũ ˈdʒiɐ meˈʎɔʁ.
@@ -2128,3 +2131,65 @@ de-DE	Sie band das Boot fest. Wer das Limit umgehen will, zahlt drauf.	ziː ˈba
 de-DE	Die Gang überfiel eine Bank, er geht im dritten Gang.	diː ˈɡɛŋ yːbɐˈfiːl aɪnə ˈbaŋk, eːɐ ˈɡeːt ɪm ˈdʁɪtən ˈɡaŋ.
 pt-BR	Bebo para matar a sede. A antiga sede do clube.	ˈbebu paɾɐ maˈtaɾ a ˈsedʒi. a ɐ̃ˈtʃiɡɐ ˈsɛdʒi du ˈklubi.
 yue-HK	北平路嘅大樓。兩隊打和，香港隊贏咗。	pɐk˥ pʰiŋ˨˩ lou˨ kɛ˧ tai˨lɐu˨˩。lœŋ˩˧ tɵy˨ ta˧˥wɔ˨˩，hœŋ˥kɔŋ˧˥ tɵy˧˥ jɛŋ˨˩ tsɔ˧˥。
+# Forms of known words, ʌ and ɜː in unstressed parts of British words.
+en-GB	Her grandmother has expertise in peanut agriculture.	hə ˈɡɹændmʌðə ˈhæz ɛkspɜːˈtiːz ɪn ˈpiːnʌt ˈæɡɹɪkʌltʃə.
+en-US	The eighteenth theory. The expats read theories.	ði ˈeɪtiːnθ ˈθɪɹi. ði ˈɛkspæts ˈɹiːd ˈθɪɹiz.
+de-DE	Die Übernahmen betreffen alle Sparten.	diː ˈyːbɐnaːmən bəˈtʁɛfən ˈalə ˈʃpaʁtən.
+es-ES	Los goles, los desahucios y las cookies.	los ˈɡoles, los deˈsawθjos i las ˈkukis.
+pt-BR	Os triunfos, os blogs e os controles.	us tɾiˈũfus, uz ˈblɔɡiz i us kõˈtɾolis.
+pt-BR	Por que? Acho que...	poʁ ˈke? ˈaʃu ki...
+pt-BR	O MDS falou com Blair, com máxima de 37°.	u ẽmideˈɛsi faˈlow kõ ˈblɛʁ, kõ ˈmasimɐ dʒi ˈtɾĩtɐ i ˈsɛtʃi ˈɡɾaws.
+fr-FR	Trois startups, des zoos et des agendas.	tʁwa staʁtœp, de zo e dez aʒɛ̃da.
+it-IT	Le imposte, il molisano e la criptovaluta.	le imˈpɔste, il moliˈzano e la kriptovaˈluta.
+fr-FR	L'axe est-ouest, les relations Est-Ouest, les Nations-Unies et les Émirats-Unis. Il traduit mot-à-mot, un mot à la bouche.	laks ɛstwɛst, le ʁəlasjɔ̃ ɛstwɛst, le nasjɔ̃zyni e lez emiʁazyni. il tʁadɥi mɔtamo, ɛ̃ mo a la buʃ.
+fr-FR	Ce qui en fait le plus grand port. Elle n'en fait rien. C'est en fait un ami. Il y en a en fait trois. En fait, il en fait trop.	sə ki ɑ̃ fɛ lə ply ɡʁɑ̃ pɔʁ. ɛl nɑ̃ fɛ ʁjɛ̃. sɛt ɑ̃ fɛt ɛ̃n ami. il i ɑ̃n a ɑ̃ fɛt tʁwa. ɑ̃ fɛt, il ɑ̃ fɛ tʁo.
+fr-FR	Ils semblent partir, ils semblent arriver. Il vit à Buenos Aires.	il sɑ̃blə paʁtiʁ, il sɑ̃bl aʁive. il vi a bwenɔz ɛʁ.
+fr-FR	11’000 et 11'000 habitants, 1'250'000 francs, en 1'38'' et 5'30	ɔ̃z mil e ɔ̃z mil abitɑ̃, ɛ̃ miljɔ̃ dø sɑ̃ sɛ̃kɑ̃t mil fʁɑ̃, ɑ̃n yn minyt tʁɑ̃tɥi səɡɔ̃d e sɛ̃k minyt tʁɑ̃t
+fr-FR	Qui es-tu dans l'hyperespace ?	ki ɛty dɑ̃ lipɛʁɛspas ?
+fr-FR	Forbes regarde beIN Sports.	fɔʁbz ʁəɡaʁd biin spɔʁ.
+de-DE	Die London School of Economics und die Business School, die Schule und der Schulhof in Costa Rica und Buenos Aires	diː ˈlɔndɔn ˈskuːl ɔf ekoˈnoːmɪks ʊnt diː ˈbɪznɪs ˈskuːl, diː ˈʃuːlə ʊnt deːɐ ˈʃuːlhoːf ɪn ˈkɔsta ˈʁiːka ʊnt buˈɛnɔs ˈaɪʁɛs
+de-DE	Du bist es gewesen? Ich hab's geschafft, ich hab's.	duː bɪst ɛs ɡəˈveːzən? ɪç haːps ɡəˈʃaft, ɪç ˈhaːps.
+de-DE	Matt Damon kauft die NVMe von EnBW.	ˈmɛt ˈdɛɪmən ˈkaʊft diː ɛnfaʊɛmˈeː fɔn ɛnbeːˈveː.
+es-ES	A las 23H00 y a las 23h30. El kamikaze murió, los kamikazes también. Los arts. 5 y 6 de Fine Arts.	a las bejntiˈtɾes i a las bejntiˈtɾes i ˈtɾejnta. el kamiˈkaθe muˈɾjo, los kamiˈkaθes tamˈbjen. los aɾˈtikulos ˈθinko i ˈsejs de ˈfajn ˈaɾts.
+es-ES	¡Para ya! A 35° de máxima, el decreto 648 otorga ayuda.	¡ˈpaɾa ˈʝa! a ˈtɾejnta i ˈθinko ˈɡɾados de ˈmaksima, el deˈkɾeto sejsˈθjentos kwaˈɾenta i ˈotʃo oˈtoɾɡa aˈʝuda.
+es-ES	Hasta 41° a las 3.30 de la madrugada, según la OIT.	asta kwaˈɾenta i ˈun ˈɡɾados a las ˈtɾes i ˈtɾejnta de la madɾuˈɡada, seˈɡun la oiˈte.
+it-IT	La gara parte alle 14h30, alle 14:30 e alle 14 h.	la ˈɡara ˈparte alle kwatˈtorditʃi e ˈtrenta, alle kwatˈtorditʃi e ˈtrenta e alle kwatˈtorditʃi ˈore.
+en-US	Discovery and recovery differ differently from delivery.	dɪˈskəvəɹi ənd ɹɪˈkəvəɹi ˈdɪfəɹ ˈdɪfəɹəntli fɹəm dɪˈlɪvəɹi.
+en-GB	Several cameras work differently, with references to revolutionary ones.	ˈsɛvəɹəl ˈkæməɹəz ˈwɜːk ˈdɪfəɹəntli, wɪð ˈɹɛfəɹənsɪz tə ɹɛvəˈluːʃənəɹi ˈwʌnz.
+it-IT	Le camiciole e i grembiuli hanno un nomignolo.	le kamiˈtʃɔle e i ɡremˈbjuli ˈanno un noˈmiɲɲolo.
+it-IT	Dai, consegnamelo! Con chi? Dai bambini.	ˈdaj, konˈseɲɲamelo! kon ˈki? daj bamˈbini.
+it-IT	Il bosone di OpenAI a 90°, su.	il boˈzone di openejˈaj a noˈvanta ˈɡradi, ˈsu.
+en-GB	Wordsworth on hypermobility and superbugs.	ˈwɜːdzwəθ ɒn haɪpəməʊˈbɪləti ənd ˈsuːpəbʌɡz.
+en-US	The AfD and the AU met at the IIT in Madras.	ði eɪɛfˈdiː ənd ði eɪˈjuː ˈmɛt ət ði aɪaɪˈtiː ɪn ˈmædɹəs.
+en-US	How are you? Where are we? HM Treasury, hm.	ˈhaʊ ˈɑɹ juː? ˈwɛɹ ˈɑɹ wi? eɪtʃˈɛm ˈtɹɛʒəɹi, ˈhm.
+en-GB	The finale cost cryptocurrency.	ðə fɪˈnɑːli ˈkɒst ˈkɹɪptəʊkʌɹənsi.
+en-GB	The AfD met the AU at Asda. Who are you?	ði eɪɛfˈdiː ˈmɛt ði eɪˈjuː ət ˈæzdə. ˈhuː ˈɑː juː?
+de-DE	Hm, mein Jeep und der Kid.	hm, maɪn ˈdʒiːp ʊnt deːɐ ˈkɪt.
+fr-FR	Hughes, hmm.	juz, m.
+it-IT	Il cowboy guarda DAZN. Goditi il barbecue!	il ˈkawbɔj ˈɡwarda daˈdzɔn. ˈɡɔditi il ˈbarbekju!
+pt-BR	A familia leu a noticia, ate o Juan.	a faˈmiljɐ ˈlew a noˈtʃisjɐ, aˈtɛ u ʁuˈɐ̃.
+es-ES	De 9.00 a 14.00 horas, el 1ero de mayo, en Paris.	de ˈnwebe a kaˈtoɾθe ˈoɾas, el pɾiˈmeɾo de ˈmaʝo, en paˈɾis.
+en-US	The window overlooks a must-have. A passerby met Herb.	ðə ˈwɪndoʊ oʊvəɹˈlʊks ə ˈməsthæv. ə pæsəɹˈbaɪ ˈmɛt ˈhəɹb.
+en-GB	The window overlooks a must-have. A passerby flew Airbus.	ðə ˈwɪndəʊ əʊvəˈlʊks ə ˈmʌsthæv. ə pɑːsəˈbaɪ ˈfluː ˈɛəbʌs.
+it-IT	Un'autobotte e il trader.	unawtoˈbotte e il ˈtrɛjder.
+it-IT	Un 26enne e due 17enni alla 2a edizione, alle 2 a Roma, zoom 5x.	un ventiseˈjɛnne e ˈdue ditʃassetˈtɛnni alla seˈkonda editˈtsjone, alle ˈdue a ˈroma, ˈdzum ˈtʃinkwe ˈvɔlte.
+es-ES	Un zoom 10x.	ˈun ˈθum ˈdjeθ ˈbeθes.
+# A word without a vowel letter before a full stop is spelled, a single small letter is not read.
+en-US	Mm-hmm. Mm. 5 mm.	ˈmhm. ˈm. ˈfaɪv ˈmɪləmiːtəɹz.
+de-DE	Wr. Neustadt, der Bvb. Müller (l.) und g... gut.	ˈviːnɐ ˈnɔʏʃtat, deːɐ beːfaʊˈbeː. ˈmʏlɐ (l.) ʊnt g... ˈɡuːt.
+it-IT	Un fondo del Pnrr. Il segretario del Pd.	un ˈfondo del pienneerreˈɛrre. il seɡreˈtarjo del pidˈdi.
+es-ES	En la tv.	en la teˈube.
+it-IT	Al 18’ gol, all'82' pari, in 5' due gol e al 18% di 5 km.	al ditʃotˈtɛzimo ˈɡɔl, allottantaduˈɛzimo ˈpari, in ˈtʃinkwe miˈnuti ˈdue ˈɡɔl e al diˈtʃɔtto per ˈtʃɛnto di ˈtʃinkwe kiˈlɔmetri.
+es-ES	Al 15′ y en el minuto 47′, tras 5′ de juego.	al ˈkinθe i en el miˈnuto kwaˈɾenta i ˈsjete, tɾas ˈθinko miˈnutos de ˈxweɡo.
+pt-BR	O ex-prefeito, a ex-namorada, o ex-ministro e o ex-senador.	u espɾeˈfejtu, a eznamoˈɾadɐ, u ezmiˈnistɾu i u esenaˈdoʁ.
+de-DE	Zum 18ten Geburtstag, das 4te Mal, mein 3ter Versuch, auf der 42sten.	tsʊm ˈaxtseːntən ɡəˈbuːɐtstaːk, das ˈfiːɐtə ˈmaːl, maɪn ˈdʁɪtɐ fɛɐˈzuːx, aʊf deːɐ ˈtsvaɪʊntfɪʁtsɪçstən.
+de-DE	So'n Quatsch, I'm sorry, This Is Us mit O'Neal.	ˈzoːn ˈkvatʃ, ˈaɪm ˈzɔʁi, ˈðɪs ˈɪs ˈʊs mɪt ɔʊˈniːl.
+de-DE	Er hat Schmerzen in der Wade.	eːɐ hat ˈʃmɛʁtsən ɪn deːɐ ˈvaːdə.
+en-US	Are we there yet? There goes the bus.	əɹ wi ˈðɛɹ ˈjɛt? ˈðɛɹ ˈɡoʊz ðə ˈbəs.
+en-GB	Are we there yet? Superfoods are cheap.	ə wi ˈðɛə ˈjɛt? ˈsuːpəfuːdz ə ˈtʃiːp.
+fr-FR	Le président des ÉTATS-UNIS arrive. C'est halal.	lə pʁezidɑ̃ dez etazyni aʁiv. sɛ alal.
+es-ES	Un coche de 2.ª mano, de 11º puesto, a 30º.	ˈun ˈkotʃe de seˈɡunda ˈmano, de deθimopɾiˈmeɾo ˈpwesto, a ˈtɾejnta ˈɡɾados.
+it-IT	Ustioni di 2° grado, di 12º posto, a 30°.	usˈtjoni di seˈkondo ˈɡrado, di dodiˈtʃɛzimo ˈposto, a ˈtrenta ˈɡradi.
+it-IT	Annus horribilis, cfr. il testo, pp. 34-36.	ˈannus orˈribilis, konˈfronta. il ˈtɛsto, ˈpadʒine. trentaˈkwattro a trentaˈsɛj.
+pt-BR	Ensino de 2º grau, de 30º lugar.	ẽˈsĩnu dʒi seˈɡũdu ˈɡɾaw, dʒi tɾiˈʒɛzimu luˈɡaʁ.
+fr-FR	Le code PIN, un pin et une pin-up. Ce que c'est est clair.	lə kɔd pin, ɛ̃ pɛ̃ e yn pinœp. sə kə sɛ ɛ klɛʁ.

@@ -82,13 +82,16 @@ impl Language {
         })
     }
 
-    /// The readings that a host and what follows its hyphen take together: the host its form when a context rule of gap
-    /// fires (est-il), or both the phones of a pair map (diz-se). Then the host keeps the vowel of its last vowel
-    /// letter as the CRF reads it before the next part (join.rs). next_key starts with the hyphen.
+    /// The readings that a host and what follows its hyphen take together: the host its form when the two are a phrase
+    /// (Nations-Unies) or a context rule of gap fires (est-il), or both the phones of a pair map (diz-se). Then the
+    /// host keeps the vowel of its last vowel letter as the CRF reads it before the next part (join.rs). next_key
+    /// starts with the hyphen.
     pub(crate) fn link(&self, key: &str, r: &Packed, next_key: &str, next: &Packed, gap: Bound) -> (Packed, Packed) {
         let (mut host, mut form) = (r.clone(), false);
         let bits = (self.bits(key, r).0, self.bits(&next_key[1..], next).1);
-        match self.context.decide(Prev::At(Bound::Break), bits.0, gap, Some(bits.1), false) {
+        let phrase = gap == Bound::Space && self.phrase(key, next_key);
+        let action = self.context.decide(Prev::At(Bound::Break), bits.0, gap, Some(bits.1), false);
+        match if phrase { Some(Action::Form(0)) } else { action } {
             Some(Action::Form(k)) => {
                 host = self.take(key, r, k).unwrap_or(host);
                 form = true;

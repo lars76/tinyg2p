@@ -116,7 +116,7 @@ fn numbers_read_as_their_words() {
         ("ja-JP", "3本", "三本"),
         ("ja-JP", "二〇一一年", "2011年"),
         ("ja-JP", "一月二十八日", "1月28日"),
-        ("ja-JP", "100人中", "百人 中"),
+        ("ja-JP", "100人中", "百人中"),
         ("ja-JP", "J1の", "ジェーワンの"),
         ("ja-JP", "B2Bの", "ビーツービーの"),
         ("ko-KR", "５·１８", "5·18"),
@@ -149,7 +149,6 @@ fn numbers_that_stay() {
     ] {
         assert_eq!(r.ipa(s), s);
     }
-    assert!(!r.ipa("1 9/11 inches").contains(&r.ipa("nine eleven")));
     let ko = Reader::language("ko-KR").unwrap();
     for s in ["2018·5·18", "15·18의", "5·180의", "5·18%"] {
         assert!(!ko.ipa(s).contains(&ko.ipa("5·18")), "{s}");

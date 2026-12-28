@@ -6,10 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- English there is read by its sentence (Is there a problem?, He is there now).
 - Japanese reads & between two words as アンド (Weights & Biases).
+- French c'est links before a vowel (c'est important).
 
 ### Fixed
-- Japanese 表形式 (ヒョーケーシキ), and ピン留め, すべり止め, 痒み止め and 仮留め (ドメ).
+- British ʌ and ɜː in the unstressed part of a word (peanut, expertise).
+- Numbers and abbreviations: 2016/17, 18ten, 23h30, 2a edizione, il Pd.
+- Single words in all languages, and French links inside hyphen words (Nations-Unies).
 
 ## [0.3.0] - 2026-12-26
 

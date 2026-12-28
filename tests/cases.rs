@@ -314,7 +314,7 @@ fn p_is_how_likely_the_reading_is_right() {
 #[test]
 fn words_without_a_vowel() {
     let g = Reader::language("en-US").unwrap();
-    assert_eq!(g.ipa("hmm www zzzz"), "hmm dəbəljuːdəbəljuːˈdəbəljuː ˈziː");
+    assert_eq!(g.ipa("pfh www zzzz"), "pfh dəbəljuːdəbəljuːˈdəbəljuː ˈziː");
 }
 
 #[test]

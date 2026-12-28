@@ -202,8 +202,8 @@ pub struct Numbers {
     scales: Longest<String>,
     /// Signs after the number that must touch it (the s of 1960s).
     tight: Vec<String>,
-    /// Words after which the sign of any number takes its template for one (a $50 bill).
-    one_after: Vec<String>,
+    /// A word to the template that a sign takes after it, by its place (1, that for one: a $50 bill, 2: al 18').
+    sign_after: FxHashMap<String, usize>,
     /// A sign right before the number to its word (minus).
     signs: Longest<String>,
     dates: Vec<Date>,
@@ -329,12 +329,15 @@ impl Letters<'_> {
             .max()
     }
 
-    /// The same for the end of before.
+    /// The same for the end of before, where a space at the start of an item is also the start of the text (제8장).
     fn ends(&self, before: &str, items: &[impl AsRef<str>]) -> Option<usize> {
         let sp = before.chars().next_back().filter(|&c| space(c)).map_or(0, char::len_utf8);
         let l = &before[..before.len() - sp];
-        let fits = |w: &str| {
-            l.strip_suffix(w).is_some_and(|h| !w.starts_with(|c| self.glued(c)) || !h.ends_with(|c| self.glued(c)))
+        let fits = |w: &str| match w.strip_prefix(' ') {
+            Some(w) => l.strip_suffix(w).is_some_and(|h| !h.ends_with(|c: char| !c.is_whitespace())),
+            None => {
+                l.strip_suffix(w).is_some_and(|h| !w.starts_with(|c| self.glued(c)) || !h.ends_with(|c| self.glued(c)))
+            }
         };
         items.iter().map(AsRef::as_ref).filter(|w| !w.is_empty() && fits(w)).map(|w| sp + w.len()).max()
     }
@@ -1191,10 +1194,10 @@ impl Numbers {
         Some((k, format!("{}{said}", if self.space().is_empty() { "" } else { " " })))
     }
 
-    /// The template of a sign to take: 1, that for one, after a word of one_after (a $50 bill), else 0.
+    /// The template of a sign to take after a word of sign_after, else 0.
     fn single(&self, x: &Span) -> usize {
         let head = x.lead.and_then(|y| x.before.strip_suffix(y.2.as_str())).unwrap_or(x.before);
-        usize::from(x.letters.ends(head, &self.one_after).is_some())
+        self.sign_after.iter().filter(|(w, _)| x.letters.ends(head, &[w]).is_some()).map(|x| *x.1).max().unwrap_or(0)
     }
 
     /// One number with the signs around it, else by the rule set of choose.

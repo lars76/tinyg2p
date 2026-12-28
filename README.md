@@ -16,7 +16,7 @@ cargo add tinyg2p --features models
 - npm: browsers and Node 20.19 or newer, through WebAssembly. Vite 8 and webpack 5 bundle it as is. Older Vite needs
   `optimizeDeps: { exclude: ["tinyg2p"] }`. With esbuild or Rollup, copy `node_modules/tinyg2p/pkg` and `models` next
   to the bundle.
-- Rust 1.88 or newer. The feature `models` puts the models into the binary (4.0 MB).
+- Rust 1.88 or newer. The feature `models` puts the models into the binary (4.4 MB).
 
 ## Use
 
@@ -87,13 +87,13 @@ for a in &word.alternatives {
 
 | Tag | Variety | Model | Exception words | Load |
 |---|---|---|---|---|
-| `de-DE` | Standard German | 283 kB | 5,614 | 17 ms |
-| `en-US` | General American | 363 kB | 7,358 | 21 ms |
-| `en-GB` | Standard Southern British | 372 kB | 7,518 | 21 ms |
-| `fr-FR` | Parisian standard | 121 kB | 3,965 | 7.1 ms |
-| `es-ES` | Castilian Spanish | 46 kB | 2,719 | 2.9 ms |
-| `it-IT` | Standard Italian (DiPI, modern) | 98 kB | 4,432 | 5.7 ms |
-| `pt-BR` | General Brazilian Portuguese | 76 kB | 2,802 | 4.7 ms |
+| `de-DE` | Standard German | 285 kB | 5,807 | 17 ms |
+| `en-US` | General American | 371 kB | 7,505 | 21 ms |
+| `en-GB` | Standard Southern British | 379 kB | 7,689 | 21 ms |
+| `fr-FR` | Parisian standard | 122 kB | 4,043 | 7.1 ms |
+| `es-ES` | Castilian Spanish | 47 kB | 2,782 | 2.9 ms |
+| `it-IT` | Standard Italian (DiPI, modern) | 99 kB | 4,618 | 5.7 ms |
+| `pt-BR` | General Brazilian Portuguese | 76 kB | 2,905 | 4.7 ms |
 | `ko-KR` | Standard Korean (표준 발음법) | 73 kB | 1,407 | 27 ms |
 | `zh-CN` | Standard Mandarin (普通话) | 636 kB | none | 62 ms |
 | `yue-HK` | Hong Kong Cantonese | 589 kB | none | 67 ms |
@@ -116,7 +116,7 @@ notation are not counted.
 
 | | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue-HK | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| tinyg2p | **1.72** | **1.31** | **1.29** | **0.86** | **0.61** | **1.19** | **0.89** | **0.37** | **0.72** | **1.34** | **0.66** |
+| tinyg2p | **1.72** | **1.31** | **1.25** | **0.85** | **0.61** | **1.17** | **0.87** | **0.37** | **0.72** | **1.34** | **0.66** |
 | pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 0.83 |
 | pyopenjtalk |  |  |  |  |  |  |  |  |  |  | 1.22 |
 | ToJyutping |  |  |  |  |  |  |  |  |  | 1.95 |  |
