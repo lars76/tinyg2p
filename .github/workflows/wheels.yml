@@ -156,7 +156,7 @@ jobs:
           # No cache in a release job, so no other run can put files in it.
           package-manager-cache: false
       - run: cargo test --locked --features models && cargo package --locked --features models
-      - run: sh npm/build.sh && node --test npm/test.mjs && cd npm && npm pack --pack-destination ..
+      - run: sh npm/build.sh && node --test npm/test.mjs && cd npm && npm pack --ignore-scripts --pack-destination ..
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm

@@ -1,7 +1,7 @@
 name: pages
 
 # The demo (demo/) at https://lars76.github.io/tinyg2p/, with the npm package built from a release tag. wheels.yml calls
-# it after the release is published. workflow_dispatch deploys a chosen ref.
+# it after the packages are published. workflow_dispatch deploys a chosen ref.
 on:
   workflow_call:
   workflow_dispatch:

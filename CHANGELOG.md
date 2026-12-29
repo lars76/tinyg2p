@@ -5,6 +5,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- French: 1, 21, 31 ... before a feminine noun (1 heure: une heure, 21 personnes: vingt et une personnes).
+- Two numbers side by side (from 1,000 200 came) are read as two.
+- One cent, penny or centavo is singular ($1.01).
+
+### Changed
+- JavaScript: a `k` that is no number is a TypeError.
+- Python: other threads run while a model loads.
+- Rust: `Reader` is now `G2P`, made with `load(tag)` or `from_bytes(bytes)`, as in npm. A `Word` has `ipa()`,
+  `phones()` and `p` itself, and its alternatives are words too. `Reading` is gone.
+- Rust: `foreign` gives one tag, and `read_foreign` takes only the other model.
+- A model file names one model for its foreign words. Model files of 0.3 for Mandarin, Cantonese, Japanese and Korean do
+  not load, nor do the new ones in 0.3.
+
 ## [0.3.1] - 2026-12-29
 
 ### Changed
@@ -47,23 +61,18 @@ Many readings change.
 ## [0.2.0] - 2026-12-09
 
 Three new languages, a probability and alternative readings for every word, and packages
-for JavaScript and Rust. Python code only breaks if it uses `Word` as a 4-tuple.
+for JavaScript and Rust.
 
 ### Added
 - Italian (`it-IT`), Brazilian Portuguese (`pt-BR`) and Korean (`ko-KR`). On the
   [benchmark](https://github.com/lars76/tinyg2p/tree/main/benchmark) they read 1.84, 1.70
   and 0.69 of 100 words wrong.
-- `read(s, k)` gives each word up to `k - 1` alternative readings, for `k` from 1 to 100.
-  `Word.p` is the probability of the reading, and `Word.alternatives` holds the others,
-  each with its own `p`. In "I read it.", `read` gives `ˈɹiːd` with p 0.89 and the
-  alternative `ˈɹɛd`.
+- `read(s, k)` gives each word up to `k - 1` alternative readings with their probabilities.
 - An npm package for browsers and Node, and a Rust crate, both with the same API.
 - A [browser demo](https://lars76.github.io/tinyg2p/).
 
 ### Changed
-- `Word` has two new fields, `p` and `alternatives`, so it is a 6-tuple. Code that
-  unpacks a word into four names (`start, end, ipa, phones = w`), compares it with a
-  4-tuple or counts on `len(w) == 4` must use the field names or `w[:4]`.
+- `Word` has two new fields, `p` and `alternatives`.
 - New models for German, English, French and Spanish, mostly better loanwords and foreign
   names, for example German Design `diˈzaɪn` and English Wrocław `ˈvɹɔtswɑf`.
 - `ipa` is up to 30 % faster on new words. `read` is up to 34 % slower in German, because

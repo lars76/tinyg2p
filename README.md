@@ -90,14 +90,14 @@ for a in &word.alternatives {
 | `de-DE` | Standard German | 286 kB | 5,807 | 17 ms |
 | `en-US` | General American | 371 kB | 7,505 | 21 ms |
 | `en-GB` | Standard Southern British | 379 kB | 7,743 | 21 ms |
-| `fr-FR` | Parisian standard | 124 kB | 4,047 | 7.1 ms |
+| `fr-FR` | Parisian standard | 126 kB | 4,047 | 7.1 ms |
 | `es-ES` | Castilian Spanish | 47 kB | 2,779 | 2.9 ms |
 | `it-IT` | Standard Italian (DiPI, modern) | 100 kB | 4,633 | 5.7 ms |
 | `pt-BR` | General Brazilian Portuguese | 80 kB | 2,905 | 4.7 ms |
-| `ko-KR` | Standard Korean (표준 발음법) | 77 kB | 1,396 | 27 ms |
+| `ko-KR` | Standard Korean (표준 발음법) | 77 kB | 1,395 | 27 ms |
 | `zh-CN` | Standard Mandarin (普通话) | 890 kB | none | 62 ms |
 | `yue-HK` | Hong Kong Cantonese | 663 kB | none | 67 ms |
-| `ja-JP` | Standard Japanese (Tokyo) | 1,475 kB | none | 290 ms |
+| `ja-JP` | Standard Japanese (Tokyo) | 1,476 kB | none | 290 ms |
 
 Exception words are read from a list instead of the model. Mandarin, Cantonese and Japanese read every word from a list.
 Load is the time of the first `G2P(lang)` in a new Python process on an AMD Ryzen 9 8945HS.
@@ -106,7 +106,7 @@ Load is the time of the first `G2P(lang)` in a new Python process on an AMD Ryze
 sound as their speakers say them (iPhone is `aiɸoɴ` in `ja-JP`).
 
 Numbers, dates, times and money are read as words: `$3.50` is `ˈθɹiː ˈdɑləɹz ənd ˈfɪfti ˈsɛnts`. A fraction
-alone (`1/2`) and powers (`x²`) stay as written.
+of two single digits on its own (`1/2`) and the sign of a power (`²` in `x²`) stay as written.
 
 ## Accuracy
 

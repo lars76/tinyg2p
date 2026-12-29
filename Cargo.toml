@@ -40,3 +40,7 @@ rayon = "1.12.0"
 lto = true
 codegen-units = 1
 strip = true
+
+# The tests read long texts and load every model many times.
+[profile.test]
+opt-level = 2
