@@ -84,10 +84,18 @@ fn numbers_read_as_their_words() {
         ("de-DE", "am 18.06.2023 in", "am achtzehnten Juni zweitausenddreiundzwanzig in"),
         ("de-DE", "Mittwoch, 6.9.", "Mittwoch, sechsten September."),
         ("fr-FR", "la 1re fois", "la première fois"),
+        ("fr-FR", "1 heure et 21 minutes", "une heure et vingt et une minutes"),
+        ("fr-FR", "21 000 personnes et 21 jours", "vingt et un mille personnes et vingt et un jours"),
+        // Two numbers side by side.
+        ("en-US", "from 1,000 200 came", "from one thousand two hundred came"),
+        ("de-DE", "10.000 100.000", "zehntausend hunderttausend"),
+        ("en-US", "1 000 000", "one million"),
         ("zh-CN", "第2个", "第二个"),
         // Money.
         ("en-US", "$1", "one dollar"),
         ("en-US", "$3.50 and $1.05", "three dollars and fifty cents and one dollar and five cents"),
+        ("en-US", "$1.01 and £0.01", "one dollar and one cent and zero pounds and one penny"),
+        ("pt-BR", "R$ 2,01", "dois reais e um centavo"),
         ("en-US", "$5 dollars", "five dollars"),
         ("en-US", "$5M dollars", "five million dollars"),
         ("en-US", "$2.50 dollars", "two dollars and fifty cents"),

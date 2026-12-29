@@ -257,9 +257,11 @@ fn language(text: &str, parts: Parts) -> Result<Language, String> {
     let runs = f.runs.take().map(|r| Runs::new(r, parts, classes.clone(), foreign.clone()).map(Box::new));
     let runs = runs.transpose()?;
     let mut numbers = f.numbers.take();
-    let mut signs = numbers.iter().flat_map(|n| n.before.iter().chain(&n.after[..]).chain(&n.after_digit[..]));
-    if let Some((k, _)) = signs.find(|x| x.1.is_empty()) {
-        return Err(format!("model numbers sign {k}: no template"));
+    if let Some(n) = &numbers {
+        let signs = n.before.iter().chain(&n.after[..]).chain(&n.after_digit[..]).map(|(k, x)| (k, x));
+        if let Some((k, _)) = signs.chain(&n.cents).find(|x| x.1.is_empty()) {
+            return Err(format!("model numbers sign {k}: no template"));
+        }
     }
     if let (Some(n), Some(r)) = (numbers.as_mut(), runs.as_deref())
         && matches!(r.codec, Codec::Text(_))

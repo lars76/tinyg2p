@@ -209,8 +209,8 @@ pub struct Numbers {
     dates: Vec<Date>,
     /// A word after a plain number, or "-" and its ending, to the rule set of the number ("": look at the next word).
     agree: FxHashMap<String, String>,
-    /// A money sign to the template of its cents.
-    cents: FxHashMap<String, Template>,
+    /// A money sign to the templates of its cents (other, then one).
+    pub cents: FxHashMap<String, Vec<Template>>,
     /// The words of a slash after an amount of money and of the unit after it (€/kg).
     per: Longest<String>,
     /// After signs that a digit follows, to their templates (1日3回: per day).
@@ -724,7 +724,11 @@ impl Numbers {
                 // The groups end the number: with more digits after them they are a phone number (449 805 4575).
                 let more =
                     s[e..].strip_prefix(x).is_some_and(|r| r.chars().take(4).filter(|&c| is_digit(c)).count() > 3);
-                if !(k == 3 && fits && !more || zero && (3..=4).contains(&k)) {
+                // A number with another group sign or a decimal sign is over (1,000 200), unless zeros follow (1.250 000).
+                let own = |c: char| is_digit(c) || self.group.contains(c) || self.decimal.contains(c);
+                let one = s[b + n..].starts_with(['0', '０'])
+                    || s[a..b].rsplit(|c| !own(c)).next().is_none_or(|n| n.chars().all(|c| is_digit(c) || c == x));
+                if !(k == 3 && fits && one && !more || zero && (3..=4).contains(&k)) {
                     return b;
                 }
             } else {
@@ -1219,7 +1223,10 @@ impl Numbers {
             let one = usize::from(v.int == 1);
             match f.parse::<u64>().ok()? {
                 0 => whole(one.max(single)),
-                n => Some(format!("{} {}", whole(one)?, self.fill(c, &[n])?)),
+                n => {
+                    let c = c.get(usize::from(n == 1)).unwrap_or(&c[0]);
+                    Some(format!("{} {}", whole(one)?, self.fill(c, &[n])?))
+                }
             }
         };
         let scale = self.scale_text(x);
