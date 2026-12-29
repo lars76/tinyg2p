@@ -396,7 +396,9 @@ impl Language {
         let (l, n) = (self.lower_key(target), self.lower_key(next));
         let listed = |l: &str| self.context.phrases.contains(&format!("{l} {n}"));
         listed(&l)
-            || l.rsplit_once('-').is_some_and(|(_, part)| self.context.tables[0].contains_key(part) && listed(part))
+            || l.rsplit_once('-').is_some_and(|(_, part)| {
+                self.context.tables.first().is_some_and(|t| t.contains_key(part)) && listed(part)
+            })
     }
 
     /// The host of lower-cased word w without its proclitic (qu'un gives un), else w.

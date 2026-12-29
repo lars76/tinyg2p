@@ -1,6 +1,6 @@
 //! Stage 8, output: the IPA table of a run model turns symbols into phones. It has rows "key TAB context TAB items".
 //! The context is empty, a character that must come next, or "<" and a character that must come before. Items are
-//! phones joined by spaces, and "+x" is a suffix. With the symbol codec every context is empty (runs.rs Symbols::new).
+//! phones joined by spaces, and "+x" is a suffix. The symbol codec takes no context.
 //! The text codec matches the table over the text of the run (Table::apply).
 
 use crate::model::load::{bounded, refuse};

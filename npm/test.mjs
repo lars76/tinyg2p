@@ -96,6 +96,7 @@ test("fromBytes takes a model gzipped or not, load rejects an unknown tag, k mus
     assert.throws(() => en.ipa(text), TypeError);
     assert.throws(() => en.read(text), TypeError);
   }
+  assert.throws(() => en.read("a", "3"), TypeError);
   // index.js writes MAX_K again, as the browser exports it before the WebAssembly module loads.
   const rust = readFileSync(new URL("../src/lib.rs", import.meta.url), "utf8");
   assert.equal(MAX_K, Number(rust.match(/pub const MAX_K: usize = (\d+);/)[1]));

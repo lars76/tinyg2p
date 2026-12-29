@@ -37,8 +37,8 @@ impl Drop for Core {
 #[pymethods]
 impl Core {
     #[new]
-    fn new(model: &[u8]) -> PyResult<Self> {
-        Ok(Core { reader: G2P::from_bytes(model)?, pid: std::process::id() })
+    fn new(py: Python<'_>, model: &[u8]) -> PyResult<Self> {
+        Ok(Core { reader: py.detach(|| G2P::from_bytes(model))?, pid: std::process::id() })
     }
 
     /// G2P::foreign.

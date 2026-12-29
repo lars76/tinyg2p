@@ -138,11 +138,14 @@ impl Language {
         }
     }
 
-    /// A word with a mark of joined_marks inside: the readings of the letters before and after the mark, but the last
+    /// A word with one mark of joined_marks inside: the readings of the letters before and after the mark, but the last
     /// phone before it and the first after it as in the word without the mark (것 kʌt, ‘것’이라고 kʌs’ilako). The mark is a
     /// phone of the reading. read leaves it out (text/mod.rs).
     fn inner_mark<M: Mode>(&self, m: &M, p: &Piece<'_>) -> Option<Step<M::R>> {
         let (before, mark, after) = self.at_mark(p.key.text)?;
+        if self.at_mark(after).is_some() {
+            return None;
+        }
         let whole = self.word(&format!("{before}{after}"));
         let whole: Vec<&str> = whole.phones().collect();
         let joined = |x: &[Packed]| {

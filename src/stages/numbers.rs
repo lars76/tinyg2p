@@ -339,7 +339,12 @@ impl Letters<'_> {
                 l.strip_suffix(w).is_some_and(|h| !w.starts_with(|c| self.glued(c)) || !h.ends_with(|c| self.glued(c)))
             }
         };
-        items.iter().map(AsRef::as_ref).filter(|w| !w.is_empty() && fits(w)).map(|w| sp + w.len()).max()
+        items
+            .iter()
+            .map(AsRef::as_ref)
+            .filter(|w| !w.is_empty() && fits(w))
+            .map(|w| (sp + w.len()).min(before.len()))
+            .max()
     }
 }
 
@@ -357,7 +362,7 @@ impl TryFrom<String> for Code {
     fn try_from(x: String) -> Result<Code, String> {
         let spot = |c: char| c == '#' || is_digit(c);
         let (a, b) = x.find(spot).zip(x.rfind(spot)).ok_or(format!("code {x:?}: no digit"))?;
-        Ok(Code { before: x[..a].into(), shape: x[a..=b].chars().collect(), after: x[b + 1..].into() })
+        Ok(Code { before: x[..a].into(), shape: x[a..=b].chars().collect(), after: x[b..].chars().skip(1).collect() })
     }
 }
 
@@ -1260,7 +1265,7 @@ impl Numbers {
                 return Some((a - m, b + n, format!("{head}{w}")));
             }
             // The rest of a row that starts with the sign takes its part of the row's reading (3月末).
-            if let Some((m, t)) = self.tail(k.len(), &after[n - k.len()..], x.letters) {
+            if let Some((m, t)) = self.tail(k.len(), &after[n.saturating_sub(k.len())..], x.letters) {
                 return Some((a, b + n + m, w + t));
             }
             return Some(self.kept_sign(x, n, k, w));

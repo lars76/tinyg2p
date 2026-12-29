@@ -21,8 +21,8 @@ use serde::Deserialize;
 use unicode_script::{Script, UnicodeScript};
 
 /// The top level of the model file. "" is the empty label, onset or string. A field without a comment is described at
-/// the same field of Language. Words may be in any normalization form, a letter key must be in that of the spelling
-/// section.
+/// the same field of Language. Words may be in any normalization form, a letter key counts only in that of the
+/// spelling section.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct File {
@@ -257,13 +257,16 @@ fn language(text: &str, parts: Parts) -> Result<Language, String> {
     let runs = f.runs.take().map(|r| Runs::new(r, parts, classes.clone(), foreign.clone()).map(Box::new));
     let runs = runs.transpose()?;
     let mut numbers = f.numbers.take();
+    let mut signs = numbers.iter().flat_map(|n| n.before.iter().chain(&n.after[..]).chain(&n.after_digit[..]));
+    if let Some((k, _)) = signs.find(|x| x.1.is_empty()) {
+        return Err(format!("model numbers sign {k}: no template"));
+    }
     if let (Some(n), Some(r)) = (numbers.as_mut(), runs.as_deref())
         && matches!(r.codec, Codec::Text(_))
     {
         n.add_tails(&r.rows);
     }
-    // The reader compares these with words in the model's form without joiners (Language::straight). A letter cannot
-    // change its form, so a letter key must be in it already.
+    // The reader compares these with words in the model's form without joiners (Language::straight).
     let mut exceptions = FxHashMap::default();
     for (w, [r]) in parts.table(f.exceptions, "exceptions", PHONES)? {
         exceptions.insert(unjoined(form, &w), packed(r)?);

@@ -88,11 +88,11 @@ pub(crate) fn letter_bits(w: &str) -> u64 {
     w.chars().fold(0, |m, c| m | 1 << (c as u32 % 64))
 }
 
-/// The lower-case word w with rules applied, in order.
+/// The lower-case word w with rules applied, in order, until it is far longer than any word of the reader.
 pub(crate) fn respelled(rules: &[Respell], mut w: String) -> String {
     let mut held = letter_bits(&w);
     for r in rules {
-        if r.letters & !held == 0 {
+        if r.letters & !held == 0 && w.len() <= 4 * crate::stages::scan::LONG {
             w = r.apply(w);
             held = letter_bits(&w);
         }

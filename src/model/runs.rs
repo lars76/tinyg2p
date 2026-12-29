@@ -5,7 +5,7 @@
 
 use crate::dist::Dist;
 use crate::model::Foreign;
-use crate::model::classes::{APOSTROPHE, Classes, RUN};
+use crate::model::classes::{Classes, RUN};
 use crate::model::load::{PHONES, Part, Parts, finite, refuse, unknown, varint};
 use crate::packed::{MAX, Packed};
 use crate::stages::decide::chain::{Chain, ChainFile};
@@ -310,6 +310,7 @@ impl Symbols {
 
 impl Runs {
     pub fn new(f: RunsFile, parts: Parts, cl: Arc<Classes>, foreign: Option<Arc<Foreign>>) -> Result<Runs, String> {
+        refuse(cl.edge_names.is_empty(), || "model runs: the classes section has no edges".into())?;
         let scale = Some(f.cost_scale).filter(|x| x.is_finite() && *x > 0.0).ok_or("model runs: bad cost_scale")?;
         let mut rows: FxHashMap<Box<str>, Row> = FxHashMap::default();
         let mut letters = Letters::default();
@@ -614,9 +615,8 @@ impl Runs {
         Some((self.symbols().and_then(|s| s.chars.get(&c)?.cost).unwrap_or(self.unknown), Link::Free.moves()))
     }
 
-    /// Read the run of cache key key: the phones of its words joined by the gap. A foreign word
-    /// is read by its model. A word without a reading stands as written, one without a
-    /// letter (・) with no gap on either side. Each other word goes to unit too, as its letter range and phones.
+    /// Read the run of cache key key: the phones of its words joined by the gap. A foreign word is read by its model. A
+    /// word without a reading stands as written, one without a letter (・) with no gap on either side. Each other word goes to unit too, as its letter range and phones.
     fn read_with(&self, key: &str, n: usize, mut unit: impl FnMut(usize, usize, Dist)) -> Packed {
         let (l, run, r, nums) = self.scan.parse_key(key);
         let mut gap = self.scan.joined(l);
@@ -624,8 +624,7 @@ impl Runs {
         if self.scan.cluster(run).is_none() {
             phones.extend(gap.then_some(Cow::Borrowed(GAP)));
             // An address stays as written.
-            let word = run.chars().all(|c| is_letter(c) || c == '-' || self.scan.classes.is(c, APOSTROPHE));
-            let other = self.foreign.as_ref().filter(|_| word).and_then(|x| x.reads(run));
+            let other = self.foreign.as_ref().and_then(|x| x.reads(run));
             match other.map(|x| x.foreign_word(run, n > 0)).filter(|x| !x.0.is_empty()) {
                 Some((read, p)) => {
                     phones.extend(read.phones().map(|p| Cow::Owned(p.to_string())));

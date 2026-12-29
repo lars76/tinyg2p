@@ -75,6 +75,9 @@ export class G2P {
   }
 
   read(text, k = 1) {
+    if (typeof k !== "number") {
+      throw new TypeError(`k must be a number, got ${typeof k}`);
+    }
     return JSON.parse(this.#live().read(string(text), k));
   }
 

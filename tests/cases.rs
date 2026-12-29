@@ -245,6 +245,22 @@ fn changed(change: impl FnOnce(&mut serde_json::Value)) -> Result<G2P, String> {
     G2P::from_bytes(&[serde_json::to_vec(&v).unwrap(), tail].concat()).map_err(|e| e.to_string())
 }
 
+/// Odd values of a model file give an error or a reading, and neither a panic nor an endless loop.
+#[test]
+fn odd_values_do_not_panic() {
+    use serde_json::json;
+    assert!(changed(|v| v["numbers"]["after"]["zork"] = json!([])).unwrap_err().contains("no template"));
+    let star = changed(|v| v["numbers"]["after"]["*"] = json!(["{} star"])).unwrap();
+    star.ipa("a 5* hotel");
+    changed(|v| v["numbers"]["before"][" zork"] = json!(["zork {}"])).unwrap().ipa("zork 5");
+    changed(|v| _ = v.as_object_mut().unwrap().remove("context")).unwrap().ipa("mother-in-law-like");
+    changed(|v| v["respell"] = json!(vec![["a", "aaa"]; 60])).unwrap().ipa("blackbananas");
+    changed(|v| v["joined_endings"] = json!(["a"])).unwrap().ipa(&"ba".repeat(60));
+    // A Latin word with many apostrophes and no model to read it.
+    let ko = G2P::from_bytes(&unpacked("ko-KR")).unwrap();
+    ko.ipa(&"a’".repeat(60));
+}
+
 /// A heteronyms section whose templates, features or weights do not fit together is an error, not a panic at the first
 /// such word.
 #[test]
