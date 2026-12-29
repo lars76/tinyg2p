@@ -5,17 +5,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-29
+
 ### Changed
-- English there is read by its sentence (Is there a problem?, He is there now).
-- Japanese reads & between two words as アンド (Weights & Biases).
 - French c'est links before a vowel (c'est important).
+- Japanese 良い is read ii, and & between two words アンド.
+- Birth-year generations in Mandarin and Cantonese are read digit by digit (80后, 90後).
 
 ### Fixed
-- Fewer wrong readings of characters and words with several readings in Mandarin, Cantonese and Japanese.
-- Korean words across a closing quote (‘것’이라고) and scores (5점).
-- British ʌ and ɜː in the unstressed part of a word (peanut, expertise).
-- Numbers and abbreviations: 2016/17, 18ten, 23h30, 2a edizione, 3∶1, il Pd.
-- Single words in all languages, and French links inside hyphen words (Nations-Unies).
+- Fewer wrong readings of words with several readings in most languages (nach Spielende, eu almoço, English there).
+- Japanese numbers in kanji with a counter (九十分, 何百人).
+- Korean tense sounds after verb stems (머리를 감기) and links across a closing quote.
+- British vowels and stress (peanut, expertise, massage).
+- Numbers and abbreviations (2016/17, 23h30, 2a edizione, 3∶1).
 
 ## [0.3.0] - 2026-12-26
 
@@ -74,7 +76,8 @@ for JavaScript and Rust. Python code only breaks if it uses `Word` as a 4-tuple.
 
 First release: German, English, French and Spanish.
 
-[Unreleased]: https://github.com/lars76/tinyg2p/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/lars76/tinyg2p/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/lars76/tinyg2p/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/lars76/tinyg2p/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/lars76/tinyg2p/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/lars76/tinyg2p/releases/tag/v0.1.0

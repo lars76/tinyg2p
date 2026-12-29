@@ -16,7 +16,7 @@ cargo add tinyg2p --features models
 - npm: browsers and Node 20.19 or newer, through WebAssembly. Vite 8 and webpack 5 bundle it as is. Older Vite needs
   `optimizeDeps: { exclude: ["tinyg2p"] }`. With esbuild or Rollup, copy `node_modules/tinyg2p/pkg` and `models` next
   to the bundle.
-- Rust 1.88 or newer. The feature `models` puts the models into the binary (4.4 MB).
+- Rust 1.88 or newer. The feature `models` puts the models into the binary (4.5 MB).
 
 ## Use
 
@@ -87,17 +87,17 @@ for a in &word.alternatives {
 
 | Tag | Variety | Model | Exception words | Load |
 |---|---|---|---|---|
-| `de-DE` | Standard German | 285 kB | 5,807 | 17 ms |
+| `de-DE` | Standard German | 286 kB | 5,807 | 17 ms |
 | `en-US` | General American | 371 kB | 7,505 | 21 ms |
-| `en-GB` | Standard Southern British | 379 kB | 7,689 | 21 ms |
-| `fr-FR` | Parisian standard | 122 kB | 4,043 | 7.1 ms |
-| `es-ES` | Castilian Spanish | 47 kB | 2,782 | 2.9 ms |
-| `it-IT` | Standard Italian (DiPI, modern) | 99 kB | 4,618 | 5.7 ms |
-| `pt-BR` | General Brazilian Portuguese | 76 kB | 2,905 | 4.7 ms |
-| `ko-KR` | Standard Korean (표준 발음법) | 74 kB | 1,410 | 27 ms |
+| `en-GB` | Standard Southern British | 379 kB | 7,743 | 21 ms |
+| `fr-FR` | Parisian standard | 124 kB | 4,047 | 7.1 ms |
+| `es-ES` | Castilian Spanish | 47 kB | 2,779 | 2.9 ms |
+| `it-IT` | Standard Italian (DiPI, modern) | 100 kB | 4,633 | 5.7 ms |
+| `pt-BR` | General Brazilian Portuguese | 80 kB | 2,905 | 4.7 ms |
+| `ko-KR` | Standard Korean (표준 발음법) | 77 kB | 1,396 | 27 ms |
 | `zh-CN` | Standard Mandarin (普通话) | 890 kB | none | 62 ms |
 | `yue-HK` | Hong Kong Cantonese | 663 kB | none | 67 ms |
-| `ja-JP` | Standard Japanese (Tokyo) | 1,471 kB | none | 290 ms |
+| `ja-JP` | Standard Japanese (Tokyo) | 1,475 kB | none | 290 ms |
 
 Exception words are read from a list instead of the model. Mandarin, Cantonese and Japanese read every word from a list.
 Load is the time of the first `G2P(lang)` in a new Python process on an AMD Ryzen 9 8945HS.
@@ -116,7 +116,7 @@ notation are not counted.
 
 | | de-DE | en-US | en-GB | fr-FR | es-ES | it-IT | pt-BR | ko-KR | zh-CN | yue-HK | ja-JP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| tinyg2p | **1.72** | **1.31** | **1.25** | **0.85** | **0.61** | **1.17** | **0.87** | **0.48** | **0.61** | **1.36** | **0.65** |
+| tinyg2p | **1.72** | **1.31** | **1.25** | **0.85** | **0.61** | **1.17** | **0.87** | **0.48** | **0.61** | **1.36** | **0.64** |
 | pyopenjtalk-plus |  |  |  |  |  |  |  |  |  |  | 0.83 |
 | pyopenjtalk |  |  |  |  |  |  |  |  |  |  | 1.22 |
 | ToJyutping |  |  |  |  |  |  |  |  |  | 1.95 |  |

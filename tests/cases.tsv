@@ -2183,7 +2183,7 @@ pt-BR	O MDS falou com Blair, com máxima de 37°.	u ẽmideˈɛsi faˈlow kõ ˈ
 yue-HK	會議太平，佢參選。	wui˨ji˩˧ tʰai˧pʰiŋ˨˩，kʰɵy˩˧ tsʰam˥syn˧˥。
 yue-HK	請大家聽日留言。	tsʰiŋ˧˥ tai˨ka˥ tʰiŋ˥jɐt˨ lɐu˨˩jin˨˩。
 yue-HK	真係咁容易就明。	tsɐn˥hɐi˨ kɐm˧ juŋ˨˩ji˨ tsɐu˨ miŋ˨˩。
-yue-HK	數不清嘅星星。	sou˧˥ pɐt˥ tsʰiŋ˥ kɛ˧ siŋ˥siŋ˥。
+yue-HK	數不清嘅星星。	sou˧˥pɐt˥tsʰiŋ˥ kɛ˧ siŋ˥siŋ˥。
 yue-HK	一個國際體育會。	jɐt˥kɔ˧ kʷɔk˧tsɐi˧ tʰɐi˧˥juk˨ wui˧˥。
 yue-HK	胡錫進學生時期飲錫蘭紅茶。	wu˨˩ sɛk˧ tsɵn˧ hɔk˨saŋ˥ si˨˩kʰei˨˩ jɐm˧˥ sɛk˧ lan˨˩ huŋ˨˩tsʰa˨˩。
 fr-FR	Trois startups, des zoos et des agendas.	tʁwa staʁtœp, de zo e dez aʒɛ̃da.
@@ -2261,6 +2261,16 @@ ja-JP	お腹が空いたの？席が空いた。	onaka ɡa sɯi ta no？seki ɡa
 ja-JP	買うと得するよ。説得する。	kaɯ to tokɯsɯɾɯ jo。settokɯ sɯɾɯ。
 ja-JP	サイバー攻撃を受けた。	saibaːkoːɡeki o ɯke ta。
 ja-JP	愛しの君と100均へ	itoɕino kimi to çakkiɴ e
+ja-JP	男より女の方が強い。方々にお知らせします。	otoko joɾi oɴna no hoː ɡa tsɯjoi。kataɡata ɲi o ɕiɾase ɕi masɯ。
+ja-JP	大人気ない。大人気の歌手。	otonaɡenai。daiɲiɴki no kaɕɯ。
+ja-JP	次の表を見る。表に出る。	tsɯɡi no çoː o miɾɯ。omote ɲi deɾɯ。
+ja-JP	札を貼る。千円札を一枚。財布に札が三枚ある。	ɸɯda o haɾɯ。seɴeɴsatsɯ o itɕimai。saiɸɯ ɲi satsɯ ɡa saɴmai aɾɯ。
+ja-JP	値が上がる。変数の値を求める。	ne ɡa aɡaɾɯ。heɴsɯː no atai o motomeɾɯ。
+ja-JP	開いた窓。本を開いた。	ai ta mado。hoɴ o çiɾai ta。
+ja-JP	1日に3回飲む。5月1日に3人来た。	itɕiɲitɕi ɲi saɴkai nomɯ。ɡoɡatsɯtsɯitatɕi ɲi saɴɲiɴ kita。
+ja-JP	八分かかる。腹八分。七分丈。	happɯɴ kakaɾɯ。haɾa hatɕibɯ。ɕitɕibɯtake。
+ja-JP	犬の糞。的があったら撃つ。身体を大事にする。身体検査。	inɯ no ɸɯɴ。mato ɡa at taɾa ɯtsɯ。kaɾada o daidʑi ɲi sɯɾɯ。ɕiɴtai keɴsa。
+ja-JP	休ませてください。電池切れだ。何時ごろですか。	jasɯmase te kɯdasai。deɴtɕi ɡiɾe da。naɴdʑiɡoɾo desɯ ka。
 # Cantonese: 擬 ji5, 友 jau5 in names and jau2 as a fellow, 地 dei2 after a doubled adjective.
 yue-HK	模擬考試	mou˨˩ji˩˧ hau˧˥si˩˧
 yue-HK	陳友仁出席，你班友喺度	tsʰɐn˨˩ jɐu˩˧ jɐn˨˩ tsʰɵt˥tsik˨，nei˩˧ pan˥jɐu˧˥ hɐi˧˥tou˨
@@ -2291,3 +2301,65 @@ yue-HK	呢個方法既安全又容易。	ni˥ kɔ˧ fɔŋ˥fat˧ kei˧ ɔn˥tsʰ
 yue-HK	我想當醫生。	ŋɔ˩˧ sœŋ˧˥ tɔŋ˥ ji˥sɐŋ˥。
 yue-HK	你講既嘢好為食。	nei˩˧ kɔŋ˧˥ kɛ˧ jɛ˩˧ hou˧˥ wɐi˨sik˨。
 yue-HK	唔好浪費，修訂咗。	m̩˨˩hou˧˥ lɔŋ˨fɐi˧，sɐu˥tiŋ˧ tsɔ˧˥。
+# Numbers in kanji with a counter, fractions, 何百 and 何千.
+ja-JP	授業は九十分です。六十分後に着く。	dʑɯɡjoː wa kjɯːdʑɯppɯɴ desɯ。ɾokɯdʑɯppɯɴ ɡo ɲi tsɯkɯ。
+ja-JP	四分の三と六分の一。十二分後、七分間。	joɴbɯɴnosaɴ to ɾokɯbɯɴnoitɕi。dʑɯːɲiɸɯɴ ɡo、nanaɸɯɴkaɴ。
+ja-JP	何百人も並び、何千年も続く。何百回も。	naɴbjakɯɲiɴ mo naɾabi、naɴdzeɴneɴ mo tsɯdzɯkɯ。naɴbjakkai mo。
+ja-JP	一ヶ月と約一週間。一か所、十か月。	ikkaɡetsɯ to jakɯ iɕɕɯːkaɴ。ikkaɕo、dʑɯkkaɡetsɯ。
+ja-JP	八匹の犬と千匹の羊。三羽の鳥。	happiki no inɯ to seɴbiki no çitsɯdʑi。saɴwa no toɾi。
+ja-JP	一曲目と六人目。何人目ですか。	ikkjokɯme to ɾokɯɲiɴme。naɴɲiɴme desɯ ka。
+ja-JP	世界三位、百名、三世、三位一体。	sekai saɴi、çakɯmeː、saɴseː、saɴmiittai。
+ja-JP	何十日も数十種類を。十二分に。	naɴdʑɯːɲitɕi mo sɯː dʑɯɕɕɯɾɯi o。dʑɯːɲibɯɴ ɲi。
+# Tense endings after verb stems in ㄴ and ㅁ, not in nouns and causatives. 잘 from 자다. Native numbers before counters.
+ko-KR	머리를 감기 싫다, 감기 걸렸다	mʌlilɯl kamk͈i siltʰa, kamki kʌlljʌtt͈a
+ko-KR	운동화를 신자, 천주교 신자	untoŋhwalɯl sint͈ɕa, tɕʰʌntɕukjo sintɕa
+ko-KR	아기를 안도록, 안도의 한숨	akilɯl ant͈olok, antoɰi hansum
+ko-KR	굶기면 안 돼, 담고자 한다, 참고자료	kumkimjʌn an twɛ, tamk͈otɕa hanta, tɕʰamkotɕaljo
+ko-KR	나무 심기 행사, 불편한 심기	namu simk͈i hɛŋsa, pulpʰjʌnhan simki
+ko-KR	잘 시간이다, 잘 지내	tɕal s͈ikanita, tɕal tɕinɛ
+ko-KR	책 3권을, 180도, 십 리를	tɕʰɛk s͈ekwʌnɯl, pɛkpʰals͈ipt͈o, sim nilɯl
+ko-KR	상장을 받았다, 상장을 추진한다	saŋt͈ɕaŋɯl patatt͈a, saŋtɕaŋɯl tɕʰutɕinhanta
+# Words with two readings that the words beside them decide.
+de-DE	Kurz nach Spielende gab es Streit, denn zwei Spielende fehlten. Das spielende Kind lacht.	ˈkʊʁts naːx ˈʃpiːlɛndə ˈɡaːp ɛs ˈʃtʁaɪt, dɛn ˈtsvaɪ ˈʃpiːləndə ˈfeːltən. das ˈʃpiːləndə ˈkɪnt ˈlaxt.
+de-DE	Die beiden Montage waren frei, aber die Montage der Regale dauerte lange.	diː ˈbaɪdən ˈmoːntaːɡə vaːʁən ˈfʁaɪ, aːbɐ diː mɔnˈtaːʒə deːɐ ʁeˈɡaːlə ˈdaʊɐtə ˈlaŋə.
+de-DE	Er will mit dem Boot ans andere Ufer übersetzen und dort Briefe übersetzen.	eːɐ vɪl mɪt deːm ˈboːt ans ˈandəʁə ˈuːfɐ ˈyːbɐzɛtsən ʊnt ˈdɔʁt ˈbʁiːfə yːbɐˈzɛtsən.
+it-IT	Mio nonno legge il giornale, ma la legge è chiara. Adesso affetto il pane con affetto.	ˈmio ˈnɔnno ˈlɛddʒe il dʒorˈnale, ma la ˈleddʒe ˈɛ ˈkjara. aˈdɛsso afˈfetto il ˈpane kon afˈfɛtto.
+it-IT	Capitano tutte a me, disse il capitano. Se ne accorse e accorse subito con l'accetta. Lei non l'accetta.	ˈkapitano ˈtutte a ˈme, ˈdisse il kapiˈtano. se ne akˈkɔrse e akˈkorse ˈsubito kon latˈtʃetta. ˈlɛj non latˈtʃɛtta.
+fr-FR	Il coupe les fils, puis ces fils électriques. Ses fils et les fils de Paul dorment.	il kup le fil, pɥi se fil elɛktʁik. se fis e le fis də pɔl dɔʁm.
+fr-FR	Il faut deux vis pour ces vis, mais je vis ici.	il fo dø vis puʁ se vis, mɛ ʒə vi isi.
+fr-FR	Hier nous inventions des jeux, et nous mentions souvent. Les inventions et les mentions sont utiles.	jɛʁ nuz ɛ̃vɑ̃tjɔ̃ de ʒø, e nu mɑ̃tjɔ̃ suvɑ̃. lez ɛ̃vɑ̃sjɔ̃ e le mɑ̃sjɔ̃ sɔ̃ ytil.
+# The first person of a verb has the open vowel, the noun the closed one.
+pt-BR	Eu tempero a carne, nunca almoço cedo e publico o texto.	ˈew tẽˈpɛɾu a ˈkaʁni, ˈnũkɐ awˈmɔsu ˈsedu i puˈbliku u ˈtestu.
+pt-BR	O governo e o posto pedem apoio.	u ɡoˈveʁnu i u ˈpostu ˈpɛdẽj aˈpoju.
+# Loans keep the British stress and vowels.
+en-GB	The asthmatic boy ate courgettes after a massage.	ði æsˈmætɪk ˈbɔɪ ˈeɪt kɔːˈʒɛts ˈɑːftəɹ ə ˈmæsɑːʒ.
+en-GB	A chauffeur in chiffon brought croissants.	ə ˈʃəʊfəɹ ɪn ˈʃɪfɒn ˈbɹɔːt ˈkwɑːsɒŋz.
+fr-FR	Un cake et un cheesecake.	ɛ̃ kɛk e ɛ̃ tʃizkɛk.
+es-ES	Dos gigabytes y un kilobyte.	ˈdos xiɡaˈbajts i ˈun kiloˈbajt.
+# Birth-year generations digit by digit, counts as numbers. 得 dé, 单 the surname, 假 leave, 地 after an adverb.
+zh-CN	80后90后都喜欢。	pa˥ liŋ˧˥ xou˥˩ tɕjou˨˩˦ liŋ˧˥ xou˥˩ tou˥ ɕi˨˩˦xwan。
+zh-CN	第80分钟后他进球了。	ti˥˩ pa˥ʂɨ˧˥ fən˥ʈʂʊŋ˥ xou˥˩ tʰa˥ tɕin˥˩tɕʰjou˧˥ lɤ。
+yue-HK	佢係90後，唔係80後。	kʰɵy˩˧ hɐi˨ kɐu˧˥liŋ˨˩hɐu˨，m̩˨˩hɐi˨ pat˧ liŋ˨˩ hɐu˨。
+zh-CN	单老师请了三天假。	ʂan˥˩ lau˨˩˦ʂɨ˥ tɕʰiŋ˨˩˦ lɤ san˥ tʰjɛn˥ tɕja˥˩。
+zh-CN	雨不停地下，地下有水。	y˨˩˦ pu˥˩tʰiŋ˧˥ tɤɕja˥˩，ti˥˩ɕja˥˩ jou˧˥ ʂwei˨˩˦。
+zh-CN	飞机上载有一百名乘客，他上载了照片。	fei˥tɕi˥ ʂaŋ˥˩tsai˥˩ jou˨˩˦ i˥˩ pai˨˩˦ miŋ˧˥ ʈʂʰəŋ˧˥kʰɤ˥˩，tʰa˥ ʂaŋ˥˩tsai˨˩˦ lɤ ʈʂau˥˩pʰjɛn˥˩。
+zh-CN	80、90后都来了。	pa˥ liŋ˧˥ tɕjou˨˩˦ liŋ˧˥ xou˥˩ tou˥ lai˧˥ lɤ。
+zh-CN	小心切到手。	ɕjau˨˩˦ ɕin˥tɕʰje˥ tau˥˩ʂou˨˩˦。
+yue-HK	曾先生曾經去過日本。	tsɐŋ˥sin˥saŋ˥ tsʰɐŋ˨˩kiŋ˥ hɵy˧ kʷɔ˧ jɐt˨pun˧˥。
+yue-HK	我請咗2日假。	ŋɔ˩˧ tsʰɛŋ˧˥ tsɔ˧˥ lœŋ˩˧ jɐt˨ ka˧。
+yue-HK	5月2日假期。	ŋ̍˩˧jyt˨ ji˨ jɐt˨ ka˧kʰei˨˩。
+yue-HK	醫生幫我量血壓。	ji˥sɐŋ˥ pɔŋ˥ ŋɔ˩˧ lœŋ˨˩hyt˧at˧。
+zh-CN	他考试得了满分，还得了冠军。这还得了！	tʰa˥ kʰau˨˩˦ʂɨ˥˩ tɤ˧˥ lɤ man˨˩˦fən˥，xai˧˥ tɤ˧˥ lɤ kwan˥˩tɕyn˥。ʈʂɤ˥˩ xai˧˥ tɤ˧˥ ljau˨˩˦！
+it-IT	Le misure imposte dal governo, un'imposta sul reddito. Il governo l'accetta.	le miˈzure imˈposte dal ɡoˈvɛrno, unimˈpɔsta sul ˈrɛddito. il ɡoˈvɛrno latˈtʃɛtta.
+fr-FR	Patrick Roy et le roi.	patʁik ʁwa e lə ʁwa.
+# Words that changed with the numbers and labels: the day after a month word, minutes, counters, 開い, 仲間内, names.
+ja-JP	今月1日に5人、1日に3回、4月1日に3人。	koɴɡetsɯ tsɯitatɕi ɲi ɡoɲiɴ、itɕiɲitɕi ɲi saɴkai、ɕiɡatsɯtsɯitatɕi ɲi saɴɲiɴ。
+ja-JP	四月一日付で、一日付き合う。	ɕiɡatsɯ tsɯitatɕidzɯke de、itɕiɲitɕi tsɯkiaɯ。
+ja-JP	徒歩十分です。それで十分です。約十二分、十二分に。	toho dʑɯppɯɴ desɯ。soɾede dʑɯːbɯɴ desɯ。jakɯ dʑɯːɲiɸɯɴ、dʑɯːɲibɯɴ ɲi。
+ja-JP	三十八度五分の熱。七着目と八敗、六か国語。	saɴdʑɯːhatɕido ɡobɯ no netsɯ。nanatɕakɯme to happai、ɾokkakokɯɡo。
+ja-JP	市が毎年開いている祭り。窓が開いている。口を開いてしまう。	ɕi ɡa maitoɕi çiɾai te iɾɯ matsɯɾi。mado ɡa ai te iɾɯ。kɯtɕi o çiɾai te ɕimaɯ。
+ja-JP	仲間内で、立花は石川一家と江南市へ。百分点。	nakamaɯtɕi de、tatɕibana wa iɕikawa ikka to koːnaɴ ɕi e。çakɯbɯɴteɴ。
+yue-HK	唔係呀嘛？喜樂嘅心。	m̩˨˩hɐi˨a˧ma˩˧？hei˧˥lɔk˨ kɛ˧ sɐm˥。
+yue-HK	5月1日同2日假期。我請咗2日假。	ŋ̍˩˧jyt˨ jɐt˥jɐt˨ tʰuŋ˨˩ ji˨ jɐt˨ ka˧kʰei˨˩。ŋɔ˩˧ tsʰɛŋ˧˥ tsɔ˧˥ lœŋ˩˧ jɐt˨ ka˧。
+yue-HK	80、90後都鍾意。	pat˧ liŋ˨˩ kɐu˧˥liŋ˨˩hɐu˨ tou˥ tsuŋ˥ji˧。
+ja-JP	多くの方と他の方の意見。元の方がいい。	oːkɯnokata to hokano kata no ikeɴ。moto no hoː ɡa ii。
