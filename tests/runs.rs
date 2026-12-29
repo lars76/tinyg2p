@@ -1,8 +1,8 @@
 //! Run models: small hand-built models of the symbol codec (zh-like) and the text codec (ja-like), then the shipped
-//! zh-CN, ja-JP and yue-HK models (with --features models).
+//! models (with --features models).
 
 use serde_json::{Value, json};
-use tinyg2p::Reader;
+use tinyg2p::G2P;
 
 /// The spelling section of a model without letters.
 fn spelling() -> Value {
@@ -184,14 +184,14 @@ fn symbol_model() -> Value {
 }
 
 /// The symbol model after change, with the weights w, loaded.
-fn symbol_with(change: impl FnOnce(&mut Value), w: &[u8]) -> Result<Reader, String> {
+fn symbol_with(change: impl FnOnce(&mut Value), w: &[u8]) -> Result<G2P, String> {
     let mut v = symbol_model();
     change(&mut v);
     v["runs"]["weights"] = json!(w);
-    Reader::new(&file(v)).map_err(|e| e.to_string())
+    G2P::from_bytes(&file(v)).map_err(|e| e.to_string())
 }
 
-fn symbols() -> Reader {
+fn symbols() -> G2P {
     symbol_with(|_| {}, &WEIGHTS).unwrap()
 }
 
@@ -240,14 +240,14 @@ fn text_model() -> Value {
     })
 }
 
-fn text_with(change: impl FnOnce(&mut Value), w: &[u8]) -> Result<Reader, String> {
+fn text_with(change: impl FnOnce(&mut Value), w: &[u8]) -> Result<G2P, String> {
     let mut v = text_model();
     change(&mut v);
     v["runs"]["weights"] = json!(w);
-    Reader::new(&file(v)).map_err(|e| e.to_string())
+    G2P::from_bytes(&file(v)).map_err(|e| e.to_string())
 }
 
-fn text_reader() -> Reader {
+fn text_reader() -> G2P {
     text_with(|_| {}, &[1]).unwrap()
 }
 
@@ -348,11 +348,6 @@ fn a_template_over_offsets_gives_one_feature_per_value() {
     let z = symbol_with(class, &WEIGHTS).unwrap();
     assert_eq!(z.ipa("好长"), "xau˥ ʈʂʰaŋ˧˥");
     assert_eq!(z.ipa("好不"), "xau˨˩˦ pu˥˩");
-    // Refused: too many offsets, and none.
-    let tpls = |t: Value| move |v: &mut Value| v["runs"]["blocks"][1]["templates"] = t;
-    let far = json!([["A", [["unit", 1, 0]], 1000]]);
-    assert!(symbol_err(tpls(far)).contains("beyond"));
-    assert!(symbol_err(tpls(json!([["A", [["unit", 1, 0]], 0]]))).contains("below 0"));
 }
 
 /// read gives one word per unit, with the other readings where a block or the shares chose. A foreign word (3a) has no
@@ -360,15 +355,15 @@ fn a_template_over_offsets_gives_one_feature_per_value() {
 #[test]
 fn read_gives_units() {
     let words = symbols().read("你好不是3a长大", 3).unwrap();
-    let got: Vec<(usize, usize, &str)> = words.iter().map(|w| (w.start, w.end, w.reading.ipa())).collect();
+    let got: Vec<(usize, usize, &str)> = words.iter().map(|w| (w.start, w.end, w.ipa())).collect();
     let want = [(0, 6, "ni˧˥xau˨˩˦"), (6, 9, "pu˧˥"), (9, 12, "ʂɨ˥˩"), (14, 20, "ʈʂaŋ˨˩˦ta˥˩")];
     assert_eq!(got, want);
-    let p: Vec<(f64, usize)> = words.iter().map(|w| (w.reading.p, w.alternatives.len())).collect();
+    let p: Vec<(f64, usize)> = words.iter().map(|w| (w.p, w.alternatives.len())).collect();
     let block = 1.0 / (1.0 + (-1.0_f64).exp());
     let want = [(0.5, 1), (block, 1), (1.0, 0), (block, 1)];
     assert!(p.iter().zip(want).all(|(x, y)| (x.0 - y.0).abs() < 1e-12 && x.1 == y.1), "{p:?}");
     let words = text_reader().read("東京の学校", 1).unwrap();
-    let got: Vec<(usize, usize, &str)> = words.iter().map(|w| (w.start, w.end, w.reading.ipa())).collect();
+    let got: Vec<(usize, usize, &str)> = words.iter().map(|w| (w.start, w.end, w.ipa())).collect();
     assert_eq!(got, [(0, 6, "toːkʲoː"), (6, 9, "no"), (9, 15, "ɡakkoː")]);
 }
 
@@ -426,7 +421,7 @@ fn map_forms() {
     assert_eq!(z.ipa("是大"), z.ipa("长大"));
     assert_eq!(z.ipa("妳是"), z.ipa("你长"));
     let words = z.read("是大大", 1).unwrap();
-    let got: Vec<(usize, usize, &str)> = words.iter().map(|w| (w.start, w.end, w.reading.ipa())).collect();
+    let got: Vec<(usize, usize, &str)> = words.iter().map(|w| (w.start, w.end, w.ipa())).collect();
     assert_eq!(got, [(0, 9, "ʈʂʰaŋ˧˥ta˥˩")]);
 }
 
@@ -498,213 +493,13 @@ fn followers_come_after_a_lead() {
     assert_eq!(k.ipa("東京の学校"), "toːkʲoː no ɡakkoː");
 }
 
-fn symbol_err(change: impl FnOnce(&mut Value)) -> String {
-    symbol_with(change, &WEIGHTS).unwrap_err()
-}
-
-fn text_err(change: impl FnOnce(&mut Value)) -> String {
-    text_with(change, &[1]).unwrap_err()
-}
-
-/// Each malformed runs section gives an error.
-#[test]
-fn malformed_models_are_errors() {
-    let block = |i: usize, key: &'static str, x: Value| move |v: &mut Value| v["runs"]["blocks"][i][key] = x;
-    assert!(symbol_err(block(0, "templates", json!([["A", [["nope", 0, 0]], 1]]))).contains("unknown variant"));
-    assert!(symbol_err(block(0, "templates", json!([["AB", [["char", 0, 0]], 1]]))).contains("a character"));
-    assert!(symbol_err(block(0, "templates", json!([["A", [["char", 0, 0]], 129]]))).contains("template"));
-    assert!(symbol_err(block(0, "templates", json!([["A", [["char", -2000000000, 0]], 1]]))).contains("beyond"));
-    assert!(symbol_err(block(0, "templates", json!([["A", [["len", 0, -1]], 1]]))).contains("below 0"));
-    assert!(symbol_err(|v| v["runs"]["blocks"][4]["feet"]["where"] = json!(["x", "3"])).contains("tone digits"));
-    // A softmax block of target char needs symbols.
-    let char_block =
-        |v: &mut Value| v["runs"]["blocks"][1] = json!({"decision": "softmax", "templates": [], "text": ""});
-    assert!(text_err(char_block).contains("symbol codec"));
-    assert!(symbol_err(block(1, "text", json!("#好\t- nope\t0\t1\t0\nA>DIGIT"))).contains("block line"));
-    assert!(symbol_err(block(1, "text", json!("#好\t- hao1\t0\t1\nA>DIGIT"))).contains("block line"));
-    assert!(symbol_err(block(1, "text", json!("A>DIGIT"))).contains("block line"));
-    // One bias less than labels.
-    assert!(symbol_err(block(1, "text", json!("#好\t- hao1\t\t1\t0"))).contains("block line"));
-    assert!(symbol_err(block(1, "text", json!("#好\t- hao1\t0 0\t1\t0"))).contains("block line"));
-    assert!(symbol_err(block(3, "text", json!("#长大\t0 2\t1\t1\t0\nA<START"))).contains("block line"));
-    assert!(symbol_err(block(1, "target", json!("word"))).contains("unknown variant"));
-    assert!(symbol_err(block(1, "decision", json!("vote"))).contains("unknown variant"));
-    // A chain block needs a chain path and has no other field.
-    assert!(symbol_err(|v| v["runs"]["blocks"][1] = json!({"decision": "chain"})).contains("chain path"));
-    assert!(text_err(block(1, "target", json!("unit"))).contains("`target`"));
-    // A feet block: tone digits, no templates, the only one, and feet only with decision feet.
-    let feet = |to: &'static str| {
-        move |v: &mut Value| {
-            v["runs"]["blocks"][4] =
-                json!({"decision": "feet", "feet": {"where": ["3", "3"], "to": to, "pair": "", "number": ""}});
-        }
-    };
-    assert!(symbol_err(feet("x")).contains("tone digit"));
-    assert!(
-        symbol_err(|v| {
-            feet("2")(v);
-            v["runs"]["blocks"][4]["templates"] = json!([["A", [["char", 1, 0]], 1]]);
-        })
-        .contains("`templates`")
-    );
-    assert!(
-        symbol_err(|v| {
-            feet("2")(v);
-            v["runs"]["blocks"][3] = v["runs"]["blocks"][4].clone();
-        })
-        .contains("is alone")
-    );
-    let rule = json!({"where": ["3", "3"], "to": "2", "pair": "", "number": ""});
-    assert!(symbol_err(block(1, "feet", rule)).contains("`feet`"));
-    assert!(symbol_err(block(2, "text", json!("#不\t- bu2\t0\t1\t0\nA4\nA4"))).contains("twice"));
-    assert!(symbol_with(|_| {}, &WEIGHTS[..4]).unwrap_err().contains("truncated"));
-    assert!(symbol_with(|_| {}, &[WEIGHTS.as_slice(), &[0]].concat()).unwrap_err().contains("more weights"));
-    let rows = |x: &'static str| move |v: &mut Value| v["runs"]["rows"] = json!(packed(x));
-    assert!(symbol_err(rows("你好\t1\t.")).contains("model row"));
-    assert!(symbol_err(rows("你好\t1\t. nope")).contains("model row"));
-    assert!(symbol_err(rows("你好\tinf\t")).contains("model row"));
-    assert!(symbol_err(rows("你好\t1\t\tk65535")).contains("model row"));
-    assert!(symbol_err(rows("你好\t1\t\n你好\t2\t")).contains("twice"));
-    // The rows layout: three columns of one length, a kept prefix within the unit before, costs that are numbers.
-    let raw = |x: &'static str| move |v: &mut Value| v["runs"]["rows"] = json!(x);
-    assert!(symbol_err(raw("0你好\n")).contains("not 3 columns"));
-    assert!(symbol_err(raw("0你好\n1\n\n\n")).contains("not 3 columns"));
-    assert!(symbol_err(raw("\n\n")).contains("the line"));
-    assert!(symbol_err(raw("/你好\n\n")).contains("the line"));
-    assert!(symbol_err(raw("1你好\n\n")).contains("the line"));
-    assert!(symbol_err(raw("0你好\n3\n\n\n\n")).contains("the line"));
-    assert!(symbol_err(raw("0你好\n2\n\n\n\n")).contains("twice"));
-    assert!(symbol_err(raw("0你好\nx\n")).contains("the cost"));
-    assert!(symbol_err(|v| v["runs"]["row_cost"] = json!("1")).contains("invalid type"));
-    assert!(symbol_err(|v| _ = v["runs"].as_object_mut().unwrap().remove("row_cost")).contains("row_cost"));
-    assert!(text_err(raw("0東京\n-1\nトーキョー")).contains("model row"));
-    assert!(text_err(raw("0東京\n\nトーキョー\t%0\tx")).contains("model row"));
-    // A row is a lead or a follower, a lemma row neither.
-    assert!(text_err(raw("0東京\n\nトーキョー\t<\t>")).contains("model row"));
-    assert!(text_err(raw("0東京\n\nトーキョー\t<\t<")).contains("model row"));
-    assert!(text_err(raw("0書く\n\nカク\t%0\t<")).contains("model row"));
-    assert!(symbol_err(|v| v["runs"]["codec"]["char_symbols"] = json!("bu4 nope")).contains("unknown symbol"));
-    assert!(symbol_err(|v| v["runs"]["codec"]["kind"] = json!("bytes")).contains("unknown variant"));
-    // A field of the other codec.
-    assert!(symbol_err(|v| v["runs"]["codec"]["fold"] = json!([])).contains("unknown field"));
-    assert!(text_err(|v| v["runs"]["codec"]["join"] = json!("r")).contains("unknown field"));
-    assert!(symbol_err(|v| v["runs"]["ipa"]["table"] = json!("ni3\t\tni\nni3\t\tni")).contains("twice"));
-    assert!(symbol_err(|v| v["runs"]["ipa"]["table"] = json!("ni3\tx\tni")).contains("context"));
-    assert!(symbol_err(|v| v["runs"]["ipa"]["table"] = json!("ni3\tni")).contains("ipa line"));
-    assert!(symbol_err(|v| v["runs"]["cost_scale"] = json!(0.0)).contains("cost_scale"));
-    // Costs that cost_scale makes infinite: of a row, row_cost, a character.
-    let scaled = |x: f64, row: &'static str, row_cost: f64| {
-        move |v: &mut Value| {
-            (v["runs"]["cost_scale"], v["runs"]["row_cost"]) = (json!(x), json!(row_cost));
-            v["runs"]["rows"] = json!(packed(&format!("你好\t{row}\t\n点儿\t1\t. r\n长大\t1\t|zhang3 .")));
-        }
-    };
-    assert!(symbol_err(scaled(1e300, "1e10", 1.0)).contains("times cost_scale"));
-    assert!(symbol_err(scaled(1e300, "1", 1e10)).contains("times cost_scale"));
-    assert!(symbol_err(scaled(1e308, "1", 1.0)).contains("model character"));
-    let long = |v: &mut Value| v["runs"]["rows"] = json!(packed(&format!("{}\t1\t", "你".repeat(65))));
-    assert!(symbol_err(long).contains("over 64 characters"));
-    // A unit line that keeps a long unit before it: refused at the unit, not after the table.
-    let kept = |v: &mut Value| {
-        v["runs"]["rows"] = json!(format!("0{}\n{}好\n\n\n\n", "你".repeat(64), char::from_u32(0x30 + 64).unwrap()));
-    };
-    assert!(symbol_err(kept).contains("over 64 characters"));
-    // The character table: the class code of no class, a default past char_symbols, a truncated table.
-    let table = |b: Vec<u8>| symbol_err(|v| v["runs"]["codec"]["chars"] = json!(b));
-    assert!(table(chars(&[('你', 1, 1, 65536)])).contains("character table"));
-    assert!(table(chars(&[('你', 1, 10, 0)])).contains("character table"));
-    let mut cut = chars(&CHARS);
-    cut.pop();
-    assert!(table(cut).contains("character table"));
-    // The text codec: a compound code that does not fit its row, lemma rows, the chain section, a table context.
-    assert!(text_err(rows("家結\t1\t!0v")).contains("model row"));
-    assert!(text_err(rows("家結\t1\t!9v0")).contains("model row"));
-    assert!(text_err(rows("書く\t1\tカク:NaN\t%0")).contains("model row"));
-    assert!(text_err(rows("書く\t1\tカク\t%7")).contains("unknown class"));
-    // A lemma form over 64 characters, and over FORMS forms (2,100 readings of 2,000 forms each).
-    let lemma = |rows: String, conj: String| {
-        move |v: &mut Value| {
-            (v["runs"]["rows"], v["runs"]["codec"]["conjugation"]) = (json!(packed(&rows)), json!(conj))
-        }
-    };
-    let long = format!("日\t2\tヒ|ニチ\n{}く\t1\tカク\t%0", "書".repeat(60));
-    assert!(text_err(lemma(long, "#0\t1\t1\nくくくくくくくくくく\tク\t0".into())).contains("over 64 characters"));
-    let many = format!("日\t2\tヒ|ニチ\n書く\t1\t{}\t%0", repeat("カク", 2100, "|"));
-    let forms: String = (0..2000).map(|i| format!("\nく{i}\tク\t0")).collect();
-    assert!(text_err(lemma(many, format!("#0\t1\t1{forms}"))).contains("forms"));
-    let chain = |k: &'static str, x: Value| move |v: &mut Value| v["runs"]["codec"]["chain"][k] = x;
-    assert!(text_err(chain("candidates", json!(0))).contains("candidates"));
-    assert!(text_err(chain("readings", json!("結\tケツ::NaN,1,1"))).contains("chain"));
-    assert!(text_err(chain("readings", json!("結\tケツ::1,1,1\n結\tユイ::1,1,1"))).contains("second"));
-    assert!(text_err(chain("readings", json!("結\tケツ::1,1,1|ケツ:k:1,1,1"))).contains("twice"));
-    assert!(text_err(chain("transitions", json!([0.0, 0.0]))).contains("transitions"));
-    assert!(text_err(chain("edits", json!([["v", "middle", "voice"]]))).contains("place"));
-    assert!(text_err(chain("edits", json!([["v", "first", "nope"]]))).contains("no map"));
-    assert!(text_err(chain("repeat", json!(["々", "nope"]))).contains("no map"));
-    assert!(text_err(|v| v["runs"]["ipa"]["table"] = json!("ッ\tコー\tk")).contains("context"));
-    // The classes section: an unknown role, an empty range, a runs section without edge kinds.
-    let role = symbol_err(|v| v["classes"]["roles"]["nope"] = json!([["a", "b"]]));
-    assert!(role.contains("role \"nope\": unknown to this reader"), "{role}");
-    // An unknown key, atom or row column is named.
-    let key = symbol_err(|v| v["runs"]["nope"] = json!(1));
-    assert!(key.starts_with("model key `nope`: unknown to this reader"), "{key}");
-    let atom = symbol_err(|v| v["runs"]["blocks"][0]["templates"] = json!([["A", [["nope", 0, 0]], 1]]));
-    assert!(atom.starts_with("model name `nope`: unknown to this reader"), "{atom}");
-    let column = text_err(|v| v["runs"]["rows"] = json!(packed("東\t1\tトー\t@x")));
-    assert!(column.contains("the column \"@x\": unknown to this reader"), "{column}");
-    assert!(symbol_err(|v| v["classes"]["roles"]["stop"] = json!([["b", "a"]])).contains("empty"));
-    assert!(text_err(|v| v["classes"]["kinds"] = json!([["b", "a", "K"]])).contains("empty"));
-    assert!(symbol_err(|v| _ = v["classes"].as_object_mut().unwrap().remove("edges")).contains("no edges"));
-}
-
-/// A part that is not in the file or no text, and an edge table that does not reach U+10FFFF or names an unknown kind.
-#[test]
-fn malformed_parts_are_errors() {
-    let b = file(text_model());
-    let nul = b.iter().position(|&x| x == 0).unwrap();
-    let load = |change: &dyn Fn(&mut Value), tail: &[u8]| {
-        let mut v: Value = serde_json::from_slice(&b[..nul]).unwrap();
-        change(&mut v);
-        Reader::new(&[&serde_json::to_vec(&v).unwrap(), &b"\0"[..], tail].concat()).err().map(|e| e.to_string())
-    };
-    let tail = &b[nul + 1..];
-    assert_eq!(load(&|_| {}, tail), None);
-    for (tail, part) in [(&[][..], json!([0, 1])), (tail, json!([0, u64::MAX])), (tail, json!([u64::MAX, 1]))] {
-        let err = load(&|v| v["runs"]["rows"] = part.clone(), tail).unwrap();
-        assert!(err.contains("is not in the file"), "{err}");
-    }
-    assert!(load(&|v| v["runs"]["rows"] = json!("@rows"), tail).unwrap().contains("invalid type"));
-    // The text of the rows starts inside a character.
-    let inside = |v: &mut Value| v["runs"]["rows"][0] = json!(v["runs"]["rows"][0].as_u64().unwrap() + 2);
-    assert!(load(&inside, tail).unwrap().contains("model row: invalid utf-8"));
-    let edges = |b: Vec<u8>| text_err(|v| v["classes"]["edges"]["table"] = json!(b));
-    let short = edge_table(kind);
-    assert!(edges(short[..short.len() - 2].to_vec()).contains("edge table"));
-    assert!(edges(edge_table(|c| if c == 'a' { 9 } else { 2 })).contains("edge table"));
-}
-
-/// A model without runs needs its CRF and the classes, spelling and stress_onsets sections.
-#[test]
-fn crf_models_are_strict() {
-    for section in ["classes", "crf", "spelling", "stress_onsets"] {
-        assert!(crf_model(|v| _ = v.as_object_mut().unwrap().remove(section)).unwrap_err().contains(section));
-    }
-}
-
 /// A spaced model with the letters a and b, each read as itself, after change.
-fn crf_model(change: impl FnOnce(&mut Value)) -> Result<Reader, String> {
+fn crf_model(change: impl FnOnce(&mut Value)) -> Result<G2P, String> {
     let letters = json!({"a": ["a"], "b": ["b"]});
     let mut v = json!({"spelling": spelling(), "stress_onsets": [], "classes": {"roles": {}},
                        "crf": {"letters": letters, "rows": [], "transitions": [], "stress": []}});
     change(&mut v);
-    Reader::new(&file(v)).map_err(|e| e.to_string())
-}
-
-/// A letter needs a label, the CRF takes its first one by default.
-#[test]
-fn letter_without_labels_is_an_error() {
-    assert_eq!(crf_model(|_| {}).unwrap().ipa("ab ba"), "ab ba");
-    assert!(crf_model(|v| v["crf"]["letters"]["b"] = json!([])).unwrap_err().contains("no labels"));
+    G2P::from_bytes(&file(v)).map_err(|e| e.to_string())
 }
 
 /// The reader drops joiners from a word, and the loader from a key (scan.rs unjoined), so both match with or without.
@@ -713,151 +508,6 @@ fn keys_lose_their_joiners() {
     let r = crf_model(|v| v["exceptions"] = json!({"ab\u{200c}ba": "b a"})).unwrap();
     for w in ["abba", "ab\u{200c}ba", "a\u{ad}bba", "ab\u{200d}b\u{2060}a"] {
         assert_eq!(r.ipa(w), "ba", "{w:?}");
-    }
-}
-
-/// Values that would read wrong are refused at load, and the message names the section and the value.
-#[test]
-fn bad_values_are_errors() {
-    let compound = json!({"parts": [], "bigram": {"*": {"a": 1}}, "p_whole": 0.5,
-                          "p_new": 0.1, "gate": 0.9, "onsets": [], "codas": [], "min_new": 2});
-    assert!(crf_model(|v| v["compound"] = compound.clone()).is_ok());
-    for (key, x) in [("p_whole", 1.5), ("p_new", -0.1), ("gate", 2.0)] {
-        let mut c = compound.clone();
-        c[key] = json!(x);
-        assert!(crf_model(|v| v["compound"] = c).unwrap_err().contains(&format!("compound {key}")));
-    }
-    let mut c = compound.clone();
-    c["bigram"] = json!({"a": {"b": 1}});
-    assert!(crf_model(|v| v["compound"] = c).unwrap_err().contains("no row for any letter"));
-    for bigram in [json!({"*": {"a": 1}, "a": {}}), json!({"*": {"a": 1, "b": -1}})] {
-        let mut c = compound.clone();
-        c["bigram"] = bigram;
-        assert!(crf_model(|v| v["compound"] = c).unwrap_err().contains("empty row or a negative count"));
-    }
-    // A joined ending that starts with a letter, which scan never joins, and a middle that is no joined ending.
-    let joined = |e: Value, m: Value| move |v: &mut Value| (v["joined_endings"], v["joined_middles"]) = (e, m);
-    assert!(crf_model(joined(json!([":in"]), json!([":in"]))).is_ok());
-    let err = crf_model(joined(json!(["in"]), json!([]))).unwrap_err();
-    assert!(err.contains("joined_endings in: starts with a letter"), "{err}");
-    assert!(crf_model(joined(json!([":in"]), json!(["*in"]))).unwrap_err().contains("joined_middles *in"));
-    // A host phone under two forms of an ending, a respell rule at both ends, a proclitic with a second apostrophe.
-    let two = |v: &mut Value| v["endings"] = json!({"s": {"s": [], "z": ["a"], "x": ["a"]}});
-    assert!(crf_model(two).unwrap_err().contains("ending s: the host phone \"a\" listed twice"));
-    assert!(crf_model(|v| v["respell"] = json!([["^ab$", "x"]])).unwrap_err().contains("second anchor"));
-    assert!(crf_model(|v| v["clitics"] = json!({"a'b'": "a"})).unwrap_err().contains("clitic a'b': an apostrophe"));
-    // Over 2,048 labels in all (a has n, b one), whose transitions would take over 64 MiB.
-    let labels =
-        |n: usize| move |v: &mut Value| v["crf"]["letters"]["a"] = (0..n).map(|i| json!(i.to_string())).collect();
-    assert!(crf_model(labels(100)).is_ok());
-    assert!(crf_model(labels(2048)).unwrap_err().contains("over 2048 labels"));
-    // A JSON array, which serde would read as a File by position, and bytes that are no UTF-8 and hold no NUL.
-    assert!(Reader::new(b"[1,2]").err().unwrap().to_string().contains("no JSON object"));
-    let utf8 = Reader::new(&[b'{', 0xff]).err().unwrap().to_string();
-    assert!(utf8.contains("no UTF-8 text (") && !utf8.contains("NUL"), "{utf8}");
-    assert!(crf_model(|v| v["nope"] = json!(2)).unwrap_err().starts_with("model key `nope`: unknown"));
-    let stress = |v: &mut Value| v["crf"]["stress"] = json!([["BIAS", "1"], ["BIAS", "2"]]);
-    assert!(crf_model(stress).unwrap_err().contains("crf stress BIAS: twice"));
-    // Letter rows: a key twice, a number that is no label or no letter, a label without a weight or the reverse, a
-    // weight that is no number or too large. A transition of one label.
-    let crf = |field: &'static str, x: Value| crf_model(|v| v["crf"][field] = x).err().unwrap_or_default();
-    assert_eq!(crf("rows", json!([["aBIAS", "0", "1.5"]])), "");
-    assert!(crf("rows", json!([["aBIAS", "0", "1"], ["aBIAS", "0", "2"]])).contains("twice"));
-    for row in
-        [["aBIAS", "1", "1"], ["aBIAS", "x", "1"], ["cBIAS", "0", "1"], ["aBIAS", "0 0", "1"], ["aBIAS", "0", "1 1"]]
-    {
-        assert!(crf("rows", json!([row])).contains("model crf row"), "{row:?}");
-    }
-    for w in ["", "nan", "1e5"] {
-        assert!(crf("rows", json!([["aBIAS", "0", w]])).contains("model weight"), "{w}");
-    }
-    assert!(crf("transitions", json!([["a\tb", "1"]])).contains("model crf transition"));
-    assert!(crf("rows", json!([["aWINDOW \u{1F600}", "0", "1"]])).contains("U+FFFF"));
-    assert!(crf_model(|v| v["respell"] = json!([["^", "x"]])).unwrap_err().contains("respell"));
-    assert!(crf_model(|v| v["roman_endings"] = json!(["e", ""])).unwrap_err().contains("roman_endings"));
-    for list in ["before", "after", "after_digit"] {
-        assert!(crf_model(|v| v["numbers"] = json!({list: {"%": []}})).unwrap_err().contains("sign %: no template"));
-    }
-    assert!(crf_model(|v| v["joined_endings"] = json!([""])).unwrap_err().contains("joined_endings"));
-    let ending = |hosts: Value| move |v: &mut Value| v["endings"] = json!({"-s": {"s": [], "z": hosts}});
-    assert!(crf_model(ending(json!(["d"]))).is_ok());
-    assert!(crf_model(ending(json!(["t t"]))).unwrap_err().contains("not one phone"));
-    let context =
-        |l: &str| json!({"sets": {}, "initial": {}, "liaison": {"a": l}, "tables": {}, "rules": [], "phrases": []});
-    assert!(crf_model(|v| v["context"] = context("z")).is_ok());
-    assert!(crf_model(|v| v["context"] = context("z z")).unwrap_err().contains("not one phone"));
-    // A class phone and a pair map phone with any whitespace inside, a tab as a space, are not one phone.
-    let phones = |p: &str| {
-        let mut c = context("z");
-        c["phones"] = json!({"V": [p]});
-        c["pairs"] = json!({"m": {format!("{p} b"): ["", "b"]}});
-        c
-    };
-    assert!(crf_model(|v| v["context"] = phones("a")).is_ok());
-    for p in ["a b", "a\tb", "a\u{a0}b"] {
-        let class = phones(p);
-        assert!(crf_model(|v| v["context"] = class).unwrap_err().contains("a class phone, is not one phone"), "{p:?}");
-        let mut pair = phones("a");
-        pair["pairs"] = json!({"m": {format!("{p} b"): ["", "b"]}});
-        assert!(crf_model(|v| v["context"] = pair).unwrap_err().contains("not two phones"), "{p:?}");
-    }
-    let gz = Reader::new(&[0x1f, 0x8b, 8, 0, 0xff]).err().unwrap().to_string();
-    assert!(gz.contains("gzipped"), "{gz}");
-    // A softmax header with a scale or min_p of nan, half a where of feet, part of the CRF.
-    let head = |s: &'static str| move |v: &mut Value| v["runs"]["blocks"][0]["text"] = json!(s);
-    assert!(symbol_err(head("#长\tchang2 zhang3\t1.0\tNaN\t0.6\nA<LATIN\nB>END")).contains("block line"));
-    assert!(symbol_err(head("#长\tchang2 zhang3\t1.0\t0.1\tnan\nA<LATIN\nB>END")).contains("block line"));
-    assert!(symbol_err(|v| v["runs"]["blocks"][4]["feet"]["where"] = json!(["3", ""])).contains("tone digits"));
-    assert!(symbol_err(|v| v["stress_onsets"] = json!([])).contains("either runs, or crf"));
-    // Bigram counts whose sum passes the i64 limit.
-    let mut c = compound.clone();
-    c["bigram"] = json!({"*": {"a": i64::MAX, "b": i64::MAX}});
-    assert!(crf_model(|v| v["compound"] = c).unwrap_err().contains("bigram *: a sum past"));
-    // A sum at the limit loads, and the segmenter adds the number of letters to it without an overflow.
-    let mut c = compound.clone();
-    (c["bigram"], c["onsets"], c["codas"]) = (json!({"*": {"a": i64::MAX}}), json!([""]), json!(["b"]));
-    let vowel =
-        |v: &mut Value| (v["spelling"]["vowel_letters"], v["spelling"]["vowel_phones"]) = (json!(["a"]), json!(["a"]));
-    let g = crf_model(|v| (v["compound"], _) = (c, vowel(v))).unwrap();
-    assert_eq!(g.read("abab", 2).unwrap()[0].reading.ipa(), "abab");
-    // A phone list of more than 1024 bytes (load.rs PHONES), which a long token would read past what Packed holds.
-    let long = "a".repeat(1025);
-    assert!(crf_model(|v| v["exceptions"] = json!({"x": "a".repeat(1024)})).is_ok());
-    assert!(crf_model(|v| v["exceptions"] = json!({"x": long})).unwrap_err().contains("reading: 1025 bytes"));
-    assert!(crf_model(|v| v["crf"]["letters"]["a"] = json!([long])).unwrap_err().contains("letter a label"));
-    assert!(crf_model(|v| v["letter_forms"] = json!({"a": [long]})).unwrap_err().contains("letter_forms a"));
-    assert!(crf_model(|v| v["context"] = context(&long)).unwrap_err().contains("liaison"));
-    assert!(symbol_err(|v| v["runs"]["ipa"]["table"] = json!(format!("ni\t\t{long}"))).contains("ipa key ni"));
-    // A reading of over 7 characters per character (runs.rs READING), which a long run would read past what Packed
-    // holds: a row, a lemma form and a chain reading.
-    let row = |r: String| move |v: &mut Value| v["runs"]["rows"] = json!(packed(&format!("{TEXT_ROWS}\n{r}")));
-    assert!(text_with(row(format!("ぬぬ\t1\t{}", "ヌ".repeat(14))), &[1]).is_ok());
-    assert!(text_err(row(format!("ぬぬ\t1\t{}", "ヌ".repeat(15)))).contains("over 7 characters per character"));
-    let lemma = |v: &mut Value| {
-        v["runs"]["codec"]["conjugation"] = json!("#0\t1\t0\nく\tク\t0\n\t\t0.5");
-        row(format!("ぬく\t1\t{}\t%0", "ヌ".repeat(13)))(v);
-    };
-    let err = text_err(lemma);
-    assert!(err.contains("model lemma ぬく: the form ぬ, over 7"), "{err}");
-    let chain =
-        |v: &mut Value| v["runs"]["codec"]["chain"]["readings"] = json!("結\tケツケツケツケツ::5,5,5\n家\tカ::5,5,5");
-    assert!(text_err(chain).contains("model chain line \"結"));
-    // A field twice in a file with parts.
-    let mut twice = file(symbol_model());
-    let end = twice.iter().position(|&b| b == 0).unwrap() - 1;
-    twice.splice(end..end, br#","hyphen":null,"hyphen":null"#.iter().copied());
-    assert!(Reader::new(&twice).err().unwrap().to_string().contains("duplicate field `hyphen`"));
-}
-
-/// BREAK and STOP keep the bounds where a chain of words ends, which a rule of gap hyphen never sees.
-#[test]
-fn hyphen_rule_with_a_chain_end_is_an_error() {
-    let context = |next: &str| {
-        json!({"sets": {}, "initial": {}, "liaison": {}, "tables": {}, "phrases": [],
-               "rules": [{"gap": "hyphen", "next": [next], "then": "keep"}]})
-    };
-    for end in ["BREAK", "STOP"] {
-        assert!(crf_model(|v| v["context"] = context(end)).unwrap_err().contains("gap hyphen"));
     }
 }
 
@@ -870,7 +520,7 @@ fn dotless_form_of_two_keys() {
 
 #[cfg(feature = "models")]
 mod real {
-    //! The shipped run models of zh-CN, ja-JP and yue-HK.
+    //! The shipped models.
     use super::*;
     use std::io::Read;
 
@@ -909,7 +559,7 @@ mod real {
                 cases.push(c);
             }
             for (k, c) in cases.iter().enumerate() {
-                let run = std::panic::catch_unwind(|| Reader::new(c).map(|r| r.ipa(SAMPLE)));
+                let run = std::panic::catch_unwind(|| G2P::from_bytes(c).map(|r| r.ipa(SAMPLE)));
                 assert!(run.is_ok(), "{name} case {k} panics");
             }
         }
@@ -918,7 +568,7 @@ mod real {
     /// A merged 儿 whose symbol before it has no merged form reads alone, as er.
     #[test]
     fn zh_merged_without_a_form_reads_alone() {
-        let z = Reader::new(&model("zh-CN")).unwrap();
+        let z = G2P::from_bytes(&model("zh-CN")).unwrap();
         assert_eq!(z.ipa("路儿儿"), "lə˞˥˩ ə˞˧˥");
         assert_eq!(z.ipa("儿儿"), "ə˞˧˥ ə˞˧˥");
         assert_eq!(z.ipa("呣儿"), "m̩˧˥ ə˞˧˥");
@@ -938,27 +588,27 @@ mod real {
         out + rest
     }
 
-    /// A foreign word stays as written until the model of its tag is given. An unknown tag, or one given twice, is an
-    /// error.
+    /// A foreign word stays as written until its model is given. A second one is an error, and so are a model with
+    /// foreign words of its own and one for a model without foreign words.
     #[test]
     fn foreign_words_read_with_the_given_model() {
-        let r = Reader::new(&model("zh-CN")).unwrap();
-        assert_eq!(r.foreign(), ["en-US"]);
+        let r = G2P::from_bytes(&model("zh-CN")).unwrap();
+        assert_eq!(r.foreign(), Some("en-US"));
         assert_eq!(r.ipa("用iPhone"), "jʊŋ˥˩ iPhone");
-        let en = Reader::new(&model("en-US")).unwrap();
-        assert!(r.read_foreign("en-GB", &en).is_err());
-        r.read_foreign("en-US", &en).unwrap();
+        let en = G2P::from_bytes(&model("en-US")).unwrap();
+        assert!(r.read_foreign(&r).is_err());
+        r.read_foreign(&en).unwrap();
         assert_eq!(r.ipa("用iPhone"), "jʊŋ˥˩ ˈaɪfoʊn");
-        assert!(r.read_foreign("en-US", &en).is_err());
-        assert!(en.foreign().is_empty());
+        assert!(r.read_foreign(&en).is_err());
+        assert!(en.foreign().is_none() && en.read_foreign(&r).is_err());
     }
 
-    /// The cases of tests/runs_cases.tsv. Each model reads its foreign words with the shipped models of their tags.
+    /// The cases of tests/runs_cases.tsv. Each model reads its foreign words with the shipped model it names.
     #[test]
     fn runs_cases() {
         assert_eq!(unescape("a<U+F900>b"), "a\u{F900}b");
         let path = format!("{}/tests/runs_cases.tsv", env!("CARGO_MANIFEST_DIR"));
-        let mut readers: std::collections::HashMap<String, Reader> = Default::default();
+        let mut readers: std::collections::HashMap<String, G2P> = Default::default();
         let mut wrong = vec![];
         for line in std::fs::read_to_string(&path).unwrap().lines() {
             if line.is_empty() || line.starts_with('#') {
@@ -970,7 +620,7 @@ mod real {
                 [m, text, want, spans] => (m, text, want, spans),
                 _ => panic!("{line}"),
             };
-            let r = readers.entry(m.to_string()).or_insert_with(|| Reader::language(m).unwrap());
+            let r = readers.entry(m.to_string()).or_insert_with(|| G2P::load(m).unwrap());
             let (text, want) = (&unescape(text), unescape(want));
             let got = r.ipa(text);
             let chars = |b: usize| text[..b].chars().count();

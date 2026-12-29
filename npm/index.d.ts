@@ -25,7 +25,7 @@ export declare const MAX_K: number;
 export declare class G2P {
   private constructor();
   /**
-   * The reader of the shipped model of lang, with the shipped models that read its foreign words (Latin words in
+   * The reader of the shipped model of lang, with the shipped model that reads its foreign words (Latin words in
    * Mandarin text). In the browser the model is fetched (from options.url if given), in Node it is read from disk
    * (options.url is then a path or a URL object).
    */

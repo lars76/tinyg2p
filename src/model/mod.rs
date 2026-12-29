@@ -153,51 +153,35 @@ pub enum HyphenStress {
     Whole,
 }
 
-/// The entry of a Foreign in the model file.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ForeignFile {
-    tag: String,
-    ranges: Vec<(char, char)>,
-}
-
-/// A model that reads the foreign words whose characters all lie in ranges, once Reader::read_foreign gives it.
+/// The model that reads the foreign words, those in Latin letters, once G2P::read_foreign gives it.
 pub struct Foreign {
+    /// The tag of the model.
     pub tag: Box<str>,
-    ranges: Box<[(char, char)]>,
     pub reader: OnceLock<Arc<Language>>,
 }
 
 impl Foreign {
-    pub(crate) fn list(files: Vec<ForeignFile>) -> Result<Arc<[Foreign]>, String> {
-        let mut out: Vec<Foreign> = vec![];
-        for x in files {
-            if x.tag.is_empty() || out.iter().any(|y| *y.tag == x.tag) {
-                return Err(format!("model foreign: the tag {:?} empty or twice", x.tag));
-            }
-            if x.ranges.is_empty() || x.ranges.iter().any(|&(a, b)| a > b) {
-                return Err(format!("model foreign {}: no ranges or a range whose first is after its last", x.tag));
-            }
-            out.push(Foreign { tag: x.tag.into(), ranges: x.ranges.into(), reader: OnceLock::new() });
-        }
-        Ok(out.into())
+    /// Whether w is a foreign word: Latin letters, full-width ones too, with apostrophes and hyphens.
+    pub fn holds(w: &str) -> bool {
+        let latin = |c| matches!(c, 'A'..='Z' | 'a'..='z' | 'À'..='Ö' | 'Ø'..='ö' | 'ø'..='ɏ' | 'Ḁ'..='ỿ' | 'Ａ'..='Ｚ' | 'ａ'..='ｚ' | '\'' | '’' | '-');
+        w.chars().all(latin)
     }
 
-    /// Whether every character of w but its hyphens lies in the ranges.
-    pub fn holds(&self, w: &str) -> bool {
-        w.chars().filter(|&c| c != '-').all(|c| self.ranges.iter().any(|&(a, b)| (a..=b).contains(&c)))
-    }
-
-    /// The model that reads the foreign word w: the first of list that holds it, if it was given.
-    pub fn reader<'a>(list: &'a [Foreign], w: &str) -> Option<&'a Language> {
-        list.iter().find(|x| x.holds(w))?.reader.get().map(|x| &**x)
+    /// The model that reads w, if w is a foreign word and the model was given.
+    pub fn reads(&self, w: &str) -> Option<&Language> {
+        self.reader.get().filter(|_| Foreign::holds(w)).map(|x| &**x)
     }
 }
 
 impl Language {
-    /// Whether a model of foreign holds the word w.
+    /// The model that reads the word w, if w is foreign and the model was given.
+    pub(crate) fn foreign_model(&self, w: &str) -> Option<&Language> {
+        self.foreign.as_ref()?.reads(w)
+    }
+
+    /// Whether w is a word of the foreign model.
     pub(crate) fn foreign_holds(&self, w: &str) -> bool {
-        self.foreign.iter().any(|x| x.holds(w))
+        self.foreign.is_some() && Foreign::holds(w)
     }
 }
 
@@ -248,8 +232,8 @@ pub struct Language {
     pub marks: Marks,
     /// The reader of unspaced scripts (runs.rs), in a model with a runs section.
     pub runs: Option<Box<runs::Runs>>,
-    /// The models that read foreign words.
-    pub foreign: Arc<[Foreign]>,
+    /// The model that reads foreign words.
+    pub foreign: Option<Arc<Foreign>>,
     /// The number pass (stages/numbers.rs), in a model with a numbers section.
     pub numbers: Option<Numbers>,
     /// The spell pass (stages/spell.rs), in a model with a spell section.

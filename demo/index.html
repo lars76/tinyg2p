@@ -256,11 +256,11 @@ const SNIPPETS = {
   ]],
   rs: (e) => [[
     c("$ cargo add tinyg2p --features models"),
-    `${k("let")} g2p = tinyg2p::Reader::${f("language")}(${s(e.lang)})?;`,
+    `${k("let")} g2p = tinyg2p::G2P::${f("language")}(${s(e.lang)})?;`,
     `${k("let")} text = ${s(e.text)};`,
     `${f("println!")}(${s("{}")}, g2p.${f("ipa")}(text));`, c(`// ${e.ipa}`)], [
     `${k("let")} w = &amp;g2p.${f("read")}(text, ${n(K)})?[${n(e.i)}];`,
-    `${f("print!")}(${s("{} {:.2}")}, w.reading.${f("ipa")}(), w.reading.p);`,
+    `${f("print!")}(${s("{} {:.2}")}, w.${f("ipa")}(), w.p);`,
     `${k("for")} a ${k("in")} &amp;w.alternatives {`,
     `    ${f("print!")}(${s(", {} {:.2}")}, a.${f("ipa")}(), a.p);`,
     `}`,

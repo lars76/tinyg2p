@@ -9,7 +9,7 @@
 
 use crate::model::classes::{ACCENT, APOSTROPHE, CLOSE, CLOSE_QUOTE, Classes, OPENING, STOP};
 use crate::model::load::{bounded, formed, one_phone, packed, packed_map, refuse};
-use crate::model::{Ending, Foreign, Language, Marks};
+use crate::model::{Ending, Language, Marks};
 use crate::packed::Packed;
 use crate::stages::guess::features::Form;
 use crate::stages::scan::{Key, Token, breaks, cut_at, gap_after, joiner, number, number_gap, unjoined};
@@ -412,7 +412,7 @@ impl Language {
     /// model, has none: the rules hold for the words of this model.
     pub fn bits(&self, key: &str, r: &Packed) -> (Bits, Bits) {
         let c = &self.context;
-        if r.is_empty() || Foreign::reader(&self.foreign, key).is_some() {
+        if r.is_empty() || self.foreign_model(key).is_some() {
             return (0, 0);
         }
         // As the letters before the mark for the word before, as those after it for the next word (할 ‘것’이라며).

@@ -2,10 +2,10 @@
 //! - Word: a run of letters joined by inner apostrophes or hyphens (scan).
 //! - Key: the string that is read and cached for a word (Token::key).
 
-use crate::model::Language;
 use crate::model::classes::{
     ACCENT, APOSTROPHE, CURRENCY, Classes, HYPHEN, MODIFIER, ORDINAL, RUN, STOP, UNIT, UNIT_JOIN,
 };
+use crate::model::{Foreign, Language};
 use crate::stages::guess::features::Form;
 use std::borrow::Cow;
 use std::sync::Arc;
@@ -367,12 +367,10 @@ fn scan_runs(s: &str, runs: &crate::model::runs::Runs) -> Vec<Token> {
             } else if c.is_alphanumeric() && !is_combining_mark(c) {
                 let other = |x: char| is_letter(x) && !u.is_letter(x);
                 j = letters_end(s, i, other, |x| u.classes.is(x, APOSTROPHE));
-                // A hyphen joins two words of one foreign model (Wi-Fi).
-                let mut models: Vec<_> = runs.foreign.iter().filter(|x| x.holds(&s[i..j])).collect();
-                while s[j..].starts_with('-') {
+                // A hyphen joins two foreign words (Wi-Fi).
+                while s[j..].starts_with('-') && runs.foreign.is_some() {
                     let end = letters_end(s, j + 1, other, |x| u.classes.is(x, APOSTROPHE));
-                    models.retain(|x| x.holds(&s[j..end]));
-                    if end == j + 1 || models.is_empty() {
+                    if end == j + 1 || !Foreign::holds(&s[i..end]) {
                         break;
                     }
                     j = end;
@@ -666,7 +664,7 @@ pub(crate) fn scan(s: &str, lang: &Language, nums: &[(usize, usize)]) -> Vec<Tok
             // An apostrophe (where the language writes them), hyphen or joiner joins two runs. An accent does so only
             // beside a run of one or two letters (l´air, don´t), because it also stands between two words by mistake. A
             // mark of joined_endings joins where Language::joined says so (eine:n).
-            // An apostrophe between two letters of a foreign model joins them (Children's in Korean text).
+            // An apostrophe between two foreign letters joins them (Children's in Korean text).
             let inner = |j: usize, d: char| {
                 let (before, after) = (s[..j].chars().next_back(), s[j + d.len_utf8()..].chars().next());
                 cl.is(d, APOSTROPHE)

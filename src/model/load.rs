@@ -5,9 +5,7 @@
 
 use crate::model::classes::{Classes, ClassesFile, UNIT};
 use crate::model::runs::{Codec, Runs, RunsFile};
-use crate::model::{
-    At, Ending, Foreign, ForeignFile, Hyphen, Language, LetterName, Marks, Respell, STRESS, letter_bits,
-};
+use crate::model::{At, Ending, Foreign, Hyphen, Language, LetterName, Marks, Respell, STRESS, letter_bits};
 use crate::packed::{MAX, Packed};
 use crate::stages::context::{Context, ContextFile, PairMap};
 use crate::stages::guess::crf::{Crf, CrfFile};
@@ -15,7 +13,7 @@ use crate::stages::guess::features::{Form, Spelling, Stress};
 use crate::stages::guess::known::Known;
 use crate::stages::heteronym::{Heteronyms, HeteronymsFile};
 use crate::stages::numbers::Numbers;
-use crate::stages::scan::{LONG, is_letter, unjoined};
+use crate::stages::scan::{LONG, unjoined};
 use crate::stages::segment::lattice::{CompoundFile, Compounds};
 use crate::stages::spell::Spell;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -37,10 +35,9 @@ struct File {
     stress_onsets: Option<Vec<String>>,
     /// The reader of runs of an unspaced script (runs.rs RunsFile).
     runs: Option<RunsFile>,
-    /// The other models that read foreign words (Latin words in Mandarin or Korean text), in order: the first whose
-    /// ranges hold every character of a word reads it. Absent: every foreign word stays as written.
-    #[serde(default)]
-    foreign: Vec<ForeignFile>,
+    /// The tag of the model that reads foreign words (Latin words in Mandarin or Korean text). Absent: they stay as
+    /// written.
+    foreign: Option<Box<str>>,
     /// The roles, edge kinds and script kinds of the characters (classes.rs ClassesFile).
     classes: ClassesFile,
     /// The filter of the known words (guess/known.rs).
@@ -202,29 +199,19 @@ pub(crate) fn refuse(bad: bool, msg: impl FnOnce() -> String) -> Result<(), Stri
     if bad { Err(msg()) } else { Ok(()) }
 }
 
-/// Err(msg(x)) if found is Some(x), a loader check that names what it found.
-pub(crate) fn none<T>(found: Option<T>, msg: impl FnOnce(T) -> String) -> Result<(), String> {
-    found.map_or(Ok(()), |x| Err(msg(x)))
-}
-
 /// The number that the text x of a model line writes, None if it is none or not finite.
 pub(crate) fn finite(x: &str) -> Option<f64> {
     x.parse::<f64>().ok().filter(|x| x.is_finite())
 }
 
-/// A respell rule of the file: "^from", "from$" or "from", and the sequence it is read as. from may not be empty.
-fn respell((a, to): (String, String)) -> Result<Respell, String> {
+/// A respell rule of the file: "^from", "from$" or "from", and the sequence it is read as.
+fn respell((a, to): (String, String)) -> Respell {
     let (at, from) = match (a.strip_prefix('^'), a.strip_suffix('$')) {
         (Some(from), _) => (At::Start, from),
         (_, Some(from)) => (At::End, from),
         _ => (At::Any, &a[..]),
     };
-    let r = Respell { at, from: from.into(), to, letters: letter_bits(from) };
-    refuse(r.from.is_empty(), || "model respell: an empty letter sequence".into())?;
-    if r.from.starts_with('^') || r.from.ends_with('$') {
-        return Err(format!("model respell {}: a second anchor ^ or $", r.from));
-    }
-    Ok(r)
+    Respell { at, from: from.into(), to, letters: letter_bits(from) }
 }
 
 /// The map m with its keys in form, without joiners (scan.rs unjoined).
@@ -248,7 +235,7 @@ pub fn file(model: &[u8]) -> Result<Language, String> {
     };
     std::str::from_utf8(text)
         .map_err(|e| match model {
-            [0x1f, 0x8b, ..] => "model file: gzipped bytes, Reader::new takes them gunzipped".to_string(),
+            [0x1f, 0x8b, ..] => "model file: gzipped bytes, G2P::from_bytes takes them gunzipped".to_string(),
             _ if text.len() < model.len() => format!("model file: no UTF-8 text before the first NUL ({e})"),
             _ => format!("model file: no UTF-8 text ({e})"),
         })
@@ -257,48 +244,19 @@ pub fn file(model: &[u8]) -> Result<Language, String> {
 
 /// Parse the JSON text of a model file with its parts into a Language.
 fn language(text: &str, parts: Parts) -> Result<Language, String> {
-    // serde names an unknown field or enum value in backticks.
-    let json = |e: serde_json::Error| {
-        let m = e.to_string();
-        let item = [("field", "key"), ("variant", "name")].into_iter().find_map(|(k, what)| {
-            let name = m.strip_prefix(&format!("unknown {k} `"))?.split('`').next()?;
-            Some(format!("{what} `{name}`"))
-        });
-        match item {
-            Some(item) => format!("{} (JSON: {m})", unknown(&item)),
-            None => format!("model file (JSON): {m}"),
-        }
-    };
-    // serde reads a File from an array by position too.
-    refuse(!text.trim_start().starts_with('{'), || "model file (JSON): the text is no JSON object".into())?;
-    let mut f: File = serde_json::from_str(text).map_err(json)?;
+    let mut f: File = serde_json::from_str(text).map_err(|e| format!("model file (JSON): {e}"))?;
     // A model reads by its runs or by its CRF, never by both.
     let (crf, spelling, stress_onsets) = match (f.crf.take(), f.spelling.take(), f.stress_onsets.take()) {
         (Some(c), Some(s), Some(o)) if f.runs.is_none() => (c, s, o),
         (None, None, None) if f.runs.is_some() => Default::default(),
         _ => return Err("model file: a model needs either runs, or crf, spelling and stress_onsets".into()),
     };
-    for (name, list) in [("roman_endings", &f.roman_endings), ("joined_endings", &f.joined_endings)] {
-        refuse(list.iter().any(String::is_empty), || format!("model {name}: an empty ending"))?;
-    }
-    // scan joins an ending only at a character that is no letter, and shape drops the character it starts with.
-    if let Some(e) = f.joined_endings.iter().find(|e| e.starts_with(is_letter)) {
-        return Err(format!("model joined_endings {e}: starts with a letter, not a mark"));
-    }
-    if let Some(e) = f.joined_middles.iter().find(|e| !f.joined_endings.contains(e)) {
-        return Err(format!("model joined_middles {e}: not one of joined_endings"));
-    }
     let form = spelling.form;
     let classes = std::sync::Arc::new(Classes::new(f.classes, parts)?);
-    let foreign = Foreign::list(f.foreign)?;
+    let foreign = f.foreign.map(|tag| std::sync::Arc::new(Foreign { tag, reader: Default::default() }));
     let runs = f.runs.take().map(|r| Runs::new(r, parts, classes.clone(), foreign.clone()).map(Box::new));
     let runs = runs.transpose()?;
-    refuse(f.roman_numerals.is_empty() && f.numbers.as_ref().is_some_and(|n| n.roman.is_some()), || {
-        "model numbers roman: without roman_numerals".into()
-    })?;
     let mut numbers = f.numbers.take();
-    let mut signs = numbers.iter().flat_map(|n| n.before.iter().chain(&n.after[..]).chain(&n.after_digit[..]));
-    none(signs.find(|x| x.1.is_empty()), |(k, _)| format!("model numbers sign {k}: no template"))?;
     if let (Some(n), Some(r)) = (numbers.as_mut(), runs.as_deref())
         && matches!(r.codec, Codec::Text(_))
     {
@@ -318,27 +276,7 @@ fn language(text: &str, parts: Parts) -> Result<Language, String> {
     f.short_words = f.short_words.iter().map(|w| unjoined(form, w)).collect();
     let rules = f.respell.iter_mut().flat_map(|(a, b)| [a, b]);
     rules.chain(&mut f.roman_endings).for_each(|w| *w = unjoined(form, w));
-    let keys = crf.letters.keys().chain(f.letter_forms.keys()).chain(f.transliteration.keys());
-    if let Some(c) = keys.chain(&spelling.vowel_letters).find(|&&c| !form.apply(&c.to_string()).chars().eq([c])) {
-        return Err(format!("model letter {c}: not in the normalization form of the spelling section"));
-    }
     let crf = Crf::new(crf, parts, spelling)?;
-    if let Some(k) = f
-        .clitics
-        .keys()
-        .find(|k| !(k.len() > 1 && (k.ends_with('\'') || k.starts_with('-')) && **k == k.to_lowercase()))
-    {
-        return Err(format!(
-            "model clitic {k}: not lower case, or neither ends in an apostrophe nor starts with a hyphen"
-        ));
-    }
-    // A word is cut after its first apostrophe (affix.rs), so a proclitic with a second one never matches.
-    if let Some(k) = f.clitics.keys().find(|k| !k.starts_with('-') && k[..k.len() - 1].contains('\'')) {
-        return Err(format!("model clitic {k}: an apostrophe inside"));
-    }
-    if let Some(k) = f.endings.keys().find(|k| k.is_empty() || **k != k.to_lowercase()) {
-        return Err(format!("model ending {k}: empty or not lower case"));
-    }
     let marks = Marks((crf.spelling.stress == Stress::Lexical).then_some(STRESS));
     let context = f.context.map(|c| Context::new(c, form, &crf.index, &marks)).transpose()?;
     let mut context = context.unwrap_or_default();
@@ -406,7 +344,7 @@ fn language(text: &str, parts: Parts) -> Result<Language, String> {
         unstressed: f.unstressed,
         roman_endings: f.roman_endings,
         roman_numerals: f.roman_numerals,
-        respell: f.respell.into_iter().map(respell).collect::<Result<_, _>>()?,
+        respell: f.respell.into_iter().map(respell).collect(),
         ending_marks: f.ending_marks,
         joined_marks: f.joined_endings.iter().filter_map(|e| e.parse().ok()).collect(),
         joined_endings: f.joined_endings,

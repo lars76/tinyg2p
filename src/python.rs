@@ -1,15 +1,15 @@
-//! The Python extension tinyg2p._core. It holds one class, Core, a Reader that Python can call.
+//! The Python extension tinyg2p._core. It holds one class, Core, a G2P that Python can call.
 
-use crate::{MAX_K, Reader, Reading};
+use crate::{G2P, MAX_K, Word};
 use pyo3::exceptions::{PyOverflowError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyAny, PyList, PyString, PyTuple};
 use rustc_hash::FxHashMap;
 
-/// A Reader for Python, with the id of the process it was made in.
+/// A G2P for Python, with the id of the process it was made in.
 #[pyclass(frozen, module = "tinyg2p._core")]
 struct Core {
-    reader: Reader,
+    reader: G2P,
     pid: u32,
 }
 
@@ -27,7 +27,7 @@ fn count(k: &Bound<'_, PyAny>) -> PyResult<f64> {
 
 impl Drop for Core {
     fn drop(&mut self) {
-        // A Core dropped in a forked child holds the cache of the parent, which must not be freed (Reader::forget).
+        // A Core dropped in a forked child holds the cache of the parent, which must not be freed (G2P::forget).
         if self.pid != std::process::id() {
             self.reader.forget();
         }
@@ -38,17 +38,17 @@ impl Drop for Core {
 impl Core {
     #[new]
     fn new(model: &[u8]) -> PyResult<Self> {
-        Ok(Core { reader: Reader::new(model)?, pid: std::process::id() })
+        Ok(Core { reader: G2P::from_bytes(model)?, pid: std::process::id() })
     }
 
-    /// Reader::foreign.
-    fn foreign(&self) -> Vec<String> {
-        self.reader.foreign().into_iter().map(str::to_string).collect()
+    /// G2P::foreign.
+    fn foreign(&self) -> Option<&str> {
+        self.reader.foreign()
     }
 
-    /// Reader::read_foreign.
-    fn read_foreign(&self, tag: &str, other: &Core) -> PyResult<()> {
-        Ok(self.reader.read_foreign(tag, &other.reader)?)
+    /// G2P::read_foreign.
+    fn read_foreign(&self, other: &Core) -> PyResult<()> {
+        Ok(self.reader.read_foreign(&other.reader)?)
     }
 
     /// A Core on the same model with an empty cache, for the first use after a fork.
@@ -56,7 +56,7 @@ impl Core {
         Core { reader: self.reader.fork(), pid: std::process::id() }
     }
 
-    /// Reader::read as a list of cls(start, end, ipa, phones, p, alternatives), start and end in characters.
+    /// G2P::read as a list of cls(start, end, ipa, phones, p, alternatives), start and end in characters.
     #[pyo3(signature = (s, cls, k = 1.0))]
     fn read<'py>(
         &self,
@@ -70,7 +70,7 @@ impl Core {
         let out = PyList::empty(py);
         // The objects of a reading are made once per allocation, as repeated words share it. The key is its address.
         let mut made: FxHashMap<*const u8, (Bound<'py, PyString>, Bound<'py, PyTuple>)> = FxHashMap::default();
-        let mut object = |r: &Reading| -> PyResult<(Bound<'py, PyString>, Bound<'py, PyTuple>)> {
+        let mut object = |r: &Word| -> PyResult<(Bound<'py, PyString>, Bound<'py, PyTuple>)> {
             if let Some(x) = made.get(&r.ipa().as_ptr()) {
                 return Ok(x.clone());
             }
@@ -93,14 +93,13 @@ impl Core {
                 let (ipa, phones) = object(r)?;
                 alternatives.push(new.call1((&cls, (span.0, span.1, ipa, phones, r.p, &none)))?);
             }
-            let (ipa, phones) = object(&w.reading)?;
-            let p = w.reading.p;
-            out.append(new.call1((&cls, (span.0, span.1, ipa, phones, p, PyTuple::new(py, alternatives)?)))?)?;
+            let (ipa, phones) = object(w)?;
+            out.append(new.call1((&cls, (span.0, span.1, ipa, phones, w.p, PyTuple::new(py, alternatives)?)))?)?;
         }
         Ok(out)
     }
 
-    /// Reader::ipa.
+    /// G2P::ipa.
     fn ipa(&self, py: Python<'_>, s: &str) -> String {
         py.detach(|| self.reader.ipa(s))
     }

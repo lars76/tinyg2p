@@ -4,10 +4,10 @@
 
 use std::collections::HashMap;
 use std::io::Read;
-use tinyg2p::Reader;
+use tinyg2p::G2P;
 
 /// The shipped model of tag with the numbers section sec in place of its own (none for None).
-fn with_section(tag: &str, sec: Option<serde_json::Value>) -> Reader {
+fn with_section(tag: &str, sec: Option<serde_json::Value>) -> G2P {
     let dir = env!("CARGO_MANIFEST_DIR");
     let gz = std::fs::read(format!("{dir}/tinyg2p/models/{tag}.model.gz")).unwrap();
     let mut model = vec![];
@@ -21,17 +21,17 @@ fn with_section(tag: &str, sec: Option<serde_json::Value>) -> Reader {
     }
     let mut out = serde_json::to_vec(&head).unwrap();
     out.extend_from_slice(&model[end..]);
-    Reader::new(&out).unwrap()
+    G2P::from_bytes(&out).unwrap()
 }
 
 /// The words of read: start, end and ipa.
-fn words(r: &Reader, s: &str) -> Vec<(usize, usize, String)> {
-    r.read(s, 3).unwrap().iter().map(|w| (w.start, w.end, w.reading.ipa().to_string())).collect()
+fn words(r: &G2P, s: &str) -> Vec<(usize, usize, String)> {
+    r.read(s, 3).unwrap().iter().map(|w| (w.start, w.end, w.ipa().to_string())).collect()
 }
 
 #[test]
 fn numbers_read_as_their_words() {
-    let mut readers: HashMap<&str, Reader> = HashMap::new();
+    let mut readers: HashMap<&str, G2P> = HashMap::new();
     let mut wrong = vec![];
     for (tag, text, written) in [
         // Years, amounts and digits one by one.
@@ -121,7 +121,7 @@ fn numbers_read_as_their_words() {
         ("ja-JP", "B2Bの", "ビーツービーの"),
         ("ko-KR", "５·１８", "5·18"),
     ] {
-        let r = readers.entry(tag).or_insert_with(|| Reader::language(tag).unwrap());
+        let r = readers.entry(tag).or_insert_with(|| G2P::load(tag).unwrap());
         let (got, want) = (r.ipa(text), r.ipa(written));
         if got != want {
             wrong.push(format!("{tag} {text:?}: {got:?}, want {want:?} ({written})"));
@@ -133,7 +133,7 @@ fn numbers_read_as_their_words() {
 /// Digits glued to letters after a point, a version, codes, an HTML tag name, an address, and what looks like a range.
 #[test]
 fn numbers_that_stay() {
-    let r = Reader::language("en-US").unwrap();
+    let r = G2P::load("en-US").unwrap();
     for s in [
         "2.17.1",
         "3:16-17",
@@ -149,7 +149,7 @@ fn numbers_that_stay() {
     ] {
         assert_eq!(r.ipa(s), s);
     }
-    let ko = Reader::language("ko-KR").unwrap();
+    let ko = G2P::load("ko-KR").unwrap();
     for s in ["2018·5·18", "15·18의", "5·180의", "5·18%"] {
         assert!(!ko.ipa(s).contains(&ko.ipa("5·18")), "{s}");
     }
@@ -159,14 +159,14 @@ fn numbers_that_stay() {
 /// section leaves digits as written, with no word.
 #[test]
 fn a_number_is_one_word() {
-    let (en, zh) = (Reader::language("en-US").unwrap(), Reader::language("zh-CN").unwrap());
-    let ja = Reader::language("ja-JP").unwrap();
+    let (en, zh) = (G2P::load("en-US").unwrap(), G2P::load("zh-CN").unwrap());
+    let ja = G2P::load("ja-JP").unwrap();
     let w = zh.read("他2024年来", 3).unwrap();
-    assert_eq!((w[1].start, w[1].end, w[1].reading.ipa()), (3, 10, "ə˞˥˩ liŋ˧˥ ə˞˥˩ sɨ˥˩ njɛn˧˥"));
-    assert!(w[1].reading.p == 1.0 && w[1].alternatives.is_empty());
+    assert_eq!((w[1].start, w[1].end, w[1].ipa()), (3, 10, "ə˞˥˩ liŋ˧˥ ə˞˥˩ sɨ˥˩ njɛn˧˥"));
+    assert!(w[1].p == 1.0 && w[1].alternatives.is_empty());
     let w = en.read("In 1984 we", 3).unwrap();
     assert_eq!((w[1].start, w[1].end), (3, 7));
-    assert_eq!(w[1].reading.phones().iter().filter(|p| **p == " ").count(), 1);
+    assert_eq!(w[1].phones().iter().filter(|p| **p == " ").count(), 1);
     assert_eq!(words(&ja, "３日に"), [(0, 6, "mikka".into()), (6, 9, "ɲi".into())]);
     for s in ["3月末", "三億五千万人"] {
         assert_eq!(words(&ja, s).iter().map(|w| (w.0, w.1)).collect::<Vec<_>>(), [(0, s.len())], "{s}");
@@ -192,12 +192,12 @@ fn every_byte_is_given_once() {
         // A character after the number that NFC makes shorter.
         ("de-DE", "Sind es 10\u{37e} 20 oder 0\u{37e}"),
     ] {
-        let r = Reader::language(tag).unwrap();
+        let r = G2P::load(tag).unwrap();
         let (mut rebuilt, mut at) = (String::new(), 0);
         for w in r.read(s, 3).unwrap() {
             assert!(at <= w.start && w.start < w.end && w.end <= s.len(), "{s:?}: {}-{} after {at}", w.start, w.end);
             rebuilt.push_str(&s[at..w.start]);
-            rebuilt.push_str(w.reading.ipa());
+            rebuilt.push_str(w.ipa());
             at = w.end;
         }
         rebuilt.push_str(&s[at..]);
@@ -211,7 +211,7 @@ fn every_byte_is_given_once() {
 fn big_text_reads_as_its_lines() {
     for (tag, unit) in [("ja-JP", "３日に3月の10分、2024年頃に3本\n\n"), ("en-US", "In 1984 we had 1984 people.\n\n")]
     {
-        let r = Reader::language(tag).unwrap();
+        let r = G2P::load(tag).unwrap();
         let n = (1 << 20) / unit.len() + 2;
         assert_eq!(r.ipa(&unit.repeat(n)), r.ipa(unit).repeat(n));
     }

@@ -1,21 +1,21 @@
-//! Fast, small and accurate grapheme-to-phoneme conversion: text to IPA for 11 languages. A [`Reader`] holds one
+//! Fast, small and accurate grapheme-to-phoneme conversion: text to IPA for 11 languages. A [`G2P`] holds one
 //! language model.
 //!
 //! With the feature `models`, the shipped models are in the crate:
 //!
 //! ```
 //! # #[cfg(feature = "models")] {
-//! let g2p = tinyg2p::Reader::language("de-DE").unwrap();
+//! let g2p = tinyg2p::G2P::load("de-DE").unwrap();
 //! assert_eq!(g2p.ipa("Das Krankenhaus ist groß."), "das ˈkʁaŋkənhaʊs ɪst ˈɡʁoːs.");
 //! // Each word with up to k readings, the one ipa gives first, and their probabilities.
 //! let words = g2p.read("Das Klangvolumen", 3).unwrap();
-//! assert_eq!(words[1].reading.ipa(), "ˈklaŋvoluːmən");
+//! assert_eq!(words[1].ipa(), "ˈklaŋvoluːmən");
 //! let others: Vec<&str> = words[1].alternatives.iter().map(|r| r.ipa()).collect();
 //! assert_eq!(others, ["klaŋvoˈluːmən", "ˈklaŋfoluːmən"]);
 //! # }
 //! ```
 //!
-//! Without it, [`Reader::new`] takes the bytes of a model file, gunzipped (`tinyg2p/models/*.model.gz` in the
+//! Without it, [`G2P::from_bytes`] takes the bytes of a model file, gunzipped (`tinyg2p/models/*.model.gz` in the
 //! repository).
 
 mod dist;
@@ -30,30 +30,30 @@ use model::Language;
 use model::load;
 use std::sync::Arc;
 use text::Cache;
-pub use text::{Reading, Word};
+pub use text::Word;
 
-/// A reader for one language model. It caches every word that read and ipa have read.
-pub struct Reader {
+/// The reader of one language model. It caches every word that read and ipa have read.
+pub struct G2P {
     lang: Arc<Language>,
     cache: Cache,
 }
 
-impl std::fmt::Debug for Reader {
+impl std::fmt::Debug for G2P {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Reader").finish_non_exhaustive()
+        f.debug_struct("G2P").finish_non_exhaustive()
     }
 }
 
-impl Reader {
+impl G2P {
     /// Parse model, the bytes of a model file (`<L>.model.gz`) after gunzip: UTF-8 JSON text, followed by a NUL
     /// and the parts that its fields name. The error says what is malformed.
-    pub fn new(model: &[u8]) -> Result<Reader, Error> {
-        Ok(Reader { lang: Arc::new(load::file(model).map_err(Error)?), cache: Cache::default() })
+    pub fn from_bytes(model: &[u8]) -> Result<G2P, Error> {
+        Ok(G2P { lang: Arc::new(load::file(model).map_err(Error)?), cache: Cache::default() })
     }
 
-    /// The reader of the shipped model of lang, one of LANGUAGES, with the shipped models of its foreign tags.
+    /// The reader of the shipped model of lang, one of LANGUAGES, with the shipped model of its foreign words.
     #[cfg(feature = "models")]
-    pub fn language(lang: &str) -> Result<Reader, Error> {
+    pub fn load(lang: &str) -> Result<G2P, Error> {
         use std::io::Read;
         let i = LANGUAGES
             .iter()
@@ -61,32 +61,35 @@ impl Reader {
             .ok_or_else(|| Error(format!("unknown language {lang:?}, expected one of {}", LANGUAGES.join(", "))))?;
         let mut model = vec![];
         flate2::read::GzDecoder::new(MODELS[i]).read_to_end(&mut model).map_err(|e| Error(e.to_string()))?;
-        let r = Reader::new(&model)?;
-        for tag in r.foreign() {
-            r.read_foreign(tag, &Reader::language(tag)?)?;
+        let r = G2P::from_bytes(&model)?;
+        if let Some(tag) = r.foreign() {
+            r.read_foreign(&G2P::load(tag)?)?;
         }
         Ok(r)
     }
 
-    /// The tags of the models that read the foreign words of this model, such as Latin words in Mandarin text. Each
-    /// reads them once given to read_foreign.
-    pub fn foreign(&self) -> Vec<&str> {
-        self.lang.foreign.iter().map(|x| &*x.tag).collect()
+    /// The tag of the model that reads the foreign words of this model, such as Latin words in Mandarin text. It reads
+    /// them once given to read_foreign.
+    pub fn foreign(&self) -> Option<&str> {
+        self.lang.foreign.as_ref().map(|x| &*x.tag)
     }
 
-    /// Read the foreign words of tag, one of foreign, with the model of other from now on. Empties the cache. An
-    /// error if the model has no such tag or its model was given already.
-    pub fn read_foreign(&self, tag: &str, other: &Reader) -> Result<(), Error> {
-        let x = self.lang.foreign.iter().find(|x| &*x.tag == tag);
-        let x = x.ok_or_else(|| Error(format!("the model has no foreign tag {tag:?}")))?;
-        x.reader.set(other.lang.clone()).map_err(|_| Error(format!("the model of {tag} was given already")))?;
+    /// Read the foreign words with the model of other from now on. Empties the cache. An error if the model names none,
+    /// one was given already, or other has foreign words itself. The model does not know its language, so a wrong one is no
+    /// error.
+    pub fn read_foreign(&self, other: &G2P) -> Result<(), Error> {
+        let x = self.lang.foreign.as_ref().ok_or_else(|| Error("the model has no foreign words".into()))?;
+        if other.foreign().is_some() {
+            return Err(Error("a model with foreign words of its own cannot read those of another".into()));
+        }
+        x.reader.set(other.lang.clone()).map_err(|_| Error(format!("the model of {} was given already", x.tag)))?;
         self.cache.clear();
         Ok(())
     }
 
     /// A reader on the same model with an empty cache.
-    pub fn fork(&self) -> Reader {
-        Reader { lang: self.lang.clone(), cache: Cache::default() }
+    pub fn fork(&self) -> G2P {
+        G2P { lang: self.lang.clone(), cache: Cache::default() }
     }
 
     /// Empty the cache without freeing its entries, for a cache inherited through fork. Freeing would write to every

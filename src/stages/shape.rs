@@ -770,7 +770,7 @@ mod tests {
     /// an ending. With L as a fourth letter it takes 40 to 89 too, and with no letters none.
     #[test]
     fn roman_numerals_are_data() {
-        let mut r = crate::Reader::language("fr-FR").unwrap();
+        let mut r = crate::G2P::load("fr-FR").unwrap();
         let lang = std::sync::Arc::get_mut(&mut r.lang).unwrap();
         assert_eq!(lang.roman_numerals, "IVX");
         let taken = ["II", "IV", "IX", "XIV", "XIX", "XXXIX", "Ve", "IVe", "Ier", "XIXème", "XXIe"];

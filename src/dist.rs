@@ -1,4 +1,4 @@
-//! The readings of a word with their probabilities, for Reader::read. Language::reading runs in a mode: Fast carries
+//! The readings of a word with their probabilities, for G2P::read. Language::reading runs in a mode: Fast carries
 //! one reading (ipa), Spread a distribution (read). The CRF and the segmenter give probabilities (Mode::crf), nearly 1
 //! for a known word, a reading that no model chose has probability 1 (Mode::sure), and every other step is a function
 //! pushed through the distribution (Mode::push). The first reading of a Dist is the pick, the reading of Fast, even if

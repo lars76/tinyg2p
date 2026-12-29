@@ -1,8 +1,8 @@
-//! The cases the Python and npm tests read (tests/*.tsv), through the Rust Reader. Run with --features models.
+//! The cases the Python and npm tests read (tests/*.tsv), through the Rust G2P. Run with --features models.
 #![cfg(feature = "models")]
 
 use std::collections::HashMap;
-use tinyg2p::Reader;
+use tinyg2p::G2P;
 
 /// The rows of tests/name, split at tabs, without blank lines and # comments.
 fn rows(name: &str) -> Vec<Vec<String>> {
@@ -15,11 +15,11 @@ fn rows(name: &str) -> Vec<Vec<String>> {
 }
 
 /// One reader per language, made on first use.
-struct Readers(HashMap<String, Reader>);
+struct Readers(HashMap<String, G2P>);
 
 impl Readers {
-    fn get(&mut self, lang: &str) -> &Reader {
-        self.0.entry(lang.to_string()).or_insert_with(|| Reader::language(lang).unwrap())
+    fn get(&mut self, lang: &str) -> &G2P {
+        self.0.entry(lang.to_string()).or_insert_with(|| G2P::load(lang).unwrap())
     }
 }
 
@@ -42,7 +42,7 @@ fn ipa_gives_the_cases() {
 /// spelled, although CAPO stands before it across a blank line.
 #[test]
 fn big_text_reads_as_its_pieces() {
-    let g = Reader::language("it-IT").unwrap();
+    let g = G2P::load("it-IT").unwrap();
     let unit = "la casa CAPO\n\nDI qualcosa ";
     let n = (1 << 20) / unit.len() + 2;
     assert_eq!(g.ipa(&unit.repeat(n)), g.ipa(unit).repeat(n));
@@ -51,7 +51,7 @@ fn big_text_reads_as_its_pieces() {
 /// A blank line is an edge of the text for a heteronym. Without one the words before change the reading.
 #[test]
 fn heteronyms_stop_at_blank_lines() {
-    let g = Reader::language("en-US").unwrap();
+    let g = G2P::load("en-US").unwrap();
     for (before, after) in [("They", "Record sales."), ("He had", "Read this."), ("They have no", "Use it.")] {
         assert!(!g.ipa(&format!("{before} {after}")).ends_with(&g.ipa(after)), "{before} {after}");
         let unit = format!("{before}\n\n{after}\n\n");
@@ -65,14 +65,14 @@ fn heteronyms_stop_at_blank_lines() {
 fn decomposed_text_reads_as_composed() {
     use unicode_normalization::UnicodeNormalization;
     let nfc = |s: &str| s.nfc().collect::<String>();
-    let same = |r: &Reader, text: &str| {
+    let same = |r: &G2P, text: &str| {
         let nfd: String = text.nfd().collect();
         if nfd == text {
             return;
         }
         assert_eq!(nfc(&r.ipa(&nfd)), nfc(&r.ipa(text)), "{text}");
         let words = |s: &str| -> Vec<(String, String)> {
-            r.read(s, 1).unwrap().iter().map(|w| (nfc(&s[w.start..w.end]), w.reading.ipa().to_string())).collect()
+            r.read(s, 1).unwrap().iter().map(|w| (nfc(&s[w.start..w.end]), w.ipa().to_string())).collect()
         };
         assert_eq!(words(&nfd), words(text), "{text}");
     };
@@ -106,12 +106,12 @@ fn decomposed_text_reads_as_composed() {
 /// Reads text(8 n) once in less than 3 times the time of eight reads of text(n), each with an empty cache. Linear time
 /// gives 1 and quadratic time 8. Both sides take equally long, so a busy computer slows them alike, and only the fastest
 /// of up to 20 tries counts.
-fn reads_in_linear_time(r: &Reader, n: usize, text: impl Fn(usize) -> String) {
+fn reads_in_linear_time(r: &G2P, n: usize, text: impl Fn(usize) -> String) {
     let sides = [(text(n), 8), (text(8 * n), 1)];
     let mut fastest = [f64::INFINITY; 2];
     for _ in 0..20 {
         for ((s, times), best) in sides.iter().zip(&mut fastest) {
-            let readers: Vec<Reader> = (0..*times).map(|_| r.fork()).collect();
+            let readers: Vec<G2P> = (0..*times).map(|_| r.fork()).collect();
             let t = std::time::Instant::now();
             for r in &readers {
                 r.ipa(s);
@@ -130,7 +130,7 @@ fn reads_in_linear_time(r: &Reader, n: usize, text: impl Fn(usize) -> String) {
 /// starts a new stretch (text/mod.rs nfc_start).
 #[test]
 fn long_texts_read_in_linear_time() {
-    let readers = ["en-US", "zh-CN", "ja-JP"].map(|l| Reader::language(l).unwrap());
+    let readers = ["en-US", "zh-CN", "ja-JP"].map(|l| G2P::load(l).unwrap());
     for piece in [
         "<b>",
         "<!-- ",
@@ -155,7 +155,7 @@ fn long_texts_read_in_linear_time() {
     }
     reads_in_linear_time(&readers[1], 5_000, |n| format!("你{}", "\u{200b}".repeat(n)));
     // Words that closing quotes join, which only the Korean model does.
-    reads_in_linear_time(&Reader::language("ko-KR").unwrap(), 500, |n| "가’".repeat(n));
+    reads_in_linear_time(&G2P::load("ko-KR").unwrap(), 500, |n| "가’".repeat(n));
     // Letters that touch a number, more than a word holds.
     reads_in_linear_time(&readers[0], 500, |n| format!("{}2024", "Ab".repeat(n)));
     // Distinct text of one run, whose units and labels are no repeats.
@@ -178,13 +178,13 @@ fn long_texts_read_in_linear_time() {
 /// cut.
 #[test]
 fn every_byte_of_the_text_is_given_once() {
-    let (ja, zh) = (Reader::language("ja-JP").unwrap(), Reader::language("zh-CN").unwrap());
-    let given_once = |r: &Reader, s: &str| {
+    let (ja, zh) = (G2P::load("ja-JP").unwrap(), G2P::load("zh-CN").unwrap());
+    let given_once = |r: &G2P, s: &str| {
         let (mut rebuilt, mut at, words) = (String::new(), 0, r.read(s, 3).unwrap());
         for w in &words {
             assert!(at <= w.start && w.start <= w.end && w.end <= s.len(), "{s:?}: {}-{} after {at}", w.start, w.end);
             rebuilt.push_str(&s[at..w.start]);
-            rebuilt.push_str(w.reading.ipa());
+            rebuilt.push_str(w.ipa());
             at = w.end;
         }
         rebuilt.push_str(&s[at..]);
@@ -215,9 +215,9 @@ fn read_gives_the_read_cases() {
         let (lang, text, k, want) = (&row[0], &row[1], row[2].parse().unwrap(), &row[3]);
         let words = g.get(lang).read(text, k).unwrap();
         let w = &words[0];
-        let got: Vec<&str> = std::iter::once(&w.reading).chain(&w.alternatives).map(|r| r.ipa()).collect();
+        let got: Vec<&str> = std::iter::once(w).chain(&w.alternatives).map(|r| r.ipa()).collect();
         assert_eq!(got.join(" "), *want, "{lang} {text}");
-        assert_eq!(w.reading.p == 1.0, w.alternatives.is_empty(), "{lang} {text}");
+        assert_eq!(w.p == 1.0, w.alternatives.is_empty(), "{lang} {text}");
     }
 }
 
@@ -231,7 +231,7 @@ fn unpacked(lang: &str) -> Vec<u8> {
 }
 
 /// The en-US model with its JSON changed. A text of the heteronyms is added as a part, a line per row of its table.
-fn changed(change: impl FnOnce(&mut serde_json::Value)) -> Result<Reader, String> {
+fn changed(change: impl FnOnce(&mut serde_json::Value)) -> Result<G2P, String> {
     let mut model = unpacked("en-US");
     let mut tail = model.split_off(model.iter().position(|&b| b == 0).unwrap());
     let mut v: serde_json::Value = serde_json::from_slice(&model).unwrap();
@@ -242,7 +242,7 @@ fn changed(change: impl FnOnce(&mut serde_json::Value)) -> Result<Reader, String
         v["heteronyms"]["text"] = serde_json::json!([tail.len() - 1, part.len()]);
         tail.extend(part.as_bytes());
     }
-    Reader::new(&[serde_json::to_vec(&v).unwrap(), tail].concat()).map_err(|e| e.to_string())
+    G2P::from_bytes(&[serde_json::to_vec(&v).unwrap(), tail].concat()).map_err(|e| e.to_string())
 }
 
 /// A heteronyms section whose templates, features or weights do not fit together is an error, not a panic at the first
@@ -274,11 +274,11 @@ fn malformed_heteronyms_are_errors() {
 /// The probabilities of a heteronym are those of its model: they sum to 1 and the likeliest reading comes first.
 #[test]
 fn heteronyms_have_probabilities() {
-    let g = Reader::language("en-US").unwrap();
+    let g = G2P::load("en-US").unwrap();
     for (text, at, want) in [("They want to record it.", 3, "ɹɪˈkɔɹd"), ("This is a record.", 3, "ˈɹɛkəɹd")] {
         let w = &g.read(text, 3).unwrap()[at];
-        assert_eq!(w.reading.ipa(), want, "{text}");
-        let all: Vec<f64> = std::iter::once(&w.reading).chain(&w.alternatives).map(|r| r.p).collect();
+        assert_eq!(w.ipa(), want, "{text}");
+        let all: Vec<f64> = std::iter::once(w).chain(&w.alternatives).map(|r| r.p).collect();
         assert!(all.len() > 1 && all[0] > 0.9 && all[0] < 1.0, "{text} {all:?}");
         assert!((all.iter().sum::<f64>() - 1.0).abs() < 1e-9, "{text} {all:?}");
     }
@@ -288,7 +288,7 @@ fn heteronyms_have_probabilities() {
 #[test]
 fn p_is_how_likely_the_reading_is_right() {
     let mut g = Readers(HashMap::new());
-    let mut p = |lang: &str, s: &str, at: usize, k: usize| g.get(lang).read(s, k).unwrap()[at].reading.p;
+    let mut p = |lang: &str, s: &str, at: usize, k: usize| g.get(lang).read(s, k).unwrap()[at].p;
     // A guessed part keeps its p beside letter names, digits and in the text of another script.
     assert_eq!(p("ko-KR", "LG에서", 0, 1), p("ko-KR", "엘지에서", 0, 1));
     assert!(p("en-US", "Grzybowski", 0, 1) < 0.9);
@@ -315,13 +315,13 @@ fn p_is_how_likely_the_reading_is_right() {
 /// three times is spelled, a longer stretch reads as its letter once.
 #[test]
 fn words_without_a_vowel() {
-    let g = Reader::language("en-US").unwrap();
+    let g = G2P::load("en-US").unwrap();
     assert_eq!(g.ipa("pfh www zzzz"), "pfh dəbəljuːdəbəljuːˈdəbəljuː ˈziː");
 }
 
 #[test]
 fn read_rejects_k_out_of_range() {
-    let g = Reader::language("de-DE").unwrap();
+    let g = G2P::load("de-DE").unwrap();
     for k in [0, tinyg2p::MAX_K + 1] {
         let e = g.read("Haus", k).unwrap_err().to_string();
         assert_eq!(e, format!("k must be an integer from 1 to {}", tinyg2p::MAX_K));
@@ -331,8 +331,8 @@ fn read_rejects_k_out_of_range() {
 
 #[test]
 fn unknown_language_unwraps_with_a_message() {
-    // unwrap_err needs Reader: Debug.
-    let e = Reader::language("xx").unwrap_err().to_string();
+    // unwrap_err needs G2P: Debug.
+    let e = G2P::load("xx").unwrap_err().to_string();
     assert!(e.starts_with("unknown language \"xx\""), "{e}");
 }
 
@@ -363,11 +363,11 @@ fn read_agrees_with_ipa() {
             if letter(mid.chars().next_back()) {
                 out += between;
             }
-            out += w.reading.ipa();
+            out += w.ipa();
             at = w.end;
-            assert_eq!(w.reading.phones().concat(), w.reading.ipa(), "{lang} {text}");
-            let sum = w.reading.p + w.alternatives.iter().map(|a| a.p).sum::<f64>();
-            assert!(w.reading.p > 0.0 && w.reading.p <= 1.0 && sum <= 1.0 + 1e-9 && w.alternatives.len() <= 2);
+            assert_eq!(w.phones().concat(), w.ipa(), "{lang} {text}");
+            let sum = w.p + w.alternatives.iter().map(|a| a.p).sum::<f64>();
+            assert!(w.p > 0.0 && w.p <= 1.0 && sum <= 1.0 + 1e-9 && w.alternatives.len() <= 2);
         }
         if !words.is_empty() && letter(text[at..].chars().next()) {
             out += between;

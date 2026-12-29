@@ -16,7 +16,7 @@ include = ["/src/**/*.rs", "/tinyg2p/models/*.model.gz", "/README.md", "/LICENSE
 [features]
 # The Python extension tinyg2p._core (src/python.rs).
 python = ["dep:pyo3"]
-# The shipped models in the binary, for Reader::language.
+# The shipped models in the binary, for G2P::load.
 models = ["dep:flate2"]
 
 [package.metadata.docs.rs]

@@ -174,7 +174,7 @@ impl<'a> Composed<'a> {
         };
         // The letters of a Roman numeral that no rule read (XIV2) stay as written.
         let named = |w: &str| match &lang.runs {
-            Some(r) => w.chars().all(|c| letter(c) || r.foreign.iter().any(|x| x.holds(c.encode_utf8(&mut [0; 4])))),
+            Some(_) => w.chars().all(|c| letter(c) || lang.foreign_holds(c.encode_utf8(&mut [0; 4]))),
             None if w.chars().nth(LONG).is_some() => false,
             None if w.chars().nth(1).is_none() => w.chars().all(letter),
             None => {
@@ -268,7 +268,7 @@ impl<'a> Composed<'a> {
         let join = |out: &mut Vec<Word>, parts: &mut Vec<Packed>| {
             if let Some(w) = out.last_mut().filter(|_| !parts.is_empty()) {
                 let rest = parts.iter().flat_map(|x| std::iter::once(GAP).chain(x.phones()));
-                w.reading.packed = Packed::new(w.reading.packed.phones().chain(rest));
+                w.packed = Packed::new(w.packed.phones().chain(rest));
                 parts.clear();
             }
         };
@@ -276,7 +276,7 @@ impl<'a> Composed<'a> {
             let k = self.number(w.start, w.end);
             // A word that the number pass wrote whole is certain. One with letters of the caller keeps its probability.
             if k.is_some_and(|i| self.numbers[i].0 <= w.start && w.end <= self.numbers[i].1 && !self.numbers[i].2) {
-                w.reading.p = 1.0;
+                w.p = 1.0;
             }
             // The last written number the word overlaps, since a word may run over several (1조3308억27000만).
             let k_last = k.map(|i| i + self.numbers[i + 1..].iter().take_while(|x| x.0 < w.end).count());
@@ -286,17 +286,23 @@ impl<'a> Composed<'a> {
                     .as_ref()
                     .is_some_and(|x| x.cues.counters.iter().any(|c| *c == self.text[w.start..w.end]));
             if let Some(prev) = out.last_mut().filter(|_| num.is_some() && (k == num || k.is_none() && counter)) {
-                parts.push(w.reading.packed);
-                prev.reading.p *= w.reading.p;
+                parts.push(w.packed);
+                prev.p *= w.p;
                 (num, end, last) = (k_last.or(num), w.end.max(end), self.at(w.end, true).max(last));
                 prev.end = last;
                 continue;
             }
             let start = self.at(w.start, false).max(last);
             (num, end, last) = (k_last, w.end, self.at(w.end, true).max(start));
-            let alternatives = if k.is_some() { vec![] } else { w.alternatives };
             join(&mut out, &mut parts);
-            out.push(Word { start, end: last, reading: w.reading, alternatives });
+            if k.is_some() {
+                w.alternatives.clear();
+            }
+            for x in &mut w.alternatives {
+                (x.start, x.end) = (start, last);
+            }
+            (w.start, w.end) = (start, last);
+            out.push(w);
         }
         join(&mut out, &mut parts);
         out
@@ -312,15 +318,22 @@ impl<'a> Composed<'a> {
     }
 }
 
-/// One reading of a word in context with its probability.
+/// One word of a text read by G2P::read, with the reading that ipa gives.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Reading {
+#[non_exhaustive]
+pub struct Word {
+    /// The first byte of the word in the text.
+    pub start: usize,
+    /// The byte after the word, after its dot if ipa drops that dot (an abbreviation inside a sentence, Dr. Müller).
+    pub end: usize,
     packed: Packed,
     /// How likely the reading is right, 1 when nothing was guessed.
     pub p: f64,
+    /// The other readings, most probable first, each with no alternatives. One may have a higher p than the word.
+    pub alternatives: Vec<Word>,
 }
 
-impl Reading {
+impl Word {
     /// The reading as one IPA string.
     pub fn ipa(&self) -> &str {
         self.packed.ipa()
@@ -332,21 +345,7 @@ impl Reading {
     }
 }
 
-/// One word of a text read by Reader::read.
-#[derive(Clone, Debug, PartialEq)]
-#[non_exhaustive]
-pub struct Word {
-    /// The first byte of the word in the text.
-    pub start: usize,
-    /// The byte after the word, after its dot if ipa drops that dot (an abbreviation inside a sentence, Dr. Müller).
-    pub end: usize,
-    /// The reading ipa gives.
-    pub reading: Reading,
-    /// The other readings, most probable first. One may have a higher p than reading.
-    pub alternatives: Vec<Reading>,
-}
-
-/// Read the words of s with at most k readings each (Reader::read). A word without a reading is left out. The context
+/// Read the words of s with at most k readings each (G2P::read). A word without a reading is left out. The context
 /// walk runs over the picks, as in ipa. Each other reading is pushed into a copy of the walk, then the next word's
 /// pick, which gives that reading in context. Readings that become the same add up.
 pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word> {
@@ -436,9 +435,10 @@ pub fn read_words(cache: &Cache, lang: &Language, s: &str, k: usize) -> Vec<Word
     // The words with their spans in s (the text read), moved to the caller's text by n.spans.
     let mut out = vec![];
     let word = |start, end, readings: Vec<(Packed, f64)>| {
-        let mut readings = readings.into_iter().map(|(packed, p)| Reading { packed, p });
-        let reading = readings.next().expect("Dist::new puts the pick first");
-        Word { start, end, reading, alternatives: readings.collect() }
+        let mut words = readings.into_iter().map(|(packed, p)| Word { start, end, packed, p, alternatives: vec![] });
+        let mut first = words.next().expect("Dist::new puts the pick first");
+        first.alternatives = words.collect();
+        first
     };
     for (j, t) in tokens.iter().enumerate() {
         let (own, _, p) = read[j][0];
@@ -576,7 +576,7 @@ fn chunk<'a, 'b>(
     Ok(out)
 }
 
-/// Reader::ipa: replace each word of s that has a reading by its phone string. Each round fills the pieces whose words
+/// G2P::ipa: replace each word of s that has a reading by its phone string. Each round fills the pieces whose words
 /// are all cached, then reads the missing words. The second round finishes, unless another call emptied the cache
 /// meanwhile.
 pub fn ipa(cache: &Cache, lang: &Language, s: &str) -> String {
@@ -633,7 +633,7 @@ mod tests {
             let rows = table.lines().filter_map(|x| x.strip_prefix(lang)?.strip_prefix('\t')?.split_once('\t'));
             let (text, want): (Vec<&str>, Vec<&str>) = rows.unzip();
             let [text, want] = [text, want].map(|x| x.join("\n\n").replace("\\r", "\r").replace("\\n", "\n"));
-            let r = crate::Reader::language(lang).unwrap();
+            let r = crate::G2P::load(lang).unwrap();
             let cut = super::cuts(&text, 499, &r.lang.classes);
             assert!(cut.len() > 50, "{lang} {}", cut.len());
             for cut in [vec![0, text.len()], cut] {

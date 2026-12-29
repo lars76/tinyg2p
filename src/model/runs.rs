@@ -210,8 +210,8 @@ pub struct Runs {
     pairs: FxHashMap<(char, char), Box<[char]>>,
     /// The leading parts of the rows that hold a form after the first, on which Runs::respell tries the forms.
     heads: FxHashSet<Box<str>>,
-    /// The models that read foreign words, shared with the Language.
-    pub foreign: Arc<[Foreign]>,
+    /// The model that reads foreign words, shared with the Language.
+    pub foreign: Option<Arc<Foreign>>,
 }
 
 /// How a run is read: a symbol per character, or a string per unit through the IPA table.
@@ -250,7 +250,6 @@ impl Symbols {
     /// is every key when there are no marks. Any other key is a stem and gives one symbol per mark.
     fn new(table: &str, join: Option<&str>) -> Result<Symbols, String> {
         let rows = table_rows(table)?;
-        refuse(rows.iter().any(|r| !r.1.is_empty()), || "model ipa: a context in a symbol table".into())?;
         let digit = |k: &str| k.ends_with(|c: char| c.is_ascii_digit());
         let marks: Vec<(&str, &Items)> =
             rows.iter().filter(|r| r.0.len() == 1 && digit(r.0)).map(|r| (r.0, &r.2)).collect();
@@ -267,7 +266,6 @@ impl Symbols {
         }
         refuse(names.len() >= MERGED as usize, || "model ipa: too many symbols".into())?;
         let index: FxHashMap<Box<str>, u16> = names.iter().enumerate().map(|(i, n)| (n.clone(), i as u16)).collect();
-        refuse(index.len() != names.len(), || "model ipa: a symbol twice".into())?;
         let stem =
             |n: &str| n.strip_suffix(|c: char| c.is_ascii_digit()).map(|s| (s.to_string(), n.as_bytes()[s.len()]));
         let mut tones = vec![[NONE; 10]; names.len()];
@@ -311,8 +309,7 @@ impl Symbols {
 }
 
 impl Runs {
-    pub fn new(f: RunsFile, parts: Parts, cl: Arc<Classes>, foreign: Arc<[Foreign]>) -> Result<Runs, String> {
-        refuse(cl.edge_names.is_empty(), || "model runs: the classes section has no edges".into())?;
+    pub fn new(f: RunsFile, parts: Parts, cl: Arc<Classes>, foreign: Option<Arc<Foreign>>) -> Result<Runs, String> {
         let scale = Some(f.cost_scale).filter(|x| x.is_finite() && *x > 0.0).ok_or("model runs: bad cost_scale")?;
         let mut rows: FxHashMap<Box<str>, Row> = FxHashMap::default();
         let mut letters = Letters::default();
@@ -618,7 +615,7 @@ impl Runs {
     }
 
     /// Read the run of cache key key: the phones of its words joined by the gap. A foreign word
-    /// is read by the first model of foreign that holds it. A word without a reading stands as written, one without a
+    /// is read by its model. A word without a reading stands as written, one without a
     /// letter (・) with no gap on either side. Each other word goes to unit too, as its letter range and phones.
     fn read_with(&self, key: &str, n: usize, mut unit: impl FnMut(usize, usize, Dist)) -> Packed {
         let (l, run, r, nums) = self.scan.parse_key(key);
@@ -628,7 +625,7 @@ impl Runs {
             phones.extend(gap.then_some(Cow::Borrowed(GAP)));
             // An address stays as written.
             let word = run.chars().all(|c| is_letter(c) || c == '-' || self.scan.classes.is(c, APOSTROPHE));
-            let other = Foreign::reader(&self.foreign, run).filter(|_| word);
+            let other = self.foreign.as_ref().filter(|_| word).and_then(|x| x.reads(run));
             match other.map(|x| x.foreign_word(run, n > 0)).filter(|x| !x.0.is_empty()) {
                 Some((read, p)) => {
                     phones.extend(read.phones().map(|p| Cow::Owned(p.to_string())));

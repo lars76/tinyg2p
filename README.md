@@ -61,11 +61,11 @@ g2p.read("I read it.", 3);
 ```
 
 ```rust
-let g2p = tinyg2p::Reader::language("en-US")?;
+let g2p = tinyg2p::G2P::load("en-US")?;
 g2p.ipa("The CEO bought an old guitar in the USA.");
 // "ðə siːiːˈoʊ ˈbɔt ən ˈoʊld ɡɪˈtɑɹ ɪn ðə juːɛsˈeɪ."
 let word = &g2p.read("I read it.", 3)?[1];
-println!("{} {:.3}", word.reading.ipa(), word.reading.p);
+println!("{} {:.3}", word.ipa(), word.p);
 for a in &word.alternatives {
     println!("{} {:.3}", a.ipa(), a.p);
 }
